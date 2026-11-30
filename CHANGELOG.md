@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A wall screen is told how many cells the BMS of a battery is balancing:** the count (zero included) was left out of the answer of the panel route although the node sends it, so the screen could only say that the battery did not report it.
+
 ## [0.8.3.3] - Read an inverter's Wi-Fi dongle locally and give wall screens the equipment's counters
 
 - **A wall screen is given what the equipment counts:** the energy counters of an inverter and what a battery stack says of itself are part of GET /api/v1/panel/solar.

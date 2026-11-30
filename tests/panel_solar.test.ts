@@ -67,6 +67,14 @@ test("a wall screen is given what the equipment counts", () => {
   assert.deepEqual(panelDevice(battery, undefined).reading.bms_system, { health_percent: 97 });
 });
 
+test("a wall screen is told how many cells the BMS balances, zero included", () => {
+  const battery = { ...view(1), reading: { ...stack("pack-1", 1), balancing: 0 } } as unknown as SolarDeviceView;
+  assert.equal(panelDevice(battery, undefined).reading.balancing, 0);
+  assert.equal(panelDevices([battery], () => undefined).devices[0].reading.balancing, 0);
+  const silent = { ...view(1), reading: stack("pack-1", 1) } as unknown as SolarDeviceView;
+  assert.ok(!("balancing" in panelDevice(silent, undefined).reading), "a battery that does not say it has no field");
+});
+
 test("a history is thinned evenly and keeps the newest point", () => {
   const samples = Array.from({ length: 1000 }, (_, t) => ({ t }));
   const thin = thinHistory(samples);
