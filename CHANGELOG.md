@@ -4,8 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **The reader of an inverter's Wi-Fi dongle tells what it is doing:** `GET /api/v1/solar/dongle` says whether it is off, not listening (and why: no file, a file refused, the port taken) or listening, which listed dongles are connected and when each was last heard, and the last address that was refused. Until now a dongle that never called left nothing to look at: no reading and no sign of why.
+## [0.8.3.4] - The wall screen gets the balancing count and the Wi-Fi dongle reader says what it is doing
 
+- **The reader of an inverter's Wi-Fi dongle tells what it is doing:** `GET /api/v1/solar/dongle` says whether it is off, not listening (and why: no file, a file refused, the port taken) or listening, which listed dongles are connected and when each was last heard, and the last address that was refused. Until now a dongle that never called left nothing to look at: no reading and no sign of why.
 - **A wall screen is told how many cells the BMS of a battery is balancing:** the count (zero included) was left out of the answer of the panel route although the node sends it, so the screen could only say that the battery did not report it.
 
 ## [0.8.3.3] - Read an inverter's Wi-Fi dongle locally and give wall screens the equipment's counters
