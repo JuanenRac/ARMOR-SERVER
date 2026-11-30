@@ -166,6 +166,29 @@ test("on without a good file nothing is opened, and the reason is said once", as
 
 // ---- a simulated dongle ----------------------------------------------------------------------------------------------------------------------------
 
+test("the status says why nothing arrives: off, no file, listening and waiting, connected", async () => {
+  const off = await rig({ listen_address: "0.0.0.0" });
+  off.on.value = false;
+  await off.dongle.sync();
+  assert.equal(off.dongle.status().state, "off");
+  off.on.value = true;
+  await off.dongle.sync();
+  assert.deepEqual([off.dongle.status().state, off.dongle.status().reason, off.dongle.status().listen], ["not_listening", "file_refused", undefined]);
+  await off.dongle.close();
+  const { dongle, port } = await rig();
+  await dongle.sync();
+  const waiting = dongle.status();
+  assert.equal(waiting.state, "listening");
+  assert.equal(waiting.listen, `127.0.0.1:${port}`);
+  assert.deepEqual(waiting.dongles.map(item => [item.connected, item.ready]), [[false, false]]);
+  assert.equal(waiting.refused, undefined);
+  const fake = fakeDongle(port, "pi30");
+  await until(() => dongle.status().dongles[0]?.connected === true);
+  assert.equal(dongle.status().dongles[0].device, "inverter");
+  fake.socket.destroy();
+  await dongle.close();
+});
+
 test("a PI30 inverter behind a simulated dongle is read with questions only, and turning the option off ends it", async () => {
   const { dongle, port, messages, lines, on } = await rig();
   await dongle.sync();
