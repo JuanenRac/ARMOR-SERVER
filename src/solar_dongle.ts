@@ -19,6 +19,13 @@ import {
 
 export const DONGLE_FILE = "solar-wifi-dongle.json";
 
+export type DongleState = "off" | "not_listening" | "listening";
+export type DongleStatus = {
+  state: DongleState; reason: string; listen: string | undefined;
+  dongles: Array<{ address: string; device: string; connected: boolean; ready: boolean; heard_s_ago: number | undefined }>;
+  refused: { address: string; seconds_ago: number } | undefined;
+};
+
 export type DongleConfig = {
   listen_address: string; port: number; dongles: Array<{ address: string; device: string }>; node_id: string; protocol: "auto" | "pi30" | "pi18";
   poll_s: number; request_timeout_s: number; max_frame_bytes: number; max_bytes_per_s: number; max_frames_per_s: number; connections_per_minute: number;
@@ -95,6 +102,8 @@ class Session {
   #timers = new Set<NodeJS.Timeout>();
   #wake: (() => void) | undefined;
   lastFrameMs: number;
+  /** True once the dongle has answered the first heartbeat. */
+  get ready(): boolean { return this.#ready; }
 
   constructor(private readonly socket: net.Socket, private readonly device: string, private readonly config: DongleConfig, private readonly options: SolarDongleOptions, private readonly onClose: () => void) {
     this.lastFrameMs = Date.now();
@@ -281,6 +290,9 @@ export class SolarDongle {
   #said = "";
   #closed = false;
   #refusedSaidMs = 0;
+  #state: DongleState = "off";
+  #reason = "";
+  #refused: { address: string; at: number } | undefined;
 
   constructor(private readonly options: SolarDongleOptions) {}
 
@@ -288,6 +300,21 @@ export class SolarDongle {
   get nodeId(): string | undefined { return this.#config?.node_id; }
   /** The port it listens on, or undefined while nothing is open. */
   get port(): number | undefined { const address = this.#server?.address(); return address && typeof address === "object" ? address.port : undefined; }
+
+  /** What a person looking at Studio needs to know while no reading arrives: is the reader on, is it listening, which dongles are connected, who was refused. Never holds a secret. */
+  status(): DongleStatus {
+    const config = this.#config;
+    const now = Date.now();
+    return {
+      state: this.options.enabled() ? this.#state : "off", reason: this.options.enabled() ? this.#reason : "",
+      listen: config && this.#server ? `${config.listen_address}:${config.port}` : undefined,
+      dongles: (config?.dongles ?? []).map(item => {
+        const session = this.#sessions.get(item.address);
+        return { address: item.address, device: item.device, connected: session !== undefined, ready: session?.ready === true, heard_s_ago: session ? Math.round((now - session.lastFrameMs) / 1000) : undefined };
+      }),
+      refused: this.#refused ? { address: this.#refused.address, seconds_ago: Math.round((now - this.#refused.at) / 1000) } : undefined,
+    };
+  }
 
   /** Follows the option: opens the port when it is on and the file is good, closes it (and every dongle) when it is off. Called now and then; never throws. */
   sync(): Promise<void> {
@@ -307,6 +334,7 @@ export class SolarDongle {
     if (this.#closed || !this.options.enabled()) {
       if (this.#server) { await this.#stop(); this.options.log?.("ARMOR_SOLAR_DONGLE=OFF (the port is closed)"); }
       this.#said = "";
+      this.#state = "off"; this.#reason = "";
       return;
     }
     if (this.#server) return;
@@ -314,17 +342,19 @@ export class SolarDongle {
     try { config = parseDongleConfig(JSON.parse(fs.readFileSync(this.options.file, "utf8"))); }
     catch (error) {
       const why = (error as NodeJS.ErrnoException).code === "ENOENT" ? "there is no file" : error instanceof SyntaxError ? "the file is not valid JSON" : (error as Error).message;
+      this.#state = "not_listening"; this.#reason = (error as NodeJS.ErrnoException).code === "ENOENT" ? "no_file" : error instanceof SyntaxError ? "file_not_json" : "file_refused";
       return this.#once(`ARMOR_SOLAR_DONGLE=NOT_LISTENING ${this.options.file}: ${why}`);
     }
     const server = net.createServer(socket => this.#accept(socket));
     server.maxConnections = config.dongles.length * 2 + 2;
     try {
       await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(config.port, config.listen_address, () => { server.removeListener("error", reject); resolve(); }); });
-    } catch (error) { return this.#once(`ARMOR_SOLAR_DONGLE=NOT_LISTENING address=${config.listen_address}:${config.port} ${(error as NodeJS.ErrnoException).code ?? "error"}`); }
+    } catch (error) { this.#state = "not_listening"; this.#reason = "cannot_listen"; return this.#once(`ARMOR_SOLAR_DONGLE=NOT_LISTENING address=${config.listen_address}:${config.port} ${(error as NodeJS.ErrnoException).code ?? "error"}`); }
     server.on("error", error => this.#once(`ARMOR_SOLAR_DONGLE=FAILED ${error.message}`));
     this.#config = config;
     this.#server = server;
     this.#said = "";
+    this.#state = "listening"; this.#reason = "";
     this.options.log?.(`ARMOR_SOLAR_DONGLE=LISTENING address=${config.listen_address}:${config.port} dongles=${config.dongles.length} (reading only; a dongle is pointed here by hand)`);
   }
 
@@ -345,6 +375,7 @@ export class SolarDongle {
     const now = Date.now();
     if (!config || !dongle || !this.options.enabled()) {
       socket.destroy();
+      this.#refused = { address: address || "unknown", at: now };
       if (now - this.#refusedSaidMs > 60_000) { this.#refusedSaidMs = now; this.options.warn?.(`ARMOR_SOLAR_DONGLE=REFUSED a connection from ${address || "an unknown address"}, which is not in the list`); }
       return;
     }

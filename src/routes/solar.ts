@@ -110,6 +110,8 @@ export function registerSolarRoutes(app: Express, context: AppContext): void {
   });
 
   // The cell gap of every battery stack at each of its last full charges.
+  // Why nothing arrives from an inverter's Wi-Fi dongle: the reader is off, has no file, is listening and waiting, or has a dongle connected.
+  app.get("/api/v1/solar/dongle", requireOperator, (_request, response) => response.json(context.solarDongle.status()));
   app.get("/api/v1/solar/full-charges", requireOperator, (_request, response) => response.json({ batteries: context.fullCharges.list() }));
 
   // The levels at which batteries and inverters raise alarms: read, and changed (a field that is left out goes back to its default).

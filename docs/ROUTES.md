@@ -288,6 +288,7 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/solar/devices/:node/:device/day-cells/reset` | operator | `routes/solar.ts` |
 | DELETE | `/api/v1/solar/devices/:node/:device/example` | operator | `routes/solar.ts` |
 | POST | `/api/v1/solar/devices/:node/:device/example` | operator | `routes/solar.ts` |
+| GET | `/api/v1/solar/dongle` | operator | `routes/solar.ts` |
 | GET | `/api/v1/solar/energy` | operator | `routes/solar.ts` |
 | DELETE | `/api/v1/solar/examples` | operator | `routes/solar.ts` |
 | GET | `/api/v1/solar/full-charges` | operator | `routes/solar.ts` |
