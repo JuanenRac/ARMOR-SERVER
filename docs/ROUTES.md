@@ -20,9 +20,9 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/admin/enrolment-code` | administrator, fresh proof of identity | `routes/enrolment.ts` |
 | GET | `/api/v1/admin/files` | administrator | `routes/admin.ts` |
 | GET | `/api/v1/admin/files/:id` | administrator | `routes/admin.ts` |
-| PUT | `/api/v1/admin/files/:id` | administrator | `routes/admin.ts` |
+| PUT | `/api/v1/admin/files/:id` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/firewall` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/firewall/field-http` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/firewall/field-http` | administrator, fresh proof of identity | `routes/admin.ts` |
 | POST | `/api/v1/admin/firmware/jobs` | administrator, fresh proof of identity | `routes/firmware.ts` |
 | GET | `/api/v1/admin/firmware/jobs/:id` | administrator | `routes/firmware.ts` |
 | POST | `/api/v1/admin/firmware/probe` | administrator | `routes/firmware.ts` |
@@ -35,7 +35,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/admin/installation` | administrator | `routes/admin.ts` |
 | POST | `/api/v1/admin/installation` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/lan-ca` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/lan-ca` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/lan-ca` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/machine-update` | administrator | `routes/machine_update.ts` |
 | POST | `/api/v1/admin/machine-update/apply` | administrator, fresh proof of identity | `routes/machine_update.ts` |
 | GET | `/api/v1/admin/machine-update/jobs/:id` | administrator | `routes/machine_update.ts` |
@@ -45,18 +45,18 @@ Every route the code registers, with who may call it and the file that registers
 | PUT | `/api/v1/admin/maintenance/staging` | administrator | `routes/maintenance.ts` |
 | GET | `/api/v1/admin/maintenance/status` | administrator | `routes/maintenance.ts` |
 | GET | `/api/v1/admin/mqtt/accounts` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/mqtt/accounts` | administrator | `routes/admin.ts` |
-| DELETE | `/api/v1/admin/mqtt/accounts/:user` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/mqtt/accounts` | administrator, fresh proof of identity | `routes/admin.ts` |
+| DELETE | `/api/v1/admin/mqtt/accounts/:user` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/mqtt/relays` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/mqtt/relays/:kind` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/mqtt/relays/:kind` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/node-panels` | administrator | `node_panel_proxy.ts` |
 | DELETE | `/api/v1/admin/node-panels/:id` | administrator, fresh proof of identity | `node_panel_proxy.ts` |
 | PUT | `/api/v1/admin/node-panels/:id` | administrator, fresh proof of identity | `node_panel_proxy.ts` |
 | POST | `/api/v1/admin/node-panels/:id/fingerprint` | administrator, fresh proof of identity | `node_panel_proxy.ts` |
 | POST | `/api/v1/admin/node-panels/:id/ticket` | administrator | `node_panel_proxy.ts` |
 | GET | `/api/v1/admin/nodes/:id/token` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/nodes/provision` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/nodes/settings` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/nodes/provision` | administrator, fresh proof of identity | `routes/admin.ts` |
+| POST | `/api/v1/admin/nodes/settings` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/notifications` | administrator | `routes/notifications.ts` |
 | POST | `/api/v1/admin/notifications/test` | administrator | `routes/notifications.ts` |
 | GET | `/api/v1/admin/remote` | administrator | `routes/maintenance.ts` |
@@ -68,7 +68,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/admin/remote/wireguard/peers/:name` | administrator, fresh proof of identity | `routes/maintenance.ts` |
 | POST | `/api/v1/admin/remote/wireguard/setup` | administrator, fresh proof of identity | `routes/maintenance.ts` |
 | GET | `/api/v1/admin/services` | administrator | `routes/admin.ts` |
-| POST | `/api/v1/admin/services/:id/:action` | administrator | `routes/admin.ts` |
+| POST | `/api/v1/admin/services/:id/:action` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/status` | administrator | `routes/admin.ts` |
 | POST | `/api/v1/admin/system/${action}` | administrator, fresh proof of identity | `routes/maintenance.ts` |
 | GET | `/api/v1/admin/system/auto-updates` | administrator | `routes/maintenance.ts` |

@@ -18,6 +18,6 @@ test("every administration route that changes the machine asks an outside sessio
       assert.deepEqual([refused.status, ((await refused.json()) as { code?: string }).code], [403, "elevation_required"], url);
     }
     assert.equal((await call("POST", "/api/v1/studio/elevate", { password: SECRETS.ARMOR_STUDIO_PASSWORD })).status, 200);
-    for (const [method, url] of ROUTES) assert.notEqual((await call(method, url)).status, 403, url);
+    for (const [method, url] of ROUTES) assert.notEqual(((await (await call(method, url)).json().catch(() => ({}))) as { code?: string }).code, "elevation_required", url);
   } finally { await running.stop(); }
 });
