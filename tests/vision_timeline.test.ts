@@ -124,7 +124,7 @@ async function withServer(run: (running: Running, admin: string) => Promise<void
   const fake = new AiGateway({ ffmpegPath: "/usr/bin/ffmpeg", run: async () => Buffer.alloc(FRAME_BYTES, 9) });
   const running = await startServer({ ARMOR_AI_TOKEN: AI_TOKEN }, { ai: fake });
   try {
-    const configured = await fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { ...json, Authorization: `Bearer ${SECRETS.ARMOR_OPERATOR_TOKEN}` }, body: JSON.stringify(camera) });
+    const configured = await fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { ...json, Cookie: await studioCookie(running.base) }, body: JSON.stringify(camera) });
     assert.ok(configured.status < 300);
     running.app.context.detectionZones.set("cam-gate", { zones, profiles: {} });
     running.app.context.securitySettings.update({ "vision.activity_events": true });

@@ -122,7 +122,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/camera-status` | operator | `routes/history.ts` |
 | GET | `/api/v1/camera-views` | operator | `routes/cameras.ts` |
 | GET | `/api/v1/cameras` | operator | `routes/cameras.ts` |
-| DELETE | `/api/v1/cameras/:id` | operator | `routes/cameras.ts` |
+| DELETE | `/api/v1/cameras/:id` | administrator | `routes/cameras.ts` |
 | GET | `/api/v1/cameras/:id/count-lines` | operator | `routes/cameras.ts` |
 | PUT | `/api/v1/cameras/:id/count-lines` | administrator | `routes/cameras.ts` |
 | GET | `/api/v1/cameras/:id/detection-zones` | operator | `routes/cameras.ts` |
@@ -139,7 +139,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/cameras/:id/snapshot` | operator | `routes/cameras.ts` |
 | POST | `/api/v1/cameras/:id/snapshot` | operator | `routes/cameras.ts` |
 | POST | `/api/v1/cameras/:id/stream-ticket` | operator | `routes/cameras.ts` |
-| POST | `/api/v1/cameras/configure` | operator | `routes/cameras.ts` |
+| POST | `/api/v1/cameras/configure` | administrator | `routes/cameras.ts` |
 | POST | `/api/v1/cameras/discover` | operator | `routes/cameras.ts` |
 | GET | `/api/v1/capture-settings` | operator | `routes/cameras.ts` |
 | PUT | `/api/v1/capture-settings` | administrator | `routes/cameras.ts` |

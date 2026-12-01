@@ -21,7 +21,7 @@ const call = async (running: Running, method: string, url: string, options: { be
 async function withServer(run: (running: Running, cookie: string) => Promise<void>): Promise<void> {
   const running = await startServer({ ARMOR_AI_TOKEN: AI_TOKEN });
   try {
-    const configured = await call(running, "POST", "/api/v1/cameras/configure", { bearer: SECRETS.ARMOR_OPERATOR_TOKEN, body: camera });
+    const configured = await call(running, "POST", "/api/v1/cameras/configure", { cookie: await studioCookie(running.base), body: camera });
     assert.ok(configured.status < 300, `configure: ${configured.status}`);
     await run(running, await studioCookie(running.base));
   } finally { await running.stop(); }

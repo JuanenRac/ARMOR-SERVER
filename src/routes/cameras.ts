@@ -118,11 +118,12 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
     return camera;
   };
 
-  // Needs an operator: the inventory of the cameras (address, ports, paths and, on many cheap cameras, a snapshot URL that carries the login) is not for whoever is on the LAN.
-  app.get("/api/v1/camera-views", requireOperator, (_request, response) => response.json({ cameras: vault.list().map(context.viewCamera) }));
+  // Making, changing and removing a camera is the administrator's: it holds a login and an address of the house. Needs an operator to read: the inventory of the cameras (address, ports, paths and, on many cheap cameras, a snapshot URL that carries the login) is not for whoever is on the LAN.
+  // An account that only looks is given the name and whether the camera can be watched, and nothing of where it is.
+  app.get("/api/v1/camera-views", requireOperator, (request, response) => response.json({ cameras: context.studioUser(request)?.role === "viewer" ? vault.list().map(camera => context.glanceCamera(camera)) : vault.list().map(camera => context.viewCamera(camera)) }));
   app.get("/api/v1/cameras", requireOperator, (_request, response) => response.json({ cameras: vault.list().map(context.publicCamera) }));
 
-  app.post("/api/v1/cameras/configure", requireOperator, async (request, response) => {
+  app.post("/api/v1/cameras/configure", context.requireAdmin, async (request, response) => {
     const existing = typeof request.body?.id === "string" ? vault.get(request.body.id.trim()) : undefined;
     const camera = parseCameraInput(request.body, existing);
     if (!camera) return response.status(400).json({ error: "invalid camera configuration" });
@@ -135,7 +136,7 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
     return response.json(context.publicCamera(camera));
   });
 
-  app.delete("/api/v1/cameras/:id", requireOperator, (request, response) => {
+  app.delete("/api/v1/cameras/:id", context.requireAdmin, (request, response) => {
     const camera = withCamera(request, response);
     if (!camera) return undefined;
     if (evidence.isRecording(camera.id)) return response.status(409).json({ error: "stop the active recording before removing this camera" });

@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AiGateway, FRAME_BYTES, parseObservation, parseVisionEvent } from "../src/ai.js";
 import { alertMessageFor } from "../src/notify.js";
-import { SECRETS, startServer, type Running } from "./helpers.js";
+import { SECRETS, startServer, studioCookie, type Running } from "./helpers.js";
 
 const AI_TOKEN = "a".repeat(32);
 const json = { "Content-Type": "application/json" };
 
-const call = async (running: Running, method: string, url: string, options: { bearer?: string; body?: unknown } = {}) => {
-  const reply = await fetch(`${running.base}${url}`, { method, headers: { ...json, ...(options.bearer ? { Authorization: `Bearer ${options.bearer}` } : {}) }, body: options.body === undefined ? undefined : JSON.stringify(options.body) });
+const call = async (running: Running, method: string, url: string, options: { bearer?: string; cookie?: string; body?: unknown } = {}) => {
+  const reply = await fetch(`${running.base}${url}`, { method, headers: { ...json, ...(options.bearer ? { Authorization: `Bearer ${options.bearer}` } : {}), ...(options.cookie ? { Cookie: options.cookie } : {}) }, body: options.body === undefined ? undefined : JSON.stringify(options.body) });
   const bytes = Buffer.from(await reply.arrayBuffer());
   let body: Record<string, any> = {};   // eslint-disable-line @typescript-eslint/no-explicit-any
   try { body = JSON.parse(bytes.toString("utf8")); } catch { /* a frame is not JSON */ }
@@ -21,7 +21,7 @@ async function withServer(frame: Buffer | Error, run: (running: Running) => Prom
   const fake = new AiGateway({ ffmpegPath: "/usr/bin/ffmpeg", run: async () => { if (frame instanceof Error) throw frame; return frame; } });
   const running = await startServer({ ARMOR_AI_TOKEN: AI_TOKEN }, { ai: fake });
   try {
-    const configured = await call(running, "POST", "/api/v1/cameras/configure", { bearer: SECRETS.ARMOR_OPERATOR_TOKEN, body: camera });
+    const configured = await call(running, "POST", "/api/v1/cameras/configure", { cookie: await studioCookie(running.base), body: camera });
     assert.ok(configured.status < 300, `configure: ${configured.status}`);
     await run(running);
   } finally { await running.stop(); }
