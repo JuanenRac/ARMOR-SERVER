@@ -75,6 +75,17 @@ test("a wall screen is told how many cells the BMS balances, zero included", () 
   assert.ok(!("balancing" in panelDevice(silent, undefined).reading), "a battery that does not say it has no field");
 });
 
+test("a wall screen is told which cells a module balances, an empty list included", () => {
+  const base = view(1, 2);
+  const stackOf = (cells: number[][] | undefined) => (base.reading as unknown as { stack: Array<Record<string, unknown>> }).stack.map((module, i) => ({ ...module, ...(cells?.[i] ? { cells_balancing: cells[i] } : {}) }));
+  const battery = { ...base, reading: { ...base.reading, stack: stackOf([[0, 3], []]) } } as unknown as SolarDeviceView;
+  const modules = panelDevice(battery, undefined).reading.stack as Array<Record<string, unknown>>;
+  assert.deepEqual(modules[0].cells_balancing, [0, 3]);
+  assert.deepEqual(modules[1].cells_balancing, []);
+  const silent = { ...base, reading: { ...base.reading, stack: stackOf(undefined) } } as unknown as SolarDeviceView;
+  assert.ok(!("cells_balancing" in (panelDevice(silent, undefined).reading.stack as Array<Record<string, unknown>>)[0]), "a module that does not say has no field");
+});
+
 test("a history is thinned evenly and keeps the newest point", () => {
   const samples = Array.from({ length: 1000 }, (_, t) => ({ t }));
   const thin = thinHistory(samples);
