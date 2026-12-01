@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SystemMonitor, diskKindOf, parseCpuInfo, parseMeminfo, parseMounts, parseNetDev, parseProcStat, parseProcStatCores } from "../src/system_metrics.js";
+import { SystemMonitor, diskKindOf, parseCpuInfo, parseMeminfo, parseMounts, parseNetDev, parseProcStat, parseProcStatCores, trafficTotals } from "../src/system_metrics.js";
 
 test("/proc/stat gives busy and total jiffies, idle and iowait not counted as busy", () => {
   assert.deepEqual(parseProcStat("cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 1 1 1"), [150, 1000]);
@@ -34,6 +34,16 @@ test("/proc/meminfo is read in bytes, with the available memory when the kernel 
 test("/proc/net/dev lists the network cards without the loopback", () => {
   const text = "Inter-|   Receive\n face |bytes packets\n    lo: 10 1 0 0 0 0 0 0 10 1 0 0 0 0 0 0\n  eth0: 5000 5 0 0 0 0 0 0 7000 7 0 0 0 0 0 0\n";
   assert.deepEqual(parseNetDev(text), [{ name: "eth0", rx: 5000, tx: 7000 }]);
+});
+
+test("the traffic of the machine counts each packet once: bridges, container pairs and VPNs are not added to the card that carries them", () => {
+  const sample = [
+    { name: "eth0", rx_bps: 1000, tx_bps: 200 }, { name: "wlan0", rx_bps: 10, tx_bps: null },
+    { name: "docker0", rx_bps: 600, tx_bps: 90 }, { name: "veth1a2b", rx_bps: 600, tx_bps: 90 }, { name: "wg0", rx_bps: 400, tx_bps: 80 },
+  ];
+  assert.deepEqual(trafficTotals(sample, name => name === "eth0" || name === "wlan0"), { rx_bps: 1010, tx_bps: 200 });
+  assert.deepEqual(trafficTotals(sample.slice(2, 4), () => false), { rx_bps: 1200, tx_bps: 180 }, "nothing told apart: every interface counts");
+  assert.deepEqual(trafficTotals([], () => true), { rx_bps: 0, tx_bps: 0 });
 });
 
 test("the disks that hold files are told apart by what they are plugged into", () => {
