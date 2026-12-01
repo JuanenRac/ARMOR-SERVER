@@ -100,7 +100,7 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
     for (const known of context.knownNodes.list()) if (known.kind === "solar" && known.id.startsWith(`${id}/`)) remembered.push(context.knownNodes.forget("solar", known.id));
     const removed = [...memory, ...remembered].some(Boolean);
     context.alarmRules.forgetNode(id);
-    audit.record({ action: "node.remove", outcome: removed ? "allowed" : "failed", target: id });
+    audit.record({ action: "node.remove", outcome: removed ? "allowed" : "failed", actor: studioUser(request)?.username, target: id });
     return removed ? response.sendStatus(204) : response.status(404).json({ error: "unknown node" });
   });
 
@@ -109,12 +109,12 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
   app.put("/api/v1/rules", requireOperator, (request, response) => {
     const parsed = parseRules(request.body);
     if (!parsed) {
-      audit.record({ action: "rules.update", outcome: "denied", detail: "invalid rules" });
+      audit.record({ action: "rules.update", outcome: "denied", actor: studioUser(request)?.username, detail: "invalid rules" });
       return response.status(400).json({ error: "invalid rules" });
     }
     try { rules.set(parsed); }
-    catch { audit.record({ action: "rules.update", outcome: "failed" }); return response.status(500).json({ error: "rules could not be saved" }); }
-    audit.record({ action: "rules.update", outcome: "allowed", detail: `${parsed.zones.length} zones, dwell ${parsed.dwell_ms} ms` });
+    catch { audit.record({ action: "rules.update", outcome: "failed", actor: studioUser(request)?.username }); return response.status(500).json({ error: "rules could not be saved" }); }
+    audit.record({ action: "rules.update", outcome: "allowed", actor: studioUser(request)?.username, detail: `${parsed.zones.length} zones, dwell ${parsed.dwell_ms} ms` });
     // The new rules apply from the next observation; re-evaluate what is already known.
     store.sweep();
     return response.json(parsed);

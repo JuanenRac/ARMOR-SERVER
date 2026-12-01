@@ -57,3 +57,28 @@ export function createAuditLog(dataDir: string, sink: (line: string) => void = l
     },
   };
 }
+
+/**
+ * A stranger asking for protected things in a loop must not push the older lines out of the audit trail: from one address, each kind of refusal is written a few times a
+ * minute, and the next minute that writes says how many were left out.
+ */
+export class RefusalBudget {
+  readonly #seen = new Map<string, { since: number; written: number; skipped: number }>();
+  constructor(private readonly now: () => number = Date.now, readonly perMinute = 10, readonly max = 1024) {}
+
+  /** Undefined: do not write this one. Otherwise how many were left out since the last that was written. */
+  admit(key: string): number | undefined {
+    const at = this.now();
+    let entry = this.#seen.get(key);
+    if (!entry || at - entry.since >= 60_000) {
+      const skipped = entry?.skipped ?? 0;
+      this.#seen.delete(key);
+      if (this.#seen.size >= this.max) this.#seen.delete(this.#seen.keys().next().value!);
+      this.#seen.set(key, entry = { since: at, written: 1, skipped: 0 });
+      return skipped;
+    }
+    if (entry.written >= this.perMinute) { entry.skipped++; return undefined; }
+    entry.written++;
+    return 0;
+  }
+}
