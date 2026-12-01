@@ -7,7 +7,9 @@
  *   estimated       worked out from other figures with an assumption (the grid draw of an inverter that does not report it)
  * and every hour carries the seconds that were really covered by readings, so that a partial total is told as partial and never as a total.
  *
- * Subjects: a battery module ("b/node/device/module"), a battery stack ("b/node/device"), an inverter ("i/node/device") and the grid meter of an electrical node ("g/node").
+ * Subjects: a battery module ("b/node/device/module"), a battery stack ("b/node/device"), an inverter ("i/node/device") and the grid meter of an electrical node ("g/node"). With a
+ * declared installation (see energy_topology.ts) a question may also name a battery group or an inverter ("@id") or what nobody owns ("@unassigned"): whose each hour is, is looked up
+ * in what was declared for that hour, so that a change never rewrites the past.
  * Storage, for a small machine: the hours still being filled live in memory and in `open.json` (written with the rest of the history); a finished hour is appended to the file of its
  * month (`hours-YYYY-MM.jsonl`) and never rewritten. If an hour is written twice (a power cut between the two writes), the line that covers more is the one read: never both.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
@@ -17,6 +19,7 @@ import path from "node:path";
 import { dayOf, secondOfDay } from "./day.js";
 import { durableRename, keepBackup } from "./durable.js";
 import type { ElectricalMessage } from "./electrical.js";
+import { mergePaths, ownerOf, pathsDisagree, UNASSIGNED, type TopologyEpoch, type TopologyStore } from "./energy_topology.js";
 import type { SolarMessage } from "./solar.js";
 
 export type EnergyKind = "battery" | "inverter" | "grid";
@@ -46,7 +49,7 @@ const NOT_IN_TOTAL = new Set(["soc_first", "soc_last", "current_min", "current_m
 
 export type Values = Record<string, number | null>;
 type Hour = Map<string, number>;
-type KeyInfo = { first: number; last: number; serial?: string; units?: string; capacity_ah?: number };
+type KeyInfo = { first: number; last: number; serial?: string; units?: string; capacity_ah?: number; /** Since which hour each serial number was heard here. */ serials?: Array<[number, string]> };
 type Last = { t: number; v?: number; i?: number; pv?: number; load?: number; battery?: number; grid?: number; power?: number };
 type Counter = { t: number; value: number };
 
@@ -55,6 +58,16 @@ export type EnergyBucket = { start: string; end: string; coverage_pct: number; s
 export type EnergySeries = { from: string; to: string; coverage_pct: number; partial: boolean; totals: Values; buckets: EnergyBucket[] };
 export type EnergyQuery = { kind: EnergyKind; subject: string; step: EnergyStep; from: number; to: number; compare: boolean };
 export type EnergyAnswer = EnergySeries & { kind: EnergyKind; subject: string; step: EnergyStep; basis: Record<string, string>; sources: string[]; extras: Values; previous?: EnergySeries };
+
+/** A battery or inverter source that has been heard, for whoever declares the installation. */
+export type EnergySource = { kind: "battery" | "inverter"; source: string; serial?: string; first: number; last: number };
+export type EnergyCheck = {
+  groups: string[]; inverters: string[]; hours_compared: number; group_charge_wh: number; inverter_charge_wh: number; group_discharge_wh: number; inverter_discharge_wh: number;
+  verdict: "ok" | "mismatch" | "no_data";
+};
+export type EnergyPathCheck = { inverter: string; hours_compared: number; hours_disagree: number };
+/** What a question reads: the rows of what is added up (by source or by member), what is known of each, and how many are expected in a period. */
+type View = { keys: string[]; rows: Map<string, Map<number, Hour>>; info: (key: string) => KeyInfo; total: boolean; expected?: (group: Group) => number; contributed: string[] };
 
 export class EnergyQueryInvalid extends Error {
   constructor(message: string, readonly code: "invalid_query" | "too_many_buckets" | "unknown_subject" = "invalid_query", readonly status: 400 | 404 = 400) { super(message); }
@@ -72,6 +85,8 @@ export type EnergyHistoryOptions = {
   maxBytes: number;
   now?: () => number;
   warn?: (message: string) => void;
+  /** Who owns what, when the installation has been declared. */
+  topology?: TopologyStore;
 };
 
 const HOUR_MS = 3_600_000, DAY_MS = 86_400_000, MAX_MODULES = 32, MAX_KEYS = 1024, MAX_BUCKETS = 2000;
@@ -87,6 +102,15 @@ const round = (value: number, places = 3): number => Math.round(value * 10 ** pl
 const num = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 const kindOf = (key: string): EnergyKind => (key.startsWith("b/") ? "battery" : key.startsWith("i/") ? "inverter" : "grid");
 const mean = (a: number | undefined, b: number | undefined): number | undefined => (a === undefined || b === undefined ? undefined : (a + b) / 2);
+/** The serial number a source had in an hour (before the first one heard, the first one). */
+function serialAt(info: KeyInfo | undefined, hour: number): string | undefined {
+  const trail = info?.serials;
+  if (!trail || trail.length === 0) return info?.serial;
+  for (let index = trail.length - 1; index >= 0; index -= 1) if (trail[index]![0] <= hour) return trail[index]![1];
+  return trail[0]![1];
+}
+/** A stack read hour is whole when readings covered at least this many of its seconds. */
+const WHOLE_HOUR_S = 3240;
 
 function combine(target: Hour, name: string, op: Op, value: number, order: "later" | "earlier" = "later"): void {
   const held = target.get(name);
@@ -194,21 +218,183 @@ export class EnergyHistory {
     const { kind, subject, step } = query;
     const prefix = kind === "battery" ? "b/" : kind === "inverter" ? "i/" : "g/";
     const total = subject === "total";
+    const selected = subject.startsWith("@") ? subject.slice(1) : undefined;
+    const topology = this.#options.topology;
+    if (selected !== undefined) {
+      if (kind === "grid") throw new EnergyQueryInvalid("a grid meter belongs to the whole installation: ask it by its node");
+      if (selected !== UNASSIGNED && !topology?.epochs().some(epoch => (kind === "battery" ? epoch.groups : epoch.inverters).some(item => item.id === selected))) {
+        throw new EnergyQueryInvalid("no group or inverter of the installation has that name", "unknown_subject", 404);
+      }
+    }
+    // an inverter heard by two paths is one machine: its total is composed too once the installation says which paths are whose
+    const composed = selected !== undefined || (total && kind === "inverter" && topology !== undefined && !topology.empty);
     // the total of the batteries is the sum of the stacks: their modules are inside them already
-    const keys = total ? [...this.#keys.keys()].filter(key => key.startsWith(prefix) && (kind !== "battery" || key.split("/").length === 3)) : [`${prefix}${subject}`];
-    if (!total && !this.#keys.has(keys[0]!)) throw new EnergyQueryInvalid("nothing has been recorded for that subject", "unknown_subject", 404);
-    if (!(query.to > query.from)) throw new EnergyQueryInvalid("to must be after from");
-    if (query.from < this.#now() - (Math.max(1, this.#options.years) + 1) * 366 * DAY_MS) throw new EnergyQueryInvalid("from is older than what is kept");
-    if (query.to > this.#now() + DAY_MS) throw new EnergyQueryInvalid("to is in the future");
+    const keys = composed ? [...this.#keys.keys()].filter(key => key.startsWith(prefix))
+      : total ? [...this.#keys.keys()].filter(key => key.startsWith(prefix) && (kind !== "battery" || key.split("/").length === 3)) : [`${prefix}${subject}`];
+    if (!total && !composed && !this.#keys.has(keys[0]!)) throw new EnergyQueryInvalid("nothing has been recorded for that subject", "unknown_subject", 404);
+    this.#range(query.from, query.to);
 
     const groups = groupsOf(query.from, query.to, step);
     const earlier = query.compare ? groupsBefore(groups[0]!.from, groups.length, step) : [];
     const rows = await this.#read(keys, (earlier[0] ?? groups[0]!).from, groups[groups.length - 1]!.to);
-    const series = (list: Group[]): EnergySeries => this.#series(kind, keys, total, list, rows);
+    const view: View = composed ? this.#compose(kind as "battery" | "inverter", selected, keys, rows)
+      : { keys, rows, info: key => this.#keys.get(key) ?? { first: 0, last: 0 }, total, contributed: keys };   // a key may be pruned while the files are read
+    const series = (list: Group[]): EnergySeries => this.#series(kind, view, list);
     const now = series(groups);
-    const answer: EnergyAnswer = { kind, subject, step, basis: ENERGY_BASIS[kind], sources: keys.map(key => key.slice(2)).sort(), ...now, extras: this.#extras(kind, keys, total, now) };
+    const answer: EnergyAnswer = { kind, subject, step, basis: ENERGY_BASIS[kind], sources: view.contributed.map(key => key.slice(2)).sort(), ...now, extras: this.#extras(kind, view.contributed, view.total, now) };
     if (query.compare) answer.previous = series(earlier);
     return answer;
+  }
+
+  /** The battery and inverter sources that have been heard. */
+  sources(): EnergySource[] {
+    return [...this.#keys.entries()].filter(([key]) => !key.startsWith("g/")).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).map(([key, info]) => (
+      { kind: key.startsWith("b/") ? "battery" as const : "inverter" as const, source: key.slice(2), ...(info.serial !== undefined ? { serial: info.serial } : {}), first: info.first, last: info.last }));
+  }
+
+  /**
+   * What the inverters say their battery took and gave, against the sum of the groups declared to work with them, over the hours in which all of them were read; and, for an inverter with
+   * several paths, the hours in which they tell different figures. Groups that share an inverter are compared together.
+   */
+  async check(from: number, to: number, tolerance: { pct: number; minWh: number }): Promise<{ from: string; to: string; checks: EnergyCheck[]; paths: EnergyPathCheck[] }> {
+    this.#range(from, to);
+    const topology = this.#options.topology;
+    const keys = [...this.#keys.keys()].filter(key => !key.startsWith("g/"));
+    const rows = await this.#read(keys, from, to);
+    const hours = new Set<number>();
+    for (const map of rows.values()) for (const hour of map.keys()) hours.add(hour);
+    const checks = new Map<string, EnergyCheck>(), paths = new Map<string, EnergyPathCheck>();
+    for (const epoch of topology?.epochs() ?? []) {
+      for (const part of linked(epoch)) {
+        const id = `${part.groups.join(",")}|${part.inverters.join(",")}`;
+        if (!checks.has(id)) checks.set(id, { ...part, hours_compared: 0, group_charge_wh: 0, inverter_charge_wh: 0, group_discharge_wh: 0, inverter_discharge_wh: 0, verdict: "no_data" });
+      }
+    }
+    for (const hour of [...hours].sort((a, b) => a - b)) {
+      const epoch = topology?.at(hour);
+      if (!epoch) continue;
+      const members = new Map<string, Hour>(), heard = new Map<string, Map<string, Hour>>();
+      for (const key of keys) {
+        const values = rows.get(key)!.get(hour);
+        if (!values) continue;
+        const kind = key.startsWith("b/") ? "battery" as const : "inverter" as const;
+        const owner = ownerOf(epoch, kind, key.slice(2), serialAt(this.#keys.get(key), hour));
+        if (!owner) continue;
+        if (kind === "battery") keepBest(members, `${owner.id}|${owner.source}`, values);
+        else keepBest(heard.get(owner.id) ?? heard.set(owner.id, new Map()).get(owner.id)!, owner.source, values);
+      }
+      for (const [id, byPath] of heard) {
+        if (byPath.size < 2 || [...byPath.values()].filter(values => (values.get("covered_s") ?? 0) >= WHOLE_HOUR_S).length < 2) continue;
+        const entry = paths.get(id) ?? paths.set(id, { inverter: id, hours_compared: 0, hours_disagree: 0 }).get(id)!;
+        entry.hours_compared += 1;
+        if (pathsDisagree([...byPath.values()])) entry.hours_disagree += 1;
+      }
+      for (const part of linked(epoch)) {
+        const banks = part.groups.flatMap(group => epoch.groups.find(item => item.id === group)!.members.map(member => members.get(`${group}|${member.source}`)));
+        const machines = part.inverters.map(inverter => mergePaths(epoch.inverters.find(item => item.id === inverter)!, heard.get(inverter) ?? new Map()));
+        // a figure that is missing on either side makes the hour not comparable: a part of a bank is never held against the whole of an inverter
+        if (banks.length === 0 || banks.some(values => (values?.get("energy_covered_s") ?? 0) < WHOLE_HOUR_S) || machines.some(values => (values.get("covered_s") ?? 0) < WHOLE_HOUR_S)) continue;
+        const entry = checks.get(`${part.groups.join(",")}|${part.inverters.join(",")}`)!;
+        entry.hours_compared += 1;
+        for (const values of banks) { entry.group_charge_wh += values!.get("charge_wh") ?? 0; entry.group_discharge_wh += values!.get("discharge_wh") ?? 0; }
+        for (const values of machines) { entry.inverter_charge_wh += values.get("battery_charge_wh") ?? 0; entry.inverter_discharge_wh += values.get("battery_discharge_wh") ?? 0; }
+      }
+    }
+    const differ = (a: number, b: number): boolean => Math.abs(a - b) > Math.max(tolerance.minWh, (Math.max(a, b) * tolerance.pct) / 100);
+    const list = [...checks.values()].map(entry => ({ ...entry,
+      group_charge_wh: round(entry.group_charge_wh), inverter_charge_wh: round(entry.inverter_charge_wh), group_discharge_wh: round(entry.group_discharge_wh), inverter_discharge_wh: round(entry.inverter_discharge_wh),
+      verdict: entry.hours_compared === 0 ? "no_data" as const : differ(entry.group_charge_wh, entry.inverter_charge_wh) || differ(entry.group_discharge_wh, entry.inverter_discharge_wh) ? "mismatch" as const : "ok" as const }));
+    return { from: new Date(from).toISOString(), to: new Date(to).toISOString(), checks: list, paths: [...paths.values()] };
+  }
+
+  /**
+   * Everything that is kept, as JSON lines for a copy to be put away: first what the lines mean (the fields of each kind, the sources and the declared installation), then one line per
+   * source and hour. An hour that appears twice is the one that covers more.
+   */
+  async *export(): AsyncGenerator<string> {
+    // taken first: an hour that is written out meanwhile appears twice rather than not at all
+    const open = [...this.#open].map(([id, hour]) => { const [key, at] = split(id); return `${lineOf(key, at, hour)}\n`; });
+    yield `${JSON.stringify({ format: "armor-energy-history", schema: 1, made_at: new Date(this.#now()).toISOString(), fields: Object.fromEntries(ENERGY_KINDS.map(kind => [kind, FIELDS[kind].map(([name]) => name)])),
+      keys: Object.fromEntries(this.#keys), topology: this.#options.topology?.export() ?? null })}\n`;
+    for (const file of this.#files()) {
+      let text: string;
+      try { text = await fs.promises.readFile(path.join(this.#options.dir, file.name), "utf8"); } catch { continue; }
+      if (text !== "") yield text.endsWith("\n") ? text : `${text}\n`;
+    }
+    yield* open;
+  }
+
+  /** The range of a question has to be one that can be answered. */
+  #range(from: number, to: number): void {
+    if (!(to > from)) throw new EnergyQueryInvalid("to must be after from");
+    if (from < this.#now() - (Math.max(1, this.#options.years) + 1) * 366 * DAY_MS) throw new EnergyQueryInvalid("from is older than what is kept");
+    if (to > this.#now() + DAY_MS) throw new EnergyQueryInvalid("to is in the future");
+  }
+
+  /**
+   * The hours of a battery group, of an inverter, of what nobody owns, or of every inverter once, out of the hours of the sources: each hour goes by what was declared for it.
+   */
+  #compose(kind: "battery" | "inverter", selected: string | undefined, keys: string[], rows: Map<string, Map<number, Hour>>): View {
+    const topology = this.#options.topology;
+    const out = new Map<string, Map<number, Hour>>(), infos = new Map<string, KeyInfo>(), contributed = new Set<string>();
+    const note = (name: string, hour: number, values: Hour, raw: string[]): void => {
+      const held = out.get(name) ?? out.set(name, new Map()).get(name)!;
+      const before = held.get(hour);
+      if (before && (before.get("covered_s") ?? 0) >= (values.get("covered_s") ?? 0)) return;
+      held.set(hour, values);
+      const at = hour * HOUR_MS, info = infos.get(name);
+      if (info) { info.first = Math.min(info.first, at); info.last = Math.max(info.last, at); }
+      else {
+        const source = raw.length === 1 && raw[0] === name ? this.#keys.get(name) : undefined;
+        const units = raw.map(key => this.#keys.get(key)?.units).find(item => item !== undefined);
+        infos.set(name, { first: at, last: at, ...(source?.serial !== undefined ? { serial: source.serial } : {}), ...(units !== undefined ? { units } : {}) });
+      }
+      for (const key of raw) contributed.add(key);
+    };
+    const hours = new Set<number>();
+    for (const map of rows.values()) for (const hour of map.keys()) hours.add(hour);
+    for (const hour of [...hours].sort((a, b) => a - b)) {
+      const epoch = topology?.at(hour);
+      const owner = (key: string) => ownerOf(epoch, kind, key.slice(2), serialAt(this.#keys.get(key), hour));
+      const present = keys.filter(key => rows.get(key)!.has(hour));
+      const valuesOfKey = (key: string): Hour => rows.get(key)!.get(hour)!;
+      if (kind === "battery" && selected === UNASSIGNED) {
+        for (const stack of new Set(present.map(key => key.split("/").slice(0, 3).join("/")))) {
+          if (present.includes(stack) && owner(stack)) continue;
+          const modules = present.filter(key => key.startsWith(`${stack}/`));
+          const loose = modules.filter(key => !owner(key));
+          // the whole stack when none of its modules is somebody's; otherwise only the ones left over
+          if (loose.length === modules.length && present.includes(stack)) note(stack, hour, valuesOfKey(stack), [stack]);
+          else for (const key of loose) note(key, hour, valuesOfKey(key), [key]);
+        }
+      } else if (kind === "battery") {
+        for (const key of present) {
+          const found = owner(key);
+          if (found && found.id === selected) note(`member/${found.source}`, hour, valuesOfKey(key), [key]);
+        }
+      } else {
+        const machines = new Map<string, { heard: Map<string, Hour>; raw: string[] }>();
+        for (const key of present) {
+          const found = owner(key);
+          if (!found) { if (selected === undefined || selected === UNASSIGNED) note(key, hour, valuesOfKey(key), [key]); continue; }
+          if (selected !== undefined && selected !== found.id) continue;
+          const machine = machines.get(found.id) ?? machines.set(found.id, { heard: new Map(), raw: [] }).get(found.id)!;
+          keepBest(machine.heard, found.source, valuesOfKey(key));
+          machine.raw.push(key);
+        }
+        for (const [id, machine] of machines) note(`@${id}`, hour, mergePaths(epoch!.inverters.find(item => item.id === id)!, machine.heard), machine.raw);
+      }
+    }
+    // how many a period should have heard: the members a group had then, one for an inverter
+    const declared = (group: Group): TopologyEpoch | undefined => topology?.at(Math.floor((Math.min(group.to, this.#now()) - 1) / HOUR_MS));
+    let expected: View["expected"];
+    if (selected !== undefined && selected !== UNASSIGNED) {
+      expected = kind === "battery" ? group => declared(group)?.groups.find(item => item.id === selected)?.members.length ?? 0
+        : group => (declared(group)?.inverters.some(item => item.id === selected) ? 1 : 0);
+    }
+    const bank = kind === "battery" && selected !== UNASSIGNED ? [...(topology?.epochs() ?? [])].reverse().map(epoch => epoch.groups.find(item => item.id === selected)).find(item => item !== undefined) : undefined;
+    const total = selected === undefined || selected === UNASSIGNED || (bank !== undefined && bank.members.length > 1);
+    return { keys: [...out.keys()], rows: out, info: name => infos.get(name) ?? { first: 0, last: 0 }, total, ...(expected ? { expected } : {}), contributed: [...contributed] };
   }
 
   // ---- recording ------------------------------------------------------------------------------------------------------------------------
@@ -223,7 +409,14 @@ export class EnergyHistory {
       this.#keys.set(key, info);
     }
     info.last = Math.max(info.last, now);
-    if (serial) info.serial = serial;
+    if (serial) {
+      info.serial = serial;
+      const trail = info.serials ?? (info.serials = []);
+      if (trail[trail.length - 1]?.[1] !== serial) {
+        trail.push([Math.floor(now / HOUR_MS), serial]);
+        if (trail.length > 32) trail.shift();
+      }
+    }
     if (units) info.units = units;
     if (capacity !== undefined) info.capacity_ah = capacity;
     return true;
@@ -346,7 +539,8 @@ export class EnergyHistory {
     return rows;
   }
 
-  #series(kind: EnergyKind, keys: string[], total: boolean, groups: Group[], rows: Map<string, Map<number, Hour>>): EnergySeries {
+  #series(kind: EnergyKind, view: View, groups: Group[]): EnergySeries {
+    const { keys, total, rows } = view;
     const now = this.#now();
     const fields = FIELDS[kind].filter(([name]) => !(total && NOT_IN_TOTAL.has(name)));
     const whole: Hour = new Map();
@@ -364,7 +558,7 @@ export class EnergyHistory {
           const values = rows.get(key)?.get(hour);
           if (values) for (const [name, op] of FIELDS[kind]) { const value = values.get(name); if (value !== undefined) combine(merged, name, op, value); }
         }
-        return { key, merged, info: this.#keys.get(key) ?? ({ first: 0, last: 0 } as KeyInfo) };   // a key may be pruned while the files are read
+        return { key, merged, info: view.info(key) };
       }).sort((a, b) => (b.merged.get("covered_s") ?? 0) - (a.merged.get("covered_s") ?? 0));
       for (const { key, merged, info } of perKey) {
         const identity = total ? info.serial : undefined;
@@ -383,7 +577,7 @@ export class EnergyHistory {
         bucketCovered += Math.min(merged.get("covered_s") ?? 0, seconds);
         for (const [name, op] of fields) { const value = merged.get(name); if (value !== undefined) combine(sum, name, op, value); }
       }
-      expected = Math.max(expected, heard.length);
+      expected = view.expected ? Math.max(view.expected(group), heard.length) : Math.max(expected, heard.length);
       covered += bucketCovered;
       expectedSeconds += Math.max(expected, 1) * seconds;   // a period nobody was recording in is a hole of the range too
       for (const [name, op] of fields) { const value = sum.get(name); if (value !== undefined) combine(whole, name, op, value); }
@@ -404,7 +598,10 @@ export class EnergyHistory {
       // the round trip only means something when the battery ends about as charged as it began and the range was really read
       const roundTrip = !total && out !== null && into !== null && into > 100 && first !== null && last !== null && Math.abs(last - first) <= 5 && !series.partial ? round(Math.min(100, (out / into) * 100), 1) : null;
       // one full cycle is one rated capacity taken out
-      const capacities = keys.map(key => this.#keys.get(key)?.capacity_ah);
+      // a stack and its modules both say a capacity: only one of the two is counted
+      // and a battery that was moved to another port is one battery, by its serial number
+      const batteries = new Map(keys.filter(key => !keys.includes(key.split("/").slice(0, 3).join("/")) || key.split("/").length === 3).map(key => [this.#keys.get(key)?.serial ?? key, key]));
+      const capacities = [...batteries.values()].map(key => this.#keys.get(key)?.capacity_ah);
       const capacity = capacities.length > 0 && capacities.every(item => item !== undefined && item > 0) ? (capacities as number[]).reduce((sum, item) => sum + item, 0) : null;
       const amps = value("discharge_ah");
       return { round_trip_pct: roundTrip, equivalent_cycles: capacity !== null && amps !== null ? round(amps / capacity, 3) : null };
@@ -468,7 +665,8 @@ export class EnergyHistory {
     if (!file) { this.#rebuild(); return; }
     for (const [key, info] of Object.entries((file.keys ?? {}) as Record<string, Partial<KeyInfo> | null>)) {
       if (!KEY.test(key) || num(info?.first) === undefined || num(info?.last) === undefined || this.#keys.size >= MAX_KEYS) continue;
-      this.#keys.set(key, { first: info!.first!, last: info!.last!, ...(typeof info!.serial === "string" ? { serial: info!.serial } : {}), ...(typeof info!.units === "string" ? { units: info!.units } : {}), ...(num(info!.capacity_ah) !== undefined ? { capacity_ah: info!.capacity_ah } : {}) });
+      const trail = Array.isArray(info!.serials) ? info!.serials.filter(item => Array.isArray(item) && Number.isInteger(item[0]) && typeof item[1] === "string").slice(-32) : [];
+      this.#keys.set(key, { first: info!.first!, last: info!.last!, ...(trail.length > 0 ? { serials: trail } : {}), ...(typeof info!.serial === "string" ? { serial: info!.serial } : {}), ...(typeof info!.units === "string" ? { units: info!.units } : {}), ...(num(info!.capacity_ah) !== undefined ? { capacity_ah: info!.capacity_ah } : {}) });
     }
     for (const [id, counter] of Object.entries((file.counters ?? {}) as Record<string, Partial<Counter> | null>)) {
       if (num(counter?.t) !== undefined && num(counter?.value) !== undefined) this.#counters.set(id, { t: counter!.t!, value: counter!.value! });
@@ -493,6 +691,23 @@ export class EnergyHistory {
       }
     }
   }
+}
+
+/** Keeps for a name the hour that covered more. */
+function keepBest(map: Map<string, Hour>, name: string, values: Hour): void {
+  const held = map.get(name);
+  if (!held || (values.get("covered_s") ?? 0) > (held.get("covered_s") ?? 0)) map.set(name, values);
+}
+
+/** The groups and the inverters of an epoch that work together: groups that share an inverter go in one. A group with no inverter has nothing to be held against. */
+function linked(epoch: TopologyEpoch): Array<{ groups: string[]; inverters: string[] }> {
+  let parts: Array<{ groups: string[]; inverters: string[] }> = [];
+  for (const group of epoch.groups) {
+    if (group.inverters.length === 0) continue;
+    const shared = parts.filter(part => part.inverters.some(id => group.inverters.includes(id)));
+    parts = [...parts.filter(part => !shared.includes(part)), { groups: [...shared.flatMap(part => part.groups), group.id].sort(), inverters: [...new Set([...shared.flatMap(part => part.inverters), ...group.inverters])].sort() }];
+  }
+  return parts;
 }
 
 const split = (id: string): [string, number] => { const at = id.lastIndexOf("|"); return [id.slice(0, at), Number(id.slice(at + 1))]; };

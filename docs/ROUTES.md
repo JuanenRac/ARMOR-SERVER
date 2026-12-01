@@ -181,8 +181,12 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/electrical/readings` | none here | `routes/electrical.ts` |
 | POST | `/api/v1/electrical/switch` | administrator | `routes/electrical.ts` |
 | GET | `/api/v1/electrical/switching` | operator | `routes/electrical.ts` |
+| GET | `/api/v1/energy/export` | operator | `routes/energy_topology.ts` |
 | GET | `/api/v1/energy/history` | operator | `routes/energy_history.ts` |
 | GET | `/api/v1/energy/subjects` | operator | `routes/energy_history.ts` |
+| GET | `/api/v1/energy/topology` | operator | `routes/energy_topology.ts` |
+| PUT | `/api/v1/energy/topology` | operator | `routes/energy_topology.ts` |
+| GET | `/api/v1/energy/topology/check` | operator | `routes/energy_topology.ts` |
 | GET | `/api/v1/enrolment/:code` | none here | `routes/enrolment.ts` |
 | POST | `/api/v1/health` | none here | `routes/ingest.ts` |
 | DELETE | `/api/v1/history` | administrator | `routes/history.ts` |
