@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Changing the address of a camera asks for its password again:** a change of host, RTSP port or ONVIF port without the password is answered 422 `password_required`; editing any other field keeps the stored login as before.
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm
 
 - **A cell balanced for too long can raise the unbalanced-cells warning:** off by default; the file `balancing-alarm.json` in the data directory gives the minutes (and the pause the balancer may take). One warning per module with the cells and the minutes.
