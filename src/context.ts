@@ -15,7 +15,7 @@ import { AiGateway } from "./ai.js";
 import { SecuritySettings } from "./security_settings.js";
 import { setCameraHostPolicy } from "./cameras/host_policy.js";
 import { ingestCaller as ingestCallerOf, NodeTokens, SharedTokenWatch, type IngestCaller } from "./http/node_token.js";
-import { createAuditLog, type AuditLog } from "./audit.js";
+import { createAuditLog, RefusalBudget, type AuditLog } from "./audit.js";
 import { CameraVault } from "./cameras/vault.js";
 import { LiveNotices } from "./live_events.js";
 import { DiscoveryGate } from "./cameras/discovery.js";
@@ -738,6 +738,12 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   const remoteRefuses = (request: HeaderSource & { method: string; path: string }): boolean =>
     config.remotePolicy !== "full" && studioSessions.originOf(request) === "remote" && !remoteMayRequest(config.remotePolicy, request.method, request.path);
+  // Refusals of somebody who is not signed in are written within a budget (see RefusalBudget).
+  const refusals = new RefusalBudget();
+  const anonymousRefusal = (action: string, request: { method: string; path: string; ip?: string }): void => {
+    const skipped = refusals.admit(`${action}|${request.ip ?? ""}`);
+    if (skipped !== undefined) audit.record({ action, outcome: "denied", target: `${request.method} ${request.path}`, ...(skipped ? { detail: `${skipped} more refused before this one` } : {}) });
+  };
   const requireOperator: RequestHandler = (request, response, next) => {
     if (remoteRefuses(request)) return refuseRemote(request, response);
     // Whoever is let in (or turned away as a viewer or a wall panel) is a client the history knows about; a request that is not signed in is not, so strangers cannot fill the list.
@@ -754,7 +760,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
       audit.record({ action: "panel.access", outcome: "denied", actor: panel.username, target: `${request.method} ${request.path}` });
       return response.status(403).json({ error: "this account only serves a wall panel" });
     }
-    audit.record({ action: "operator.access", outcome: "denied", target: `${request.method} ${request.path}` });
+    anonymousRefusal("operator.access", request);
     return response.status(401).json({ error: "operator authorization is required" });
   };
   const requireAdmin: RequestHandler = (request, response, next) => {
@@ -769,7 +775,8 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
       }
       return next();
     }
-    audit.record({ action: "admin.access", outcome: "denied", actor: studioUser(request)?.username, target: `${request.method} ${request.path}` });
+    if (studioUser(request)) audit.record({ action: "admin.access", outcome: "denied", actor: studioUser(request)?.username, target: `${request.method} ${request.path}` });
+    else anonymousRefusal("admin.access", request);
     return response.status(studioUser(request) ? 403 : 401).json({ error: "an administrator is required" });
   };
   const totp = new TotpStore({ file: path.join(config.dataDir, "totp.json"), secret: config.cameraConfigKey });
@@ -784,7 +791,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   const requireAi: RequestHandler = (request, response, next) => {
     if (config.aiToken && hasBearer(request, config.aiToken)) { try { connections.seen({ ...sightingOf(request), kind: "other", label: "observation-service" }); } catch { /* see above */ } return next(); }
-    audit.record({ action: "ai.access", outcome: "denied", target: `${request.method} ${request.path}` });
+    anonymousRefusal("ai.access", request);
     return response.status(401).json({ error: "the observation service token is required" });
   };
   return {

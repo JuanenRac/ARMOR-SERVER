@@ -85,6 +85,12 @@ export type ArmorApp = { server: Server; context: AppContext; express: Express; 
 
 const headerReader = (request: IncomingMessage) => ({ header: (name: string) => { const value = request.headers[name.toLowerCase()]; return Array.isArray(value) ? value[0] : value; } });
 
+/** No Origin, this host's own, or one of the configured Studio origins. */
+export const originAllowed = (origin: string | undefined, host: string | undefined, configured: readonly string[]): boolean => {
+  if (!origin || configured.includes(origin)) return true;
+  try { return new URL(origin).host === host; } catch { return false; }
+};
+
 export function createArmorApp(config: ArmorConfig, version: string, overrides: ContextOverrides = {}): ArmorApp {
   // The server never reads what a client sends over the socket, so it accepts almost nothing of it (the default is 100 MiB, buffered).
   const clients = new WebSocketServer({ noServer: true, maxPayload: 1024 });
@@ -150,6 +156,14 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     return response.status(403).json({ error: "the panels of the nodes have no access to the API", code: "panel_origin_forbidden" });
   });
   app.use(cors({ origin: config.studioOrigins, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] }));
+  // A change asked with a cookie comes from this host's own pages or from a configured Studio: the same rule as the live channel. A client that is not a browser sends no Origin.
+  app.use((request, response, next) => {
+    const origin = request.headers.origin;
+    // The panel of a node, passed on, has its own rule (a header another page cannot attach).
+    if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS" || !request.headers.cookie || /^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || originAllowed(origin, request.headers.host, config.studioOrigins)) return next();
+    context.audit.record({ action: "origin.refused", outcome: "denied", target: `${request.method} ${request.path}`, detail: String(origin).slice(0, 120) });
+    return response.status(403).json({ error: "this page may not change anything here", code: "origin_not_allowed" });
+  });
   // Field-node ingest has its own, larger budget (routes/ingest.ts): a burst of node messages must never lock an operator out.
   // A signed-in operator is identified, so the console's own polling never spends the anonymous budget (which exists to slow a flood
   // from an unknown client); the sign-in route has its own, much tighter limit.
@@ -260,7 +274,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     // the request carries an Origin it must be this host's own or one of the configured Studio origins (a token, which a page cannot attach, needs no such check).
     const path = (request.url ?? "").split("?")[0];
     const origin = request.headers.origin;
-    const originOk = !origin || (() => { try { return new URL(origin).host === request.headers.host; } catch { return false; } })() || config.studioOrigins.includes(origin);
+    const originOk = originAllowed(origin, request.headers.host, config.studioOrigins);
     if (path === "/api/v1/panel/events") {
       // The wall panel's own channel: the account of a panel, an operator or an administrator (never a viewer), and only while the administrator has it on (`panel.live_events`).
       if (!originOk || !context.securitySettings.get("panel.live_events") || !panelMayListen(reader)) return socket.destroy();
