@@ -51,3 +51,18 @@ test("saving a camera: any address is taken by default, and with the option off 
     assert.equal((await save("192.168.0.203")).status, 200);
   } finally { setCameraHostPolicy(() => true); await running.stop(); }
 });
+
+test("a stored camera password stays with the address it was typed for", async () => {
+  const running = await startServer();
+  try {
+    const cookie = await studioCookie(running.base);
+    const save = (fields: Record<string, unknown>) => fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ id: "cam-1", name: "Gate", host: "192.168.0.203", rtspPath: "live", onvifPort: 80, rtspPort: 554, username: "admin", password: "", ...fields }) });
+    assert.equal((await save({ password: "s3cret" })).status, 200);
+    assert.equal((await save({ name: "Front gate" })).status, 200, "another field keeps the stored login");
+    for (const moved of [{ host: "192.168.0.204" }, { rtspPort: 8554 }, { onvifPort: 8080 }, { host: "192.168.0.204", username: "" }]) {
+      const refused = await save(moved);
+      assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [422, "password_required"], JSON.stringify(moved));
+    }
+    assert.equal((await save({ host: "192.168.0.204", password: "s3cret" })).status, 200, "typed again, it moves");
+  } finally { await running.stop(); }
+});
