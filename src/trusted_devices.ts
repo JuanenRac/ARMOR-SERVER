@@ -8,7 +8,7 @@
  */
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import fs from "node:fs";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 export type TrustedDevice = { id: string; userId: string; name: string; publicKey: string; createdAt: string; lastUsedAt?: string };
 export type TrustedDeviceView = { id: string; user_id: string; name: string; created_at: string; last_used_at: string | null };
@@ -40,7 +40,7 @@ export class TrustedDevices {
     this.#file = file;
     this.#now = now;
     try {
-      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { devices?: unknown };
+      const raw = (readKept(file) ?? {}) as { devices?: unknown };
       for (const item of Array.isArray(raw.devices) ? raw.devices : []) {
         const d = item as Partial<TrustedDevice>;
         const key = cleanPublicKey(d.publicKey);

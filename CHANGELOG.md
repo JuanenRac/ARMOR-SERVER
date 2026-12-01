@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A data file that cannot be read is no longer taken for a first run:** devices, alarms, automations, cameras, security settings, trusted phones, device logins and the designs are put aside as `<file>.damaged` instead of being written over; an unreadable second factor file refuses sign-in until it is repaired. A restore run as root gives the files back to the owner of the folder.
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
 - **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm
