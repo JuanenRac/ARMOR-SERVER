@@ -47,7 +47,7 @@ export function registerTrustedDeviceRoutes(app: Express, context: AppContext): 
     return response.sendStatus(204);
   });
 
-  app.post("/api/v1/devices/trust/challenge", on, everywhere, byAddress, (request, response) => {
+  app.post("/api/v1/devices/trust/challenge", on, byAddress, everywhere, (request, response) => {
     const id = typeof request.body?.id === "string" ? request.body.id : "";
     const challenge = trustedDevices.challenge(id);
     if (!challenge) return response.status(404).json({ error: "no such trusted phone", code: "unknown_device" });
@@ -55,7 +55,7 @@ export function registerTrustedDeviceRoutes(app: Express, context: AppContext): 
     return response.json({ challenge, expires_in_s: TRUSTED_CHALLENGE_MS / 1000 });
   });
 
-  app.post("/api/v1/devices/trust/session", on, everywhere, byAddress, (request, response) => {
+  app.post("/api/v1/devices/trust/session", on, byAddress, everywhere, (request, response) => {
     const id = typeof request.body?.id === "string" ? request.body.id : "";
     const origin = originOfRequest(request), ip = request.ip ?? "";
     const device = trustedDevices.prove(id, request.body?.challenge, request.body?.signature);
