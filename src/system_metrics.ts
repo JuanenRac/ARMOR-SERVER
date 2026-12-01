@@ -10,7 +10,11 @@ import os from "node:os";
 export type DiskKind = "sd" | "usb" | "nvme" | "other";
 export type MetricsSample = {
   at_ms: number;
-  cpu: { percent: number | null; cores: number; load: [number, number, number]; mhz?: number };
+  cpu: {
+    percent: number | null; cores: number; load: [number, number, number]; mhz?: number;
+    /** What the machine is (the board or the processor) as it says it, the kind of core when its part number tells it, the highest speed and every core with its own load and speed. */
+    model?: string; core_name?: string; max_mhz?: number; per_core?: Array<{ id: number; percent: number | null; mhz?: number; max_mhz?: number }>;
+  };
   memory: { total: number; used: number; available: number; swap_total: number; swap_used: number };
   temperatures: Array<{ name: string; celsius: number }>;
   disks: Array<{ mount: string; device: string; kind: DiskKind; fs: string; total: number; used: number }>;
@@ -30,6 +34,37 @@ export function parseProcStat(text: string): [number, number] | null {
   const total = fields.slice(0, 8).reduce((sum, value) => sum + value, 0);
   const idle = (fields[3] ?? 0) + (fields[4] ?? 0);
   return [total - idle, total];
+}
+
+/** The cores of /proc/stat (the lines cpu0, cpu1 ...): [id, busy, total] jiffies of each. */
+export function parseProcStatCores(text: string): Array<{ id: number; busy: number; total: number }> {
+  const out: Array<{ id: number; busy: number; total: number }> = [];
+  for (const line of text.split("\n")) {
+    const match = /^cpu(\d+)\s+(.*)$/.exec(line);
+    if (!match) continue;
+    const fields = match[2].trim().split(/\s+/).map(Number);
+    if (fields.length < 4 || fields.some(value => !Number.isFinite(value))) continue;
+    const total = fields.slice(0, 8).reduce((sum, value) => sum + value, 0);
+    out.push({ id: Number(match[1]), busy: total - ((fields[3] ?? 0) + (fields[4] ?? 0)), total });
+  }
+  return out;
+}
+
+/** The kinds of ARM core that a part number of /proc/cpuinfo names (0x41 is Arm Ltd). */
+const ARM_PARTS: Record<string, string> = {
+  "0xd03": "Cortex-A53", "0xd04": "Cortex-A35", "0xd05": "Cortex-A55", "0xd07": "Cortex-A57", "0xd08": "Cortex-A72", "0xd09": "Cortex-A73", "0xd0a": "Cortex-A75",
+  "0xd0b": "Cortex-A76", "0xd0c": "Neoverse-N1", "0xd0d": "Cortex-A77", "0xd41": "Cortex-A78", "0xd44": "Cortex-X1", "0xd46": "Cortex-A510", "0xd47": "Cortex-A710",
+};
+
+/** What /proc/cpuinfo (and the device tree model, when there is one) say the machine is: its model and the kind of core. Nothing here is a serial number. */
+export function parseCpuInfo(text: string, deviceTreeModel?: string): { model?: string; core_name?: string } {
+  const value = (key: RegExp): string | undefined => { const match = key.exec(text); return match ? match[1].trim() : undefined; };
+  const board = (deviceTreeModel ?? "").replace(/\0/g, "").trim() || value(/^Model\s*:\s*(.+)$/m);
+  const processor = value(/^model name\s*:\s*(.+)$/m) ?? value(/^Hardware\s*:\s*(.+)$/m);
+  const part = value(/^CPU part\s*:\s*(0x[0-9a-fA-F]+)$/m)?.toLowerCase();
+  const model = (board ?? processor)?.slice(0, 120);
+  const core = part ? ARM_PARTS[part] : undefined;
+  return { ...(model ? { model } : {}), ...(core ? { core_name: core } : {}) };
 }
 
 /** /proc/meminfo in bytes. */
@@ -77,6 +112,13 @@ export function parseMounts(text: string): Array<{ device: string; mount: string
 
 const read = (file: string): string | null => { try { return fs.readFileSync(file, "utf8"); } catch { return null; } };
 
+/** The current and the highest speed of a core in MHz, from cpufreq (kHz in the files); what the machine does not say is left out. */
+function readCoreSpeed(id: number): { mhz?: number; max_mhz?: number } {
+  const khz = (file: string): number | undefined => { const text = read(`/sys/devices/system/cpu/cpu${id}/cpufreq/${file}`); const value = text === null ? NaN : Number(text.trim()); return Number.isFinite(value) && value > 0 ? Math.round(value / 1000) : undefined; };
+  const mhz = khz("scaling_cur_freq") ?? khz("cpuinfo_cur_freq"), max = khz("cpuinfo_max_freq");
+  return { ...(mhz !== undefined ? { mhz } : {}), ...(max !== undefined ? { max_mhz: max } : {}) };
+}
+
 function readTemperatures(): MetricsSample["temperatures"] {
   const out: MetricsSample["temperatures"] = [];
   try {
@@ -101,7 +143,7 @@ function readDisks(): MetricsSample["disks"] {
 
 export class SystemMonitor {
   readonly #history: MetricsPoint[] = [];
-  #last: { at: number; cpu: [number, number] | null; net: Map<string, { rx: number; tx: number }> } | null = null;
+  #last: { at: number; cpu: [number, number] | null; cores: Map<number, { busy: number; total: number }>; net: Map<string, { rx: number; tx: number }> } | null = null;
   #sample: MetricsSample | null = null;
   #timer: NodeJS.Timeout | undefined;
   readonly #now: () => number;
@@ -128,11 +170,21 @@ export class SystemMonitor {
     });
     const [one, five, fifteen] = os.loadavg();
     const cpus = os.cpus();
+    const coresNow = stat ? parseProcStatCores(stat) : [];
+    const perCore = coresNow.map(core => {
+      const before = this.#last?.cores.get(core.id);
+      const share = before && core.total > before.total ? Math.round(1000 * (core.busy - before.busy) / (core.total - before.total)) / 10 : null;
+      return { id: core.id, percent: share, ...readCoreSpeed(core.id) };
+    });
+    const info = parseCpuInfo(read("/proc/cpuinfo") ?? "", read("/proc/device-tree/model") ?? undefined);
+    const speeds = perCore.map(core => core.mhz).filter((value): value is number => value !== undefined);
+    const highest = perCore.map(core => core.max_mhz).filter((value): value is number => value !== undefined);
     const sample: MetricsSample = {
-      at_ms: at, cpu: { percent: percent ?? (cpuNow ? null : null), cores: cpus.length, load: [Math.round(one * 100) / 100, Math.round(five * 100) / 100, Math.round(fifteen * 100) / 100], ...(cpus[0]?.speed ? { mhz: cpus[0].speed } : {}) },
+      at_ms: at, cpu: { percent: percent ?? (cpuNow ? null : null), cores: cpus.length, load: [Math.round(one * 100) / 100, Math.round(five * 100) / 100, Math.round(fifteen * 100) / 100], ...(cpus[0]?.speed ? { mhz: cpus[0].speed } : speeds.length ? { mhz: speeds[0] } : {}),
+        ...info, ...(highest.length ? { max_mhz: Math.max(...highest) } : {}), ...(perCore.length ? { per_core: perCore } : {}) },
       memory, temperatures: readTemperatures(), disks: readDisks(), network, uptime_s: Math.round(os.uptime()),
     };
-    this.#last = { at, cpu: cpuNow, net: new Map([...counters.values()].map(item => [item.name, { rx: item.rx, tx: item.tx }])) };
+    this.#last = { at, cpu: cpuNow, cores: new Map(coresNow.map(core => [core.id, { busy: core.busy, total: core.total }])), net: new Map([...counters.values()].map(item => [item.name, { rx: item.rx, tx: item.tx }])) };
     this.#sample = sample;
     const hottest = sample.temperatures.length ? Math.max(...sample.temperatures.map(item => item.celsius)) : null;
     this.#history.push({
