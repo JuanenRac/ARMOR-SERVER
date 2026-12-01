@@ -22,3 +22,11 @@ test("correct sign-ins never use up the limit of refused tries", async () => {
     for (let index = 0; index < 5; index += 1) assert.ok((await studioCookie(running.base)).length > 0);
   } finally { await running.stop(); }
 });
+
+test("tries that the limit of one account already refused do not use up the limit of the whole server", async () => {
+  const running = await startServer();
+  try {
+    for (let index = 0; index < 45; index += 1) await fetch(`${running.base}/api/v1/studio/session`, { method: "POST", headers: json, body: JSON.stringify({ username: "nobody", password: "not-the-password" }) });
+    assert.ok((await studioCookie(running.base)).length > 0, "somebody else still signs in");
+  } finally { await running.stop(); }
+});

@@ -11,7 +11,6 @@ import { KIND_LIST, PROTOCOLS, kindInfo, cleanState } from "../devices/catalog.j
 import { defaultRisk } from "../devices/catalog.js";
 import { isCommand } from "../devices/commands.js";
 import { DeviceError, type Device } from "../devices/registry.js";
-import { hasBearer } from "../http/auth.js";
 
 /** A device for a client: everything but nothing secret (a command URL may carry a key, so only whether one is set is shown). */
 export function deviceView(device: Device) {
@@ -97,10 +96,10 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
     }
   });
 
-  // A device reports its state with the ingest token (a script, a bridge, an ESP32).
+  // A device reports its state as a node does (a script, a bridge, an ESP32): the ingest token, or the token of its own id, the only one taken while nodes.ingest_strict is on.
   app.post("/api/v1/devices/state", ingestLimit, (request, response) => {
-    if (!hasBearer(request, config.ingestToken)) return response.sendStatus(401);
     const input = body(request), id = input.device_id;
+    if (!context.ingestCaller(request, id)) return response.sendStatus(401);
     if (typeof id !== "string" || !devices.get(id)) return response.status(404).json({ error: "unknown device" });
     const state = cleanState(input.state);
     if (Object.keys(state).length === 0) return response.status(400).json({ error: "the report has no valid field" });
