@@ -21,6 +21,8 @@ test("an operator cannot make, remake or remove a device on a command channel", 
     assert.equal((await operator("PATCH", "/api/v1/devices/pump", { name: "Pool pump" })).status, 200, "the name stays an operator's");
     assert.equal((await operator("PATCH", "/api/v1/devices/pump", { name: "Pump", commands })).status, 200, "the same channel sent back is not a change");
     assert.equal((await operator("POST", "/api/v1/devices", { id: "door", name: "Door", kind: "door" })).status, 201, "a sensor has no channel");
+    const kept = ((await (await admin("GET", "/api/v1/devices")).json()) as { devices: Array<{ id: string; name: string; kind: string; risk: string; can_command: boolean }> }).devices.find(device => device.id === "pump")!;
+    assert.deepEqual([kept.name, kept.kind, kept.risk, kept.can_command], ["Pump", "smart_breaker", "critical", true], "what a change does not name stays");
     await refused(await operator("PATCH", "/api/v1/devices/door", { commands }));
     assert.equal((await operator("DELETE", "/api/v1/devices/door")).status, 204);
     assert.equal((await admin("DELETE", "/api/v1/devices/pump")).status, 204);
