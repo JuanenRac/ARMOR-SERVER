@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **From outside the house, changing the machine through the administration asks for the password or code again:** services, configuration files, broker accounts and relays, the firewall, the certificate authority and node adoption and settings. From inside the house nothing changes.
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
 - **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm
