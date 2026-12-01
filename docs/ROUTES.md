@@ -283,6 +283,12 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/solar/battery-ops/:id/restore` | administrator | `routes/battery_ops.ts` |
 | GET | `/api/v1/solar/battery-ops/catalog` | operator | `routes/battery_ops.ts` |
 | POST | `/api/v1/solar/battery-ops/images` | administrator | `routes/battery_ops.ts` |
+| GET | `/api/v1/solar/design` | operator | `routes/solar_design.ts` |
+| PUT | `/api/v1/solar/design` | operator | `routes/solar_design.ts` |
+| DELETE | `/api/v1/solar/design/versions` | operator | `routes/solar_design.ts` |
+| GET | `/api/v1/solar/design/versions` | operator | `routes/solar_design.ts` |
+| DELETE | `/api/v1/solar/design/versions/:id` | operator | `routes/solar_design.ts` |
+| GET | `/api/v1/solar/design/versions/:id` | operator | `routes/solar_design.ts` |
 | POST | `/api/v1/solar/devices` | operator | `routes/solar.ts` |
 | DELETE | `/api/v1/solar/devices/:node/:device` | operator | `routes/solar.ts` |
 | POST | `/api/v1/solar/devices/:node/:device/day-cells/reset` | operator | `routes/solar.ts` |
