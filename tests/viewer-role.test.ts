@@ -14,11 +14,11 @@ test("a viewer reads the state and can ask to watch a camera, but changes, arms,
     const headers = { "Content-Type": "application/json", cookie: (login.headers.getSetCookie()[0] ?? "").split(";")[0] };
 
     // what a viewer may read
-    for (const path of ["/api/v1/alarms", "/api/v1/cameras", "/api/v1/devices", "/api/v1/solar", "/api/v1/preflight", "/api/v1/status"]) {
+    for (const path of ["/api/v1/alarms", "/api/v1/camera-views", "/api/v1/devices", "/api/v1/solar", "/api/v1/preflight", "/api/v1/status"]) {
       assert.equal((await fetch(`${running.base}${path}`, { headers })).status, 200, path);
     }
     // what it may not read: settings, users, secrets of the installation
-    for (const path of ["/api/v1/users", "/api/v1/admin/status", "/api/v1/system/ingest"]) {
+    for (const path of ["/api/v1/users", "/api/v1/admin/status", "/api/v1/system/ingest", "/api/v1/cameras"]) {
       assert.equal((await fetch(`${running.base}${path}`, { headers })).status, 403, path);
     }
     // and nothing that changes anything

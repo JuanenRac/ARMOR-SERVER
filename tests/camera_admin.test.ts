@@ -1,0 +1,39 @@
+// A camera is made, changed and removed by an administrator only, and a viewer reads the cameras without their login and address.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { SECRETS, startServer, studioCookie } from "./helpers.js";
+
+test("an operator cannot make or remove a camera and a viewer does not read the logins and addresses", async () => {
+  const running = await startServer();
+  try {
+    const json = { "Content-Type": "application/json" };
+    const admin = { ...json, cookie: await studioCookie(running.base) };
+    const camera = { id: "cam-porch", name: "Porch", host: "192.168.0.50", username: "porch-login", password: "porch-secret-pw", rtspPath: "/live", onvifPort: 80, rtspPort: 554 };
+    const send = (headers: Record<string, string>, method: string, url: string, body?: unknown) => fetch(`${running.base}${url}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const signIn = async (role: string) => {
+      assert.equal((await send(admin, "POST", "/api/v1/users", { username: `u-${role}`, password: `${role}-password-12345`, role })).status, 201);
+      const login = await send(json, "POST", "/api/v1/studio/session", { username: `u-${role}`, password: `${role}-password-12345` });
+      return { ...json, cookie: (login.headers.getSetCookie()[0] ?? "").split(";")[0] };
+    };
+    const operator = await signIn("operator"), viewer = await signIn("viewer");
+    const service = { ...json, Authorization: `Bearer ${SECRETS.ARMOR_OPERATOR_TOKEN}` };
+
+    for (const headers of [operator, viewer, service]) assert.equal((await send(headers, "POST", "/api/v1/cameras/configure", camera)).status, 403);
+    assert.equal((await send(admin, "POST", "/api/v1/cameras/configure", camera)).status, 200);
+
+    for (const headers of [operator, viewer, service]) assert.equal((await send(headers, "DELETE", "/api/v1/cameras/cam-porch")).status, 403);
+    assert.equal((await send(operator, "GET", "/api/v1/cameras")).status, 200, "an operator still reads the list");
+    assert.equal((await send(service, "GET", "/api/v1/cameras")).status, 200, "a service still reads the list");
+
+    const refused = await send(viewer, "GET", "/api/v1/cameras");
+    assert.equal(refused.status, 403);
+    assert.doesNotMatch(await refused.text(), /porch-login|porch-secret-pw|192\.168\.0\.50/);
+    const views = await send(viewer, "GET", "/api/v1/camera-views");
+    assert.equal(views.status, 200);
+    const text = await views.text();
+    assert.match(text, /cam-porch/);
+    assert.doesNotMatch(text, /porch-login|porch-secret-pw|192\.168\.0\.50/, "the views carry neither the login nor the address");
+
+    assert.equal((await send(admin, "DELETE", "/api/v1/cameras/cam-porch")).status, 204);
+  } finally { await running.stop(); }
+});

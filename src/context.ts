@@ -429,7 +429,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   const alarmRules = new AlarmRules(alarms, () => store.snapshot().mode, () => energyAlarms.get());
   alarmRules.dnsDwellMs = config.networkDnsDwellMin * 60_000;
   const devices: DeviceRegistry = new DeviceRegistry({
-    file: path.join(config.dataDir, "devices.json"), warn, onTopics: () => deviceLink.resubscribe?.(),
+    file: path.join(config.dataDir, "devices.json"), warn, refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), onTopics: () => deviceLink.resubscribe?.(),
     onChange: (change: DeviceChange) => {
       if (change.onlineChanged) record({ type: "device", device_id: change.device.id, kind: change.device.kind, field: "online", from: !change.device.online, to: change.device.online });
       for (const item of change.changes) if (typeof item.to === "boolean") record({ type: "device", device_id: change.device.id, kind: change.device.kind, field: item.field, from: item.from, to: item.to });
@@ -729,7 +729,8 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   // A viewer (the family, a guard) only looks: every read, the stream tickets that let them watch a camera, and nothing that changes, deletes, switches, arms or configures. What holds secrets or
   // settings (the administration routes, the users, the console, the node tokens) is closed to them even to read.
-  const viewerCloses = /^\/api\/v1\/(admin|users|system\/ingest|preferences|installation|summary|vision)(\/|$)/;
+  // The list of cameras with their login and address is closed to them as well (the views of the cameras, without either, are theirs).
+  const viewerCloses = /^\/api\/v1\/(?:(?:admin|users|system\/ingest|preferences|installation|summary|vision)(?:\/|$)|cameras$)/;
   const viewerMay = (method: string, path: string): boolean => (method === "GET" || method === "HEAD" ? !viewerCloses.test(gatePath(path)) : (method === "POST" && /^\/api\/v1\/cameras\/[^/]+\/(stream|preview)-ticket$/.test(path)) || ((method === "POST" || method === "DELETE") && (path === "/api/v1/push/register" || path === "/api/v1/push/unregister")));
   // What a session from outside the house may do is decided here, by the guards (see remote_policy.ts): a route added with requireOperator or requireAdmin is covered without a second list.
   const refuseRemote = (request: HeaderSource & { method: string; path: string }, response: Parameters<RequestHandler>[1]) => {

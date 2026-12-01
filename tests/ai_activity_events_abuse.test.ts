@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AiGateway, FRAME_BYTES, parseActivityEvent } from "../src/ai.js";
-import { SECRETS, startServer, type Running } from "./helpers.js";
+import { SECRETS, startServer, studioCookie, type Running } from "./helpers.js";
 
 // The route of the activity events of the vision service under abuse: no token, a wrong token, a body that is too big or is not JSON, a camera that does not exist, a zone of another kind,
 // a flood. Nothing here may raise an alarm that the contract does not allow, and nothing may answer with a server error.
@@ -34,7 +34,7 @@ async function withServer(run: (running: Running, audit: Array<Record<string, un
   const audit: Array<Record<string, unknown>> = [];
   const running = await startServer({ ARMOR_AI_TOKEN: AI_TOKEN }, { ai: fake, audit: { record: event => { audit.push({ ...event }); } } });
   try {
-    const configured = await send(running, { headers: { ...json, Authorization: `Bearer ${SECRETS.ARMOR_OPERATOR_TOKEN}` }, url: "/api/v1/cameras/configure", raw: JSON.stringify(camera) });
+    const configured = await send(running, { headers: { ...json, Cookie: await studioCookie(running.base) }, url: "/api/v1/cameras/configure", raw: JSON.stringify(camera) });
     assert.ok(configured.status < 300, `configure: ${configured.status}`);
     running.app.context.detectionZones.set("cam-gate", { zones, profiles: {} });
     running.app.context.securitySettings.update({ "vision.activity_events": turnOn });

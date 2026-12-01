@@ -57,7 +57,7 @@ const reservedTopic = (topic: string): boolean => /^(armor\/(?!device\/)|homeass
 const text = (value: unknown, max: number): string => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const payloadWord = (value: unknown): string | undefined => (typeof value === "string" && value.length > 0 && value.length <= 200 ? value : undefined);
 
-export type RegistryOptions = { file: string; now?: () => Date; warn?: (message: string) => void; onChange?: (change: DeviceChange) => void; onTopics?: () => void; /** How long the press of a panic button lasts (tests shorten it). */ pulseResetMs?: number };
+export type RegistryOptions = { file: string; /** True while a command URL that points at the machine of the server itself is refused (checked when a device is made or changed, never when the file is read). */ refuseLocalCommandUrl?: () => boolean; now?: () => Date; warn?: (message: string) => void; onChange?: (change: DeviceChange) => void; onTopics?: () => void; /** How long the press of a panic button lasts (tests shorten it). */ pulseResetMs?: number };
 
 /** How long the press of a panic button lasts when the button only ever says that it was pressed. */
 const PULSE_RESET_MS = 30_000;
@@ -148,6 +148,15 @@ export class DeviceRegistry {
     return { id, name, kind, protocol, location: text(input.location, 80), source, commands, expected_interval_s: interval, risk: isRisk(input.risk) ? input.risk : defaultRisk(kind), state: {}, online: false, last_seen: null, created_at: createdAt ?? this.#now().toISOString() };
   }
 
+  /** With the option on, a command URL that points at the server itself is refused when it is new or changed; one already saved stays. */
+  #refuseLocalUrls(device: Device, before?: Device): void {
+    if (!this.#options.refuseLocalCommandUrl?.() || !device.commands.http) return;
+    for (const key of ["on", "off", "toggle"] as const) {
+      const url = device.commands.http[key];
+      if (url !== undefined && isLocalUrl(url) && before?.commands.http?.[key] !== url) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself");
+    }
+  }
+
   list(): Device[] { return [...this.#devices.values()]; }
   get(id: string): Device | undefined { return this.#devices.get(id); }
 
@@ -157,6 +166,7 @@ export class DeviceRegistry {
     if (!DEVICE_ID.test(id)) throw new DeviceError("invalid_id", "a device id has 2 to 64 lowercase letters, digits, - or _");
     if (this.#devices.has(id)) throw new DeviceError("id_taken", "that device id is already in use", 409);
     const device = this.#build(id, input);
+    this.#refuseLocalUrls(device);
     this.#devices.set(id, device);
     this.#save(); this.#options.onTopics?.();
     return device;
@@ -172,6 +182,7 @@ export class DeviceRegistry {
     const current = this.#devices.get(id);
     if (!current) throw new DeviceError("not_found", "no such device", 404);
     const merged = this.#build(id, { ...current, ...input }, current.created_at);
+    this.#refuseLocalUrls(merged, current);
     // A change of kind resets the state (the old fields no longer make sense); anything else keeps it.
     if (merged.kind === current.kind) { merged.state = current.state; merged.online = current.online; merged.last_seen = current.last_seen; }
     this.#devices.set(id, merged);
@@ -272,6 +283,13 @@ function defaultMap(kind: DeviceKind, payload: unknown): MapEntry[] | undefined 
   if (trigger) return [{ field: trigger.field, path: "$" }];
   if (kindInfo(kind).category === "actuator") return [{ field: kind === "lock" ? "locked" : isOpeningKind(kind) ? "open" : "on", path: "$" }];
   return undefined;
+}
+
+/** A URL whose host is the machine it is read on: localhost, any 127.x address, 0.0.0.0 or the IPv6 loopback. */
+export function isLocalUrl(value: string): boolean {
+  let host: string;
+  try { host = new URL(value).hostname.toLowerCase().replace(/\.$/, ""); } catch { return false; }
+  return host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "[::]" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 }
 
 /** A command URL must be http(s) to a machine on the local network: never the internet, never a metadata address. */

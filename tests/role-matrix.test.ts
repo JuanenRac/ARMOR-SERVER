@@ -9,7 +9,8 @@ const ROLES: Role[] = ["admin", "operator", "viewer", "panel"];
 const MATRIX: Array<{ method: string; path: string; body?: unknown; allow: Record<Role, boolean> }> = [
   // reading the state
   { method: "GET", path: "/api/v1/alarms", allow: { admin: true, operator: true, viewer: true, panel: false } },
-  { method: "GET", path: "/api/v1/cameras", allow: { admin: true, operator: true, viewer: true, panel: false } },
+  { method: "GET", path: "/api/v1/cameras", allow: { admin: true, operator: true, viewer: false, panel: false } },
+  { method: "GET", path: "/api/v1/camera-views", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/devices", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/solar", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/electrical/energy", allow: { admin: true, operator: true, viewer: true, panel: false } },
@@ -29,7 +30,8 @@ const MATRIX: Array<{ method: string; path: string; body?: unknown; allow: Recor
   { method: "POST", path: "/api/v1/cameras/cam-x/stream-ticket", body: {}, allow: { admin: true, operator: true, viewer: true, panel: false } },
   // changing things
   { method: "POST", path: "/api/v1/devices", body: {}, allow: { admin: true, operator: true, viewer: false, panel: false } },
-  { method: "POST", path: "/api/v1/cameras/configure", body: {}, allow: { admin: true, operator: true, viewer: false, panel: false } },
+  { method: "POST", path: "/api/v1/cameras/configure", body: {}, allow: { admin: true, operator: false, viewer: false, panel: false } },
+  { method: "DELETE", path: "/api/v1/cameras/cam-none", allow: { admin: true, operator: false, viewer: false, panel: false } },
   { method: "DELETE", path: "/api/v1/alarms/none", allow: { admin: true, operator: true, viewer: false, panel: false } },
   // what holds secrets or manages the installation
   { method: "GET", path: "/api/v1/system/ingest", allow: { admin: true, operator: true, viewer: false, panel: false } },

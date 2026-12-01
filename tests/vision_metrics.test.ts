@@ -4,7 +4,7 @@ import { AiGateway, FRAME_BYTES } from "../src/ai.js";
 import { renderPrometheus } from "../src/metrics_export.js";
 import type { MetricsSample } from "../src/system_metrics.js";
 import { VisionCounters, VISION_KINDS, VISION_OUTCOMES, type VisionKind, type VisionOutcome } from "../src/vision_counters.js";
-import { SECRETS, startServer } from "./helpers.js";
+import { SECRETS, startServer, studioCookie } from "./helpers.js";
 
 const AI_TOKEN = "a".repeat(32);
 const SAMPLE: MetricsSample = { at_ms: 1, cpu: { percent: 1, cores: 1, load: [0, 0, 0] }, memory: { total: 10, used: 5, available: 5, swap_total: 0, swap_used: 0 }, temperatures: [], disks: [], network: [], uptime_s: 1 };
@@ -43,7 +43,7 @@ test("the vision routes count what they do with each event", async () => {
   try {
     const send = async (url: string, bearer: string, body: unknown) => (await fetch(`${running.base}${url}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearer}` }, body: JSON.stringify(body) })).status;
     const camera = { id: "cam-gate", name: "Gate", host: "192.168.0.203", username: "admin", password: "pw-for-test", rtspPath: "/live", onvifPort: 80, rtspPort: 554 };
-    assert.ok(await send("/api/v1/cameras/configure", SECRETS.ARMOR_OPERATOR_TOKEN, camera) < 300);
+    assert.ok((await fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: await studioCookie(running.base) }, body: JSON.stringify(camera) })).status < 300);
     const event = { schema: "armor.vision.event/v1", type: "alert", camera_id: "cam-gate", zone_id: "driveway", zone_name: "Driveway", track_id: 3, label: "person", confidence: 0.87,
       box: [0.1, 0.2, 0.3, 0.6], timestamp: 1000.5, timestamp_ms: 1000500, authorizes_action: false };
     const count = (kind: string, outcome: string): number => running.app.context.visionCounters.rows().find(row => row.kind === kind && row.outcome === outcome)?.count ?? -1;
