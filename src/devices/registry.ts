@@ -171,7 +171,9 @@ export class DeviceRegistry {
   update(id: string, input: DeviceInput): Device {
     const current = this.#devices.get(id);
     if (!current) throw new DeviceError("not_found", "no such device", 404);
-    const merged = this.#build(id, { ...current, ...input }, current.created_at);
+    // A field that is not sent keeps its value: a request that names only what it changes must not blank the rest, nor put the risk back to the default.
+    const sent = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)) as DeviceInput;
+    const merged = this.#build(id, { ...current, ...sent }, current.created_at);
     // A change of kind resets the state (the old fields no longer make sense); anything else keeps it.
     if (merged.kind === current.kind) { merged.state = current.state; merged.online = current.online; merged.last_seen = current.last_seen; }
     this.#devices.set(id, merged);

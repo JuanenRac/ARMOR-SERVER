@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A device with a command channel is the administrator's:** making one, changing its commands or kind and removing it answer 403 `admin_required` to an operator; names, places and sensors stay an operator's.
+- **A change of a device that names only some of its fields is taken:** it was refused for lack of a kind; every field left out now keeps its value, the risk included.
 - **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
 
 - **The strict mode of the nodes also covers the state a device reports:** `POST /api/v1/devices/state` follows `nodes.ingest_strict` like the other node routes; while it is on, a bridge or script uses the token of its device id. Off (the default) nothing changes.
