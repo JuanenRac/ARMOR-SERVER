@@ -75,6 +75,9 @@ export type ArmorConfig = {
   energyHistoryMaxBytes: number;
   energyMaxGapS: number;
   energyIdleBelowMa: number;
+  /** How far the battery figures of an inverter may be from the sum of its groups before they are told as not matching: a share of the larger one, and an amount under which nothing is told. */
+  energyCheckPct: number;
+  energyCheckMinWh: number;
   dailyLogReadingEveryS: number;
   dailyLogPowerEveryS: number;
   dailyFalseAlarmS: number;
@@ -525,6 +528,8 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     energyHistoryMaxBytes: integer(env, "ARMOR_ENERGY_HISTORY_MAX_BYTES", 512 * 1024 ** 2, 1024 ** 2, 4 * 1024 ** 3),
     energyMaxGapS: integer(env, "ARMOR_ENERGY_MAX_GAP_S", 120, 10, 3600),
     energyIdleBelowMa: integer(env, "ARMOR_ENERGY_IDLE_BELOW_MA", 500, 0, 10_000),
+    energyCheckPct: integer(env, "ARMOR_ENERGY_CHECK_PCT", 25, 5, 100),
+    energyCheckMinWh: integer(env, "ARMOR_ENERGY_CHECK_MIN_WH", 200, 0, 1_000_000),
     dailyLogReadingEveryS: integer(env, "ARMOR_DAILY_LOG_READING_EVERY_S", 300, 10, 3600),
     dailyLogPowerEveryS: integer(env, "ARMOR_DAILY_LOG_POWER_EVERY_S", 60, 5, 3600),
     dailyFalseAlarmS: integer(env, "ARMOR_DAILY_FALSE_ALARM_S", 60, 0, 600),
