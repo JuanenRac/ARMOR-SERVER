@@ -73,7 +73,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     if (reply) relay(response, reply);
   });
 
-  app.post("/api/v1/admin/services/:id/:action", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/services/:id/:action", requireAdmin, context.requireElevated, async (request, response) => {
     const id = String(request.params.id), action = String(request.params.action);
     const reply = await ask(response, "POST", `/v1/services/${encodeURIComponent(id)}/${encodeURIComponent(action)}`);
     if (!reply) return;
@@ -93,7 +93,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     relay(response, reply, data => (data.format === "env" && typeof data.content === "string" ? { ...data, content: maskEnv(data.content), masked: true } : data));
   });
 
-  app.put("/api/v1/admin/files/:id", requireAdmin, async (request, response) => {
+  app.put("/api/v1/admin/files/:id", requireAdmin, context.requireElevated, async (request, response) => {
     const id = String(request.params.id), input = body(request);
     if (typeof input.content !== "string") return response.status(422).json({ error: "invalid_content" });
     let content = input.content;
@@ -128,7 +128,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     if (reply) relay(response, reply, data => ({ ...data, enabled: true }));
   });
 
-  app.post("/api/v1/admin/mqtt/relays/:kind", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/mqtt/relays/:kind", requireAdmin, context.requireElevated, async (request, response) => {
     const kind = String(request.params.kind), input = body(request);
     if (kind !== "battery-write" && kind !== "alarm-state-relay") return response.status(404).json({ error: "unknown_relay" });
     const node = typeof input.node === "string" ? input.node : "";
@@ -156,7 +156,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     if (reply) relay(response, reply, data => ({ ...data, enabled: true }));
   });
 
-  app.post("/api/v1/admin/firewall/field-http", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/firewall/field-http", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const refuse = (status: number, error: string) => {
       audit.record({ action: "admin.firewall", outcome: "denied", actor: actor(request), target: "field-http", detail: error });
@@ -181,7 +181,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     if (reply) relay(response, reply, data => ({ ...data, enabled: true }));
   });
 
-  app.post("/api/v1/admin/lan-ca", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/lan-ca", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const refuse = (status: number, error: string) => {
       audit.record({ action: "admin.lan_ca", outcome: "denied", actor: actor(request), target: "lan-ca", detail: error });
@@ -204,7 +204,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     if (reply) relay(response, reply);
   });
 
-  app.post("/api/v1/admin/mqtt/accounts", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/mqtt/accounts", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const reply = await ask(response, "POST", "/v1/mqtt/accounts", { role: input.role, name: input.name }, sensitive(request));
     if (!reply) return;
@@ -213,7 +213,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     relay(response, reply);
   });
 
-  app.delete("/api/v1/admin/mqtt/accounts/:user", requireAdmin, async (request, response) => {
+  app.delete("/api/v1/admin/mqtt/accounts/:user", requireAdmin, context.requireElevated, async (request, response) => {
     const user = String(request.params.user);
     const reply = await ask(response, "DELETE", `/v1/mqtt/accounts/${encodeURIComponent(user)}`, undefined, sensitive(request));
     if (!reply) return;
@@ -226,7 +226,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
    * node's own administrator login, which is used once and never kept. If the node cannot be reached or refuses, the account stays and its password
    * is returned so it can be typed into the node by hand.
    */
-  app.post("/api/v1/admin/nodes/provision", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/nodes/provision", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const nodeId = String(input.node_id ?? ""), address = String(input.address ?? ""), brokerHost = String(input.broker_host ?? "");
     if (!NODE_ID.test(nodeId)) return response.status(422).json({ error: "invalid_node_id" });
@@ -293,7 +293,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
    * lets through before it locks sign-in; 0 for no limit, at most 120). Like adoption it signs in to the node's own panel with the login given, which is used once and never kept,
    * and it writes through the node's own PUT /api/v1/config. Without the field the node is only read.
    */
-  app.post("/api/v1/admin/nodes/settings", requireAdmin, async (request, response) => {
+  app.post("/api/v1/admin/nodes/settings", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const nodeId = String(input.node_id ?? ""), address = String(input.address ?? "");
     if (!NODE_ID.test(nodeId)) return response.status(422).json({ error: "invalid_node_id" });

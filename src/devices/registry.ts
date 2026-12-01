@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cleanState, defaultRisk, isKind, isOpeningKind, isProtocol, isRisk, isTriggered, kindInfo, type DeviceKind, type DeviceState, type Protocol, type Risk } from "./catalog.js";
 import { cleanMap, parsePayload, stateFromPayload, type MapEntry } from "./mapping.js";
-import { durableRename } from "../durable.js";
+import { durableRename, readKept } from "../durable.js";
 
 export type DeviceSource =
   | { type: "push" }
@@ -78,9 +78,7 @@ export class DeviceRegistry {
   }
 
   #load(): void {
-    let raw: unknown;
-    try { raw = JSON.parse(fs.readFileSync(this.#options.file, "utf8")); } catch { return; }
-    const list = (raw as { devices?: unknown } | null)?.devices;
+    const list = readKept(this.#options.file)?.devices;
     if (!Array.isArray(list)) return;
     for (const item of list.slice(0, MAX_DEVICES)) {
       try {

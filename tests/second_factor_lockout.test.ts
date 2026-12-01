@@ -66,7 +66,7 @@ test("recovery codes are matched without dashes, spaces or case, are used up, an
   for (const code of recovery) assert.equal(saved.includes(code.replace("-", "")), false, "no recovery code is written in clear");
 });
 
-test("the secret is sealed with the server key: a store opened with another key accepts nothing, and a damaged file is ignored", () => {
+test("the secret is sealed with the server key: a store opened with another key accepts nothing, and a damaged file keeps the factor on", () => {
   const clock = { now: 1_800_000_000_000 };
   const { secret, file } = enrolled(clock);
   const other = new TotpStore({ file, secret: "z".repeat(32), now: () => clock.now });
@@ -74,7 +74,7 @@ test("the secret is sealed with the server key: a store opened with another key 
   assert.equal(other.verify("u1", totpCode(secret, stepOf(clock.now) + 1)), false, "but it cannot be opened without the key");
   fs.writeFileSync(file, "{ not json");
   const broken = new TotpStore({ file, secret: "s".repeat(32), now: () => clock.now });
-  assert.equal(broken.enabled("u1"), false);
+  assert.equal(broken.enabled("u1"), true, "never a password alone because the file cannot be read");
   assert.equal(broken.recoveryLeft("u1"), 0);
 });
 

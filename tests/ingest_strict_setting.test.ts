@@ -91,3 +91,14 @@ test("the variables still say where the switches start", async () => {
     for (const key of NEW_KEYS) assert.equal(running.app.context.securitySettings.get(key), true, key);
   } finally { await running.stop(); }
 });
+
+test("the strict mode also covers the state a device reports", async () => {
+  const running = await startServer({ ARMOR_INGEST_STRICT: "1" });
+  try {
+    const report = (token: string) => fetch(`${running.base}/api/v1/devices/state`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ device_id: "door-1", state: { open: false } }) });
+    assert.equal((await report(SECRETS.ARMOR_INGEST_TOKEN)).status, 401);
+    assert.equal((await report(legacyNodeTokenFor(SECRETS.ARMOR_INGEST_TOKEN, "door-1"))).status, 401);
+    assert.equal((await report(running.app.context.nodeTokens.tokenFor("other-1"))).status, 401, "the token of another id is not taken");
+    assert.equal((await report(running.app.context.nodeTokens.tokenFor("door-1"))).status, 404, "its own token is taken; there is no such device here");
+  } finally { await running.stop(); }
+});

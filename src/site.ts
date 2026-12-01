@@ -11,7 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 export const MAX_SITE_BYTES = 768 * 1024;
 export type SiteDocument = { revision: number; updated_at: string | null; updated_by: string | null; site: Record<string, unknown> | null };
@@ -41,7 +41,7 @@ export class SiteStore {
   constructor(file: string, now: () => Date = () => new Date(), label = "site") {
     this.#file = file; this.#now = now; this.#label = label;
     try {
-      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<SiteDocument>;
+      const raw = (readKept(file) ?? {}) as Partial<SiteDocument>;
       if (typeof raw.revision === "number" && typeof raw.site === "object") this.#doc = { revision: raw.revision, updated_at: raw.updated_at ?? null, updated_by: raw.updated_by ?? null, site: raw.site };
     } catch { /* no design saved yet */ }
   }

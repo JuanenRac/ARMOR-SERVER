@@ -13,7 +13,7 @@ import type { Alarm } from "./alarms.js";
 import type { DeviceChange } from "./devices/registry.js";
 import type { Severity } from "./devices/catalog.js";
 import type { SecurityMode } from "./store.js";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 export type Trigger =
   /** `op` (numbers only): "eq" (the default) waits for the value, "gt" for it to go above `equals` and "lt" for it to go below: a temperature over 30, a battery under 20. */
@@ -152,7 +152,7 @@ export class AutomationEngine {
     this.#options = options;
     this.#now = options.now ?? (() => new Date());
     try {
-      const raw = JSON.parse(fs.readFileSync(options.file, "utf8")) as { automations?: unknown };
+      const raw = (readKept(options.file) ?? {}) as { automations?: unknown };
       for (const item of Array.isArray(raw.automations) ? raw.automations.slice(0, MAX_AUTOMATIONS) : []) {
         try {
           const a = item as Automation;

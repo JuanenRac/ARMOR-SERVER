@@ -20,7 +20,7 @@ import type { SecurityMode } from "./store.js";
 import { BATTERY_NOTICE_DEFAULTS, GapGate, type BatteryNoticeSettings } from "./battery_notices.js";
 import { BALANCING_ALARM_DEFAULTS, CELL_JUDGE_DEFAULTS, LongBalancing, gapCanBeJudged, type BalancingAlarmSettings, type CellJudgeSettings } from "./cell_judge.js";
 import { firstProtection, moduleFault, UnreadCells } from "./battery_faults.js";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 /** What a list of alarms is for: `silent` (an administrator's list) takes in every silent alarm; `shown` (a wall panel, a console) the silent ones that are also `shown`; `hidden` leaves out the alarms a session is kept from seeing. */
 export type AlarmQuery = { silent?: boolean; shown?: boolean; hidden?: ReadonlySet<string> };
@@ -87,7 +87,7 @@ export class AlarmCentre {
     this.#options = options;
     this.#now = options.now ?? (() => new Date());
     try {
-      const raw = JSON.parse(fs.readFileSync(options.file, "utf8")) as { alarms?: Alarm[]; counter?: number; muted?: string[] };
+      const raw = (readKept(options.file) ?? {}) as { alarms?: Alarm[]; counter?: number; muted?: string[] };
       if (Array.isArray(raw.alarms)) this.#alarms = raw.alarms.filter(alarm => typeof alarm?.id === "string" && typeof alarm.key === "string" && typeof alarm.raised_at === "string").slice(-HARD_MAX);
       if (typeof raw.counter === "number") this.#counter = raw.counter;
       if (Array.isArray(raw.muted)) this.#muted = new Set(raw.muted.filter(key => typeof key === "string").slice(-MAX_KEPT));
