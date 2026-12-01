@@ -4,8 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **The system metrics say what the machine is and every core of it:** the model of the board or the processor (the device tree or /proc/cpuinfo), the kind of core when its part number tells it (a Compute Module 5 says Cortex-A76), and for each core its own load and its current and highest speed from cpufreq. The speed of the first core used to be read only from Node, which says 0 on an ARM board, so Studio showed no speed at all. A serial number is never given.
+## [0.8.3.5] - The wall screen gets which cells are balanced and the system menu gets the cores of the machine
 
+- **The system metrics say what the machine is and every core of it:** the model of the board or the processor (the device tree or /proc/cpuinfo), the kind of core when its part number tells it (a Compute Module 5 says Cortex-A76), and for each core its own load and its current and highest speed from cpufreq. The speed of the first core used to be read only from Node, which says 0 on an ARM board, so Studio showed no speed at all. A serial number is never given.
 - **The contract carries `cells_balancing` and a wall screen is given it:** each module of a battery may say which cells its BMS is balancing (numbers from 0); the panel route passes the list on, empty list included, and leaves the key out when the battery does not say which.
 
 ## [0.8.3.4] - The wall screen gets the balancing count and the Wi-Fi dongle reader says what it is doing
