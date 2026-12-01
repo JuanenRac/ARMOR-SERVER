@@ -18,10 +18,11 @@ test("an operator cannot make or remove a camera and a viewer does not read the 
     const operator = await signIn("operator"), viewer = await signIn("viewer");
     const service = { ...json, Authorization: `Bearer ${SECRETS.ARMOR_OPERATOR_TOKEN}` };
 
-    for (const headers of [operator, viewer, service]) assert.equal((await send(headers, "POST", "/api/v1/cameras/configure", camera)).status, 403);
+    // a signed-in account that is not an administrator is told 403, a service token (no account) 401
+    for (const [headers, status] of [[operator, 403], [viewer, 403], [service, 401]] as const) assert.equal((await send(headers, "POST", "/api/v1/cameras/configure", camera)).status, status);
     assert.equal((await send(admin, "POST", "/api/v1/cameras/configure", camera)).status, 200);
 
-    for (const headers of [operator, viewer, service]) assert.equal((await send(headers, "DELETE", "/api/v1/cameras/cam-porch")).status, 403);
+    for (const [headers, status] of [[operator, 403], [viewer, 403], [service, 401]] as const) assert.equal((await send(headers, "DELETE", "/api/v1/cameras/cam-porch")).status, status);
     assert.equal((await send(operator, "GET", "/api/v1/cameras")).status, 200, "an operator still reads the list");
     assert.equal((await send(service, "GET", "/api/v1/cameras")).status, 200, "a service still reads the list");
 
