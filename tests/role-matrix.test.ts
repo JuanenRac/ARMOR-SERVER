@@ -13,6 +13,8 @@ const MATRIX: Array<{ method: string; path: string; body?: unknown; allow: Recor
   { method: "GET", path: "/api/v1/devices", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/solar", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/electrical/energy", allow: { admin: true, operator: true, viewer: true, panel: false } },
+  { method: "GET", path: "/api/v1/energy/subjects", allow: { admin: true, operator: true, viewer: true, panel: false } },
+  { method: "GET", path: "/api/v1/energy/history?kind=battery", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/preflight", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/system/metrics", allow: { admin: true, operator: true, viewer: true, panel: false } },
   { method: "GET", path: "/api/v1/panel/summary", allow: { admin: true, operator: true, viewer: true, panel: true } },
