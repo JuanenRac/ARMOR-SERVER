@@ -484,8 +484,7 @@ export class EnergyHistory {
     for (const file of this.#files()) {
       let text: string;
       try { text = fs.readFileSync(path.join(this.#options.dir, file.name), "utf8"); } catch { continue; }
-      for (const line of text.split("
-")) {
+      for (const line of text.split("\n")) {
         const row = parseLine(line);
         if (!row) continue;
         const at = row[1] * HOUR_MS, info = this.#keys.get(row[0]);
