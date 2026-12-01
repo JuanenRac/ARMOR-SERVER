@@ -148,10 +148,12 @@ export function parseQpigs(text: string): Status | undefined {
   const fields = words(text);
   const v = decimals(fields, 16), bits = fields[16];
   if (!v || !bits || !/^[01]{8}$/.test(bits)) return undefined;
-  const pvPower = decimal(fields[19]);
+  // the thirteenth field is the current on the battery side of the PV charger, not the one of the panels: the power is that current at the charger's battery voltage when the
+  // unit does not say it, and the current of the panels is the power over their voltage
+  const pvPower = decimal(fields[19]) ?? (v[14] > 0 ? v[14] : v[8]) * v[12];
   return hold({
     grid_v: v[0], grid_hz: v[1], out_v: v[2], out_hz: v[3], out_va: v[4], out_w: v[5], load_percent: v[6], bus_v: v[7], battery_v: v[8], battery_a: v[9] - v[15], battery_percent: v[10],
-    heatsink_c: v[11], pv_a: v[12], pv_v: v[13], pv_w: pvPower ?? v[12] * v[13], load_on: bits[3] === "1", pv_charging: bits[6] === "1", ac_charging: bits[7] === "1",
+    heatsink_c: v[11], pv_a: v[13] > 1 ? pvPower / v[13] : 0, pv_v: v[13], pv_w: pvPower, load_on: bits[3] === "1", pv_charging: bits[6] === "1", ac_charging: bits[7] === "1",
   });
 }
 
