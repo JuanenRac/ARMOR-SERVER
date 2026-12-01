@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A device with a command channel is the administrator's:** making one, changing its commands or kind and removing it answer 403 `admin_required` to an operator; names, places and sensors stay an operator's.
 - **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
 
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
