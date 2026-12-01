@@ -188,6 +188,9 @@ export class EnergyHistory {
     for (const [id, hour] of this.#open) {
       const [key, at] = split(id);
       if (at >= current) continue;
+      // the next reading still adds the seconds up to the end of the hour of the one before: written now, those seconds would make a second line that replaces the whole hour
+      const last = this.#last.get(key);
+      if (last && now - last.t <= this.#options.maxGapMs && Math.floor(last.t / HOUR_MS) <= at) continue;
       const file = `hours-${monthOf(at)}.jsonl`;
       (lines.get(file) ?? lines.set(file, []).get(file)!).push(lineOf(key, at, hour));
       done.push(id);
