@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
+- **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm
 
 - **A cell balanced for too long can raise the unbalanced-cells warning:** off by default; the file `balancing-alarm.json` in the data directory gives the minutes (and the pause the balancer may take). One warning per module with the cells and the minutes.

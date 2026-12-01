@@ -248,6 +248,9 @@ export class NetworkStore {
     entry.state = message;
     const wasStale = refresh(entry, now);
     if (now - entry.lastSampleMs >= this.#options.sampleEveryMs) {
+      // A node that was silent leaves a hole: a sample without figures breaks the line of the charts instead of joining the two sides of the silence.
+      if (entry.samples.length && now - entry.lastSampleMs > Math.max(this.#options.staleAfterMs, 2 * this.#options.sampleEveryMs))
+        entry.samples.push({ t: entry.lastSampleMs + this.#options.sampleEveryMs, state: "unknown" });
       const sample: NetworkSample = { t: now, state: message.internet.state };
       if (message.internet.latency_ms !== undefined) sample.latency_ms = message.internet.latency_ms;
       if (message.internet.loss_percent !== undefined) sample.loss_percent = message.internet.loss_percent;
