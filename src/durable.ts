@@ -23,3 +23,23 @@ export function durableRename(temporary: string, target: string): void {
 export function keepBackup(target: string): void {
   try { fs.copyFileSync(target, `${target}.bak`); } catch { /* there was none */ }
 }
+
+/** Puts a file that cannot be used aside as `<file>.damaged` (with the time when that name is taken), so that the next save cannot write over it, and says so. */
+export function setAside(file: string, warn: (message: string) => void = message => console.warn(message)): void {
+  const target = fs.existsSync(`${file}.damaged`) ? `${file}.damaged-${Date.now()}` : `${file}.damaged`;
+  try { fs.renameSync(file, target); warn(`${path.basename(file)} cannot be read: it was put aside as ${path.basename(target)} and the server starts without it`); }
+  catch { warn(`${path.basename(file)} cannot be read and could not be put aside`); }
+}
+
+/**
+ * Reads a JSON file the server keeps. Only a file that is not there is a first run (undefined). One that is there and cannot be read, or does not hold an object, is put
+ * aside (see setAside) before undefined is answered.
+ */
+export function readKept(file: string, warn?: (message: string) => void): Record<string, unknown> | undefined {
+  try {
+    const value: unknown = JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, ""));
+    if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+  } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined; }
+  setAside(file, warn);
+  return undefined;
+}

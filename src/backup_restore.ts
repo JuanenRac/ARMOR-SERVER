@@ -40,9 +40,17 @@ export function targetState(target: string): { exists: boolean; empty: boolean }
   } catch { return { exists: false, empty: true }; }
 }
 
+/** Who runs the restore and how a file changes owner; the tests give their own. */
+export type RestoreSystem = { uid?: number; chown?: (path: string, uid: number, gid: number) => void };
+
 /** Writes the files under `target`. What is there is copied to a sibling folder first (`<target>.before-restore-<time>`); a path that leaves the target, or goes through a link, is refused. */
-export function restoreInto(files: Array<{ path: string; data: Buffer }>, target: string, now: Date = new Date()): { copiedTo?: string; written: number } {
+export function restoreInto(files: Array<{ path: string; data: Buffer }>, target: string, now: Date = new Date(), system: RestoreSystem = {}): { copiedTo?: string; written: number } {
   const root = path.resolve(target);
+  // Run as root (sudo), the files would end up as root's and the server could not read them: they are given to whoever owns the folder.
+  let existing = root;
+  while (!fs.existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing);
+  const owner = (system.uid ?? process.getuid?.()) === 0 ? fs.statSync(existing) : undefined;
+  const give = (item: string): void => { if (owner) (system.chown ?? fs.chownSync)(item, owner.uid, owner.gid); };
   const state = targetState(root);
   let copiedTo: string | undefined;
   if (state.exists && !state.empty) {
@@ -51,6 +59,7 @@ export function restoreInto(files: Array<{ path: string; data: Buffer }>, target
     fs.cpSync(root, copiedTo, { recursive: true, errorOnExist: true, preserveTimestamps: true });
   }
   fs.mkdirSync(root, { recursive: true });
+  give(root);
   let written = 0;
   for (const file of files) {
     const destination = path.resolve(root, ...file.path.split("/"));
@@ -62,9 +71,11 @@ export function restoreInto(files: Array<{ path: string; data: Buffer }>, target
       try { if (fs.lstatSync(walk).isSymbolicLink()) throw new BackupError("corrupt", `${file.path} goes through a link`, 422); } catch (error) { if (error instanceof BackupError) throw error; }
     }
     fs.mkdirSync(path.dirname(destination), { recursive: true });
+    for (let folder = path.dirname(destination); folder.startsWith(root + path.sep); folder = path.dirname(folder)) give(folder);
     try { if (fs.lstatSync(destination).isSymbolicLink()) throw new BackupError("corrupt", `${file.path} is a link`, 422); } catch (error) { if (error instanceof BackupError) throw error; }
     const temporary = `${destination}.restore.tmp`;
     fs.writeFileSync(temporary, file.data, { mode: 0o600 });
+    give(temporary);
     fs.renameSync(temporary, destination);
     written++;
   }
