@@ -356,7 +356,7 @@ export class EnergyHistory {
       const sum: Hour = new Map();
       const heard: string[] = [];
       let bucketCovered = 0, expected = 0;
-      const serials = new Map<string, number>(), units = new Set<string>();
+      const serials = new Set<string>(), units = new Set<string>();
       // the same equipment seen by two paths (two nodes, a node and the Wi-Fi reader) counts once: the path that covered more
       const perKey = keys.map(key => {
         const merged: Hour = new Map();
@@ -364,12 +364,12 @@ export class EnergyHistory {
           const values = rows.get(key)?.get(hour);
           if (values) for (const [name, op] of FIELDS[kind]) { const value = values.get(name); if (value !== undefined) combine(merged, name, op, value); }
         }
-        return { key, merged, info: this.#keys.get(key)! };
+        return { key, merged, info: this.#keys.get(key) ?? ({ first: 0, last: 0 } as KeyInfo) };   // a key may be pruned while the files are read
       }).sort((a, b) => (b.merged.get("covered_s") ?? 0) - (a.merged.get("covered_s") ?? 0));
       for (const { key, merged, info } of perKey) {
         const identity = total ? info.serial : undefined;
         if (identity !== undefined && serials.has(identity)) continue;
-        if (identity !== undefined) serials.set(identity, 1);
+        if (identity !== undefined) serials.add(identity);
         const known = info.first < group.to && info.last >= group.from - EXPECTED_FOR_MS;
         const has = merged.size > 0;
         if (known && seconds > 0) expected += 1;
