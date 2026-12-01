@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The solar design of Studio is kept on the server:** `GET` and `PUT /api/v1/solar/design` with its kept versions, for the Solar Designer, the same way as the electrical, network and alarm drawings (an operator reads and saves; a stale save is refused; up to 768 kB). It is part of the export and import of the installation. It is a drawing: nothing is read from or written to any equipment by it.
+
 ## [0.8.3.5] - The wall screen gets which cells are balanced and the system menu gets the cores of the machine
 
 - **The system metrics say what the machine is and every core of it:** the model of the board or the processor (the device tree or /proc/cpuinfo), the kind of core when its part number tells it (a Compute Module 5 says Cortex-A76), and for each core its own load and its current and highest speed from cpufreq. The speed of the first core used to be read only from Node, which says 0 on an ARM board, so Studio showed no speed at all. A serial number is never given.

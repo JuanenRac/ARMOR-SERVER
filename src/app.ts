@@ -32,6 +32,7 @@ import { registerPanelSolarRoutes } from "./routes/panel_solar.js";
 import { batteryTopic, parseBatteryResult } from "./battery_ops.js";
 import { registerNetworkRoutes } from "./routes/network.js";
 import { registerAlarmDesignRoutes } from "./routes/alarm_design.js";
+import { registerSolarDesignRoutes } from "./routes/solar_design.js";
 import { registerAlarmProfileRoutes } from "./routes/alarm_profiles.js";
 import { registerAlarmModeRoutes } from "./routes/alarm_modes.js";
 import { registerNodeHealthRoutes } from "./routes/node_health.js";
@@ -138,7 +139,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   // The site design and the electrical design have their own, larger body limit (routes/alarms.ts); everything else is small.
   const smallJson = express.json({ limit: "64kb", type: "application/json" });
   // The panel of a node is passed on as it comes (its body goes to the node untouched), and the installation file has its own, larger limit (9 MB): neither is read here.
-  app.use((request, response, next) => (/^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || (request.method === "POST" && request.path === "/api/v1/admin/installation") || ((request.path === "/api/v1/site" || request.path === "/api/v1/electrical/design" || request.path === "/api/v1/network/design" || request.path === "/api/v1/alarm/design") && request.method === "PUT") ? next() : smallJson(request, response, next)));
+  app.use((request, response, next) => (/^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || (request.method === "POST" && request.path === "/api/v1/admin/installation") || ((request.path === "/api/v1/site" || request.path === "/api/v1/electrical/design" || request.path === "/api/v1/network/design" || request.path === "/api/v1/alarm/design" || request.path === "/api/v1/solar/design") && request.method === "PUT") ? next() : smallJson(request, response, next)));
   // The second origin of the node panels (panel.separate_origin) has no business with the API: a page that comes from there is refused whatever it asks, before any session is read.
   let panelOrigin: PanelOriginControl | undefined;
   app.use((request, response, next) => {
@@ -200,6 +201,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerPushRoutes(app, context);
   registerNetworkRoutes(app, context);
   registerAlarmDesignRoutes(app, context);
+  registerSolarDesignRoutes(app, context);
   registerAlarmProfileRoutes(app, context);
   registerAlarmModeRoutes(app, context);
   registerNodeHealthRoutes(app, context);

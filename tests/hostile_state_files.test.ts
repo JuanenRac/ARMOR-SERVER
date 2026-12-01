@@ -11,7 +11,7 @@ import { SECRETS, tempDir } from "./helpers.js";
 const FILES = [
   "alarm-zone-links.json", "alarm_design.json", "alarms.json", "arm-profiles.json", "automations.json", "camera-count-lines.json", "camera-ignore-zones.json", "cameras.json", "capture-on-detect.json",
   "connections.json", "devices.json", "electrical.json", "energy-alarms.json", "fcm-devices.json", "known-nodes.json", "network-devices.json", "network-logins.json",
-  "network-outages.json", "network.json", "node-life.json", "preferences.json", "rules.json", "sessions.json", "site.json", "solar-devices.json", "state.json", "totp.json", "users.json",
+  "network-outages.json", "network.json", "node-life.json", "preferences.json", "rules.json", "sessions.json", "site.json", "solar-devices.json", "solar_design.json", "state.json", "totp.json", "users.json",
 ];
 const HOSTILE = ["", "{", "null", "[]", "42", "\"text\"", "true", "{\"schema\":1,\"users\":null,\"alarms\":null,\"devices\":null,\"items\":null}", "{\"schema\":1,\"users\":[1,null,\"x\"],\"alarms\":[null],\"devices\":[null,5]}"];
 
