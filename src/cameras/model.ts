@@ -100,6 +100,17 @@ export function parseCameraInput(body: unknown, existing?: CameraConnection): Ca
   };
 }
 
+/**
+ * Whether a camera's form would carry the stored password to somewhere it was not typed for: the host or a port changed and no password came with the change. A stored login
+ * belongs to the address it was given for, so the operator types it again.
+ */
+export function needsPasswordAgain(body: unknown, next: CameraConnection, existing?: CameraConnection): boolean {
+  if (!existing?.secrets) return false;
+  const password = (body as { password?: unknown } | null)?.password;
+  if (typeof password === "string" && password.trim()) return false;
+  return next.host.toLowerCase() !== existing.host.toLowerCase() || next.rtspPort !== existing.rtspPort || next.onvifPort !== existing.onvifPort;
+}
+
 const number = (value: unknown, min: number, max: number): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max ? Math.round(value * 10) / 10 : undefined;
 const short = (value: unknown, max = 80): string => typeof value === "string" ? value.trim().slice(0, max) : "";
