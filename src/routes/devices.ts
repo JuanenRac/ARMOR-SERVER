@@ -43,8 +43,20 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
     protocols: PROTOCOLS,
   }));
 
+  // A command channel (the topic or the addresses that switch something) is the administrator's: making a device on one, removing it or making it again would walk round how much it matters to switch.
+  const onChannel = (commands: unknown): boolean => Boolean((commands as Device["commands"] | undefined)?.mqtt || (commands as Device["commands"] | undefined)?.http);
+  // The same channel sent again (a form that sends everything back) is not a change: compared whatever the order of the keys and without the empty ones.
+  const canonical = (value: unknown): string => (value && typeof value === "object" ? `{${Object.entries(value).filter(([, item]) => item !== undefined && item !== "" && item !== false).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${key}:${canonical(item)}`).join(",")}}` : JSON.stringify(value));
+  const refuseNonAdmin = (request: Parameters<typeof studioUser>[0], response: Response, action: string, target: string): boolean => {
+    if (studioUser(request)?.role === "admin") return false;
+    audit.record({ action, outcome: "denied", actor: actor(request), target, detail: "command channel" });
+    response.status(403).json({ error: "only an administrator makes, changes or removes a device that has a command channel", code: "admin_required" });
+    return true;
+  };
+
   app.post("/api/v1/devices", requireOperator, (request, response) => {
     const input = body(request);
+    if (onChannel(input.commands) && refuseNonAdmin(request, response, "device.create", String(input.id ?? "").slice(0, 64))) return;
     try {
       const device = devices.create({ id: typeof input.id === "string" && input.id ? input.id : undefined, name: input.name as string, kind: input.kind as Device["kind"], protocol: input.protocol as Device["protocol"], location: input.location as string, source: input.source as Device["source"], commands: input.commands as Device["commands"], expected_interval_s: input.expected_interval_s as number, risk: input.risk as Device["risk"] | undefined });
       audit.record({ action: "device.create", outcome: "allowed", actor: actor(request), target: device.id, detail: device.kind });
@@ -60,6 +72,8 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
       audit.record({ action: "device.update", outcome: "denied", actor: actor(request), target: id, detail: "risk lowered" });
       return response.status(403).json({ error: "only an administrator lowers how much a device matters to switch", code: "admin_required" });
     }
+    const channelChanges = current !== undefined && ((input.commands !== undefined && (onChannel(current.commands) || onChannel(input.commands)) && canonical(input.commands) !== canonical(current.commands)) || (input.kind !== undefined && input.kind !== current.kind && onChannel(current.commands)));
+    if (channelChanges && refuseNonAdmin(request, response, "device.update", id)) return;
     try {
       const device = devices.update(id, { name: input.name as string | undefined, kind: input.kind as Device["kind"] | undefined, protocol: input.protocol as Device["protocol"] | undefined, location: input.location as string | undefined, source: input.source as Device["source"] | undefined, commands: input.commands as Device["commands"] | undefined, expected_interval_s: input.expected_interval_s as number | undefined, risk: input.risk as Device["risk"] | undefined });
       audit.record({ action: "device.update", outcome: "allowed", actor: actor(request), target: id });
@@ -69,6 +83,7 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
 
   app.delete("/api/v1/devices/:id", requireOperator, (request, response) => {
     const id = String(request.params.id);
+    if (onChannel(devices.get(id)?.commands) && refuseNonAdmin(request, response, "device.delete", id)) return;
     try {
       devices.remove(id);
       context.alarmRules.forgetDevice(id);

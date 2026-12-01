@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 - **Making, changing and removing a camera is the administrator's, and a viewer no longer reads the cameras with their login and address:** `POST /api/v1/cameras/configure` and `DELETE /api/v1/cameras/:id` answer 403 to an operator and to a service token; `GET /api/v1/cameras` answers 403 to a viewer, who keeps `GET /api/v1/camera-views` (no login, no address) and the tickets to watch.
 - **A device command URL can be kept from pointing at the server itself:** the new setting `devices.refuse_local_command_url` (off by default) refuses `localhost` and `127.x` when a device is made or changed, with 400 `local_command_url`; URLs already saved are kept.
+- **A device with a command channel is the administrator's:** making one, changing its commands or kind and removing it answer 403 `admin_required` to an operator; names, places and sensors stay an operator's.
+- **A change of a device that names only some of its fields is taken:** it was refused for lack of a kind; every field left out now keeps its value, the risk included.
 - **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
 
 - **The strict mode of the nodes also covers the state a device reports:** `POST /api/v1/devices/state` follows `nodes.ingest_strict` like the other node routes; while it is on, a bridge or script uses the token of its device id. Off (the default) nothing changes.
