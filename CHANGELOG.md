@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 - **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
 
+- **The strict mode of the nodes also covers the state a device reports:** `POST /api/v1/devices/state` follows `nodes.ingest_strict` like the other node routes; while it is on, a bridge or script uses the token of its device id. Off (the default) nothing changes.
+- **The sign-in limit of the whole server counts only tries that its other limits let through**, so tries already refused no longer hold back other people.
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
 - **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 - **Changing the address of a camera asks for its password again:** a change of host, RTSP port or ONVIF port without the password is answered 422 `password_required`; editing any other field keeps the stored login as before.

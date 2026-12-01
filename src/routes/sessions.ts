@@ -85,7 +85,7 @@ export function registerSessionRoutes(app: Express, context: AppContext): void {
     return response.json({ authenticated: Boolean(user), ...(user ? { user: { id: user.id, username: user.username, role: user.role }, capabilities: capabilitiesOf(context, user.role) } : {}) });
   });
 
-  app.post("/api/v1/studio/session", publicLoginGuard, globalLimit, placeLimit, loginLimit, async (request, response) => {
+  app.post("/api/v1/studio/session", publicLoginGuard, placeLimit, loginLimit, globalLimit, async (request, response) => {
     const username = typeof request.body?.username === "string" ? request.body.username : "";
     const password = typeof request.body?.password === "string" ? request.body.password : "";
     // The same work is done whether or not the user exists, so the response time never reveals which value was wrong.
