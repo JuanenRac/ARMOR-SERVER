@@ -70,6 +70,11 @@ export type ArmorConfig = {
   batteryHistoryDays: number;
   batteryHistoryEveryS: number;
   batteryHistoryMaxBytes: number;
+  /** The long-term energy accounting (see energy_history.ts): years its hours are kept (ARMOR_ENERGY_HISTORY_YEARS, 0 records nothing), the most bytes of its files, the longest silence still added up and the battery current that counts as rest (mA). */
+  energyHistoryYears: number;
+  energyHistoryMaxBytes: number;
+  energyMaxGapS: number;
+  energyIdleBelowMa: number;
   dailyLogReadingEveryS: number;
   dailyLogPowerEveryS: number;
   dailyFalseAlarmS: number;
@@ -516,6 +521,10 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     batteryHistoryDays: integer(env, "ARMOR_BATTERY_HISTORY_DAYS", 30, 0, 30),
     batteryHistoryEveryS: integer(env, "ARMOR_BATTERY_HISTORY_EVERY_S", 60, 10, 3600),
     batteryHistoryMaxBytes: integer(env, "ARMOR_BATTERY_HISTORY_MAX_BYTES", 32 * 1024 ** 2, 1024 ** 2, 512 * 1024 ** 2),
+    energyHistoryYears: integer(env, "ARMOR_ENERGY_HISTORY_YEARS", 5, 0, 20),
+    energyHistoryMaxBytes: integer(env, "ARMOR_ENERGY_HISTORY_MAX_BYTES", 512 * 1024 ** 2, 1024 ** 2, 4 * 1024 ** 3),
+    energyMaxGapS: integer(env, "ARMOR_ENERGY_MAX_GAP_S", 120, 10, 3600),
+    energyIdleBelowMa: integer(env, "ARMOR_ENERGY_IDLE_BELOW_MA", 500, 0, 10_000),
     dailyLogReadingEveryS: integer(env, "ARMOR_DAILY_LOG_READING_EVERY_S", 300, 10, 3600),
     dailyLogPowerEveryS: integer(env, "ARMOR_DAILY_LOG_POWER_EVERY_S", 60, 5, 3600),
     dailyFalseAlarmS: integer(env, "ARMOR_DAILY_FALSE_ALARM_S", 60, 0, 600),

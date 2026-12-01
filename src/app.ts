@@ -70,6 +70,7 @@ import { registerAlarmAudioRoutes } from "./routes/alarm_audio.js";
 import { registerLoadSheddingRoutes } from "./routes/load_shedding.js";
 import { registerReportRoutes } from "./routes/reports.js";
 import { registerEnergyBalanceRoutes } from "./routes/energy_balance.js";
+import { registerEnergyHistoryRoutes } from "./routes/energy_history.js";
 import { registerVisionTimelineRoutes } from "./routes/vision_timeline.js";
 import { registerAiRoutes } from "./routes/ai.js";
 import { registerIgnoreProposalRoutes } from "./routes/ignore_proposals.js";
@@ -224,6 +225,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerLoadSheddingRoutes(app, context);
   registerReportRoutes(app, context);
   registerEnergyBalanceRoutes(app, context);
+  registerEnergyHistoryRoutes(app, context);
   registerAiRoutes(app, context);
   registerIgnoreProposalRoutes(app, context);
   registerNotificationRoutes(app, context);
@@ -413,6 +415,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   context.nodeHealth.import(nodeHealthFile.read());
   const saveHistory = (): void => {
     context.batteryHistory.flush();   // it says itself when it cannot write
+    context.energyHistory.flush();   // so does the energy accounting
     try { solarHistoryFile.write(context.solar.exportHistory()); electricalHistoryFile.write(context.electricalNodes.exportHistory()); electricalEnergyFile.write(context.electricalEnergy.export()); nodeHealthFile.write(context.nodeHealth.export()); context.dailyLog.flush(); }
     catch (error) { console.warn("ARMOR_HISTORY=NOT_SAVED", error instanceof Error ? error.message : "unknown error"); }
   };
