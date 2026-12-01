@@ -5,6 +5,7 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 - **A cell balanced for too long can raise the unbalanced-cells warning:** off by default; the file `balancing-alarm.json` in the data directory gives the minutes (and the pause the balancer may take). One warning per module with the cells and the minutes.
+- **The protocol catalogue the server hands out has two more variants:** `pylontech-rs485` and `modbus-srne-mppt-table`, the same table as ARMOR-COMMON's. The server itself reads neither: a gateway node does, only on a port set to that variant.
 
 - **The solar design of Studio is kept on the server:** `GET` and `PUT /api/v1/solar/design` with its kept versions, for the Solar Designer, the same way as the electrical, network and alarm drawings (an operator reads and saves; a stale save is refused; up to 768 kB). It is part of the export and import of the installation. It is a drawing: nothing is read from or written to any equipment by it.
 
