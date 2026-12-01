@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The PV current read from a Voltronic inverter's Wi-Fi dongle (PI30) is the one of the panels:** the thirteenth field of `QPIGS` is the current on the battery side of the charger and was given as `pv_a`; `pv_a` is now the PV power over the PV voltage, and a reply without the power field gets it from the charger's battery voltage times that current.
+
 - **The solar design of Studio is kept on the server:** `GET` and `PUT /api/v1/solar/design` with its kept versions, for the Solar Designer, the same way as the electrical, network and alarm drawings (an operator reads and saves; a stale save is refused; up to 768 kB). It is part of the export and import of the installation. It is a drawing: nothing is read from or written to any equipment by it.
 
 ## [0.8.3.5] - The wall screen gets which cells are balanced and the system menu gets the cores of the machine

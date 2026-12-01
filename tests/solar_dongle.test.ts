@@ -113,6 +113,11 @@ test("the readings of both protocols are decoded, and absurd or broken fields ar
   assert.deepEqual([status.out_w, status.battery_v, status.battery_a, status.pv_w, status.load_on, status.pv_charging, status.ac_charging], [4010, 53.2, 10, 1650, true, true, false]);
   assert.deepEqual(parseQpigs(QPIGS.replace("038", "255"))!.clamped, ["load_percent"]);
   assert.equal(parseQpigs("230.1 50.0"), undefined);
+  // the reply of a real 3 kW, 24 V inverter: 43 is the current on the battery side, the panels at 110.5 V give 1150 W / 110.5 V
+  const real = "000.0 00.0 229.3 50.0 0366 0312 012 372 27.05 030 100 0020 0043 110.5 27.28 00000 00010110 00 00 01150 010";
+  assert.deepEqual([parseQpigs(real)!.pv_w, Number(parseQpigs(real)!.pv_a.toFixed(1)), parseQpigs(real)!.pv_v], [1150, 10.4, 110.5]);
+  const short = parseQpigs(real.slice(0, real.indexOf(" 00 00 01150")))!;
+  assert.deepEqual([Math.round(short.pv_w), Number(short.pv_a.toFixed(1))], [1173, 10.6]);
   assert.equal(parseGs(GS)!.pv_w, 2676);
   assert.equal(parseGs(GS.replace(",041,", ",-05,"))!.heatsink_c, -5);
   assert.equal(parseGs("1,2,3"), undefined);
