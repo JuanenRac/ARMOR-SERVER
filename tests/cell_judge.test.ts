@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { AlarmCentre, AlarmRules } from "../src/alarms.js";
-import { CELL_JUDGE_DEFAULTS, FullCharges, gapCanBeJudged, parseCellJudgeSettings } from "../src/cell_judge.js";
+import { BALANCING_ALARM_DEFAULTS, CELL_JUDGE_DEFAULTS, FullCharges, LongBalancing, gapCanBeJudged, parseBalancingAlarmSettings, parseCellJudgeSettings } from "../src/cell_judge.js";
 
 const reading = (soc: number, current: number, cold = 20) => ({ soc_percent: soc, current_a: current, temperature_min_c: cold });
 
@@ -80,4 +80,42 @@ test("outside the window a gap neither raises nor clears the alarm", () => {
   assert.equal(open(), false);
   send(99, 3.55); send(99, 3.55);
   assert.equal(open(), true);
+});
+
+test("the alarm of a long balancing is off unless the file gives its minutes", () => {
+  assert.deepEqual(parseBalancingAlarmSettings(undefined), BALANCING_ALARM_DEFAULTS);
+  assert.equal(BALANCING_ALARM_DEFAULTS.minutes, 0);
+  assert.deepEqual(parseBalancingAlarmSettings({ minutes: 120, pause_minutes: 0 }), { minutes: 120, pause_minutes: 10 });
+  assert.deepEqual(parseBalancingAlarmSettings({ minutes: -1, pause_minutes: 30 }), { minutes: 0, pause_minutes: 30 });
+  assert.equal(new LongBalancing().note("a", [1], 0, BALANCING_ALARM_DEFAULTS), undefined);
+});
+
+test("a cell balanced without a long pause for the minutes set is told, and ends when the balancer leaves it", () => {
+  const follow = new LongBalancing(), settings = { minutes: 30, pause_minutes: 5 }, minute = 60_000;
+  const note = (at: number, cells: number[] | undefined) => follow.note("n/bank/1", cells, at * minute, settings);
+  for (let at = 0; at < 30; at += 2) assert.deepEqual(note(at, [4, 9])?.long, []);
+  assert.deepEqual(note(30, [4]), { long: [4], minutes: 30, over: false });
+  assert.equal(note(31, undefined), undefined);                             // a reading that does not say tells nothing
+  assert.deepEqual(note(33, []), { long: [], minutes: 0, over: false });      // a short pause of the balancer: the alarm stays as it is
+  assert.deepEqual(note(34, [4]), { long: [4], minutes: 34, over: false });
+  assert.deepEqual(note(41, []), { long: [], minutes: 0, over: true });       // longer than the pause allowed: the stretch ended
+  assert.deepEqual(note(42, [4])?.long, []);                                  // and starts again
+});
+
+test("a long balancing raises the cells warning with the cell and the minutes, only when it is set", () => {
+  const centre = new AlarmCentre({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "armor-balance-")), "alarms.json") });
+  const rules = new AlarmRules(centre, () => "disarmed");
+  let at = 1_000_000;
+  const send = (cells: number[]) => {
+    at += 5 * 60_000;
+    rules.handleSolar({ kind: "battery", node_id: "solar-1", device: "bank-1", timestamp_ms: at, modules: 1, stack: [{ n: 1, present: true, cells_balancing: cells }] });
+  };
+  const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_unbalanced" && !alarm.cleared_at);
+  for (let i = 0; i < 10; i += 1) send([2]);
+  assert.equal(open().length, 0);                                             // off by default
+  rules.balancingAlarm = { minutes: 15, pause_minutes: 8 };
+  for (let i = 0; i < 4; i += 1) send([2]);
+  assert.deepEqual([open().length, open()[0]!.detail?.cell, open()[0]!.detail?.module, open()[0]!.detail?.balancing_minutes], [1, "3", 1, 15]);
+  send([]); send([]);
+  assert.equal(open().length, 0);
 });

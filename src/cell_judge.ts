@@ -40,6 +40,64 @@ export function parseCellJudgeSettings(value: unknown): CellJudgeSettings {
   return out;
 }
 
+/**
+ * A cell the BMS keeps balancing for a very long time is a cell that does not stay with the others. Off unless `balancing-alarm.json` in the data directory gives a number of
+ * minutes: `minutes` is how long a cell must have been balanced (0: never), `pause_minutes` how long the balancer may leave it (it stops to measure) before the stretch starts again.
+ */
+export type BalancingAlarmSettings = { minutes: number; pause_minutes: number };
+export const BALANCING_ALARM_DEFAULTS: BalancingAlarmSettings = { minutes: 0, pause_minutes: 10 };
+
+/** The settings of a file's content: each value that is missing or out of its range keeps its default. */
+export function parseBalancingAlarmSettings(value: unknown): BalancingAlarmSettings {
+  const out = { ...BALANCING_ALARM_DEFAULTS };
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return out;
+  const body = value as Record<string, unknown>;
+  const ranges: Record<keyof BalancingAlarmSettings, readonly [number, number]> = { minutes: [0, 10_080], pause_minutes: [1, 240] };
+  for (const key of Object.keys(ranges) as Array<keyof BalancingAlarmSettings>) {
+    const item = body[key], [low, high] = ranges[key];
+    if (typeof item === "number" && Number.isFinite(item) && item >= low && item <= high) out[key] = item;
+  }
+  return out;
+}
+
+const MAX_BALANCED_MODULES = 256;
+
+/** Follows since when each cell of each module has been balanced. Kept in memory only: after a restart the stretch starts again. */
+export class LongBalancing {
+  readonly #cells = new Map<string, Map<number, { since: number; last: number }>>();
+
+  /**
+   * One reading of a module: the cells being balanced now (from 0). `long` are those balanced for the minutes of the settings or more, `minutes` the longest of their stretches;
+   * `over` says that no cell is long any more, so an open alarm ends. A reading that does not say which cells are balanced tells nothing: undefined.
+   */
+  note(key: string, cells: readonly number[] | undefined, at: number, settings: BalancingAlarmSettings): { long: number[]; minutes: number; over: boolean } | undefined {
+    if (settings.minutes <= 0 || cells === undefined) return undefined;
+    let known = this.#cells.get(key);
+    if (!known) {
+      if (this.#cells.size >= MAX_BALANCED_MODULES) return undefined;
+      known = new Map();
+      this.#cells.set(key, known);
+    }
+    const pause = settings.pause_minutes * 60_000;
+    for (const [cell, stretch] of known) if (at - stretch.last > pause || at < stretch.since) known.delete(cell);
+    for (const cell of cells.slice(0, 32)) {
+      const stretch = known.get(cell);
+      if (stretch) stretch.last = at;
+      else known.set(cell, { since: at, last: at });
+    }
+    const long: number[] = [];
+    let longest = 0, waiting = false;
+    for (const [cell, stretch] of known) {
+      const lasted = stretch.last - stretch.since;
+      if (lasted < settings.minutes * 60_000) continue;
+      if (stretch.last !== at) { waiting = true; continue; }   // in a pause of the balancer: neither told again nor ended yet
+      long.push(cell);
+      longest = Math.max(longest, lasted);
+    }
+    return { long: long.sort((a, b) => a - b), minutes: Math.floor(longest / 60_000), over: long.length === 0 && !waiting };
+  }
+}
+
 export type CellReading = { soc_percent?: number | undefined; current_a?: number | undefined; temperature_min_c?: number | undefined };
 
 /** Whether a gap of `spreadMv` over a level of `levelMv` can be judged with this reading. */

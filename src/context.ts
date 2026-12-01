@@ -97,7 +97,7 @@ import { NodeDiagnosticsStore } from "./node_diagnostics.js";
 import { RadarEventStore, type RadarEvent } from "./radar_events.js";
 import { EnergyAlarmStore } from "./energy_alarms.js";
 import { JsonFile } from "./history.js";
-import { FullCharges, parseCellJudgeSettings } from "./cell_judge.js";
+import { FullCharges, parseBalancingAlarmSettings, parseCellJudgeSettings } from "./cell_judge.js";
 import { BatteryNotices } from "./battery_notices.js";
 import { ClientRegistry, ConnectionTracker, identify, NodeLife, systemBody, systemFromAudit, type Sighting, type SystemInput } from "./connections.js";
 import path from "node:path";
@@ -523,6 +523,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   alarmRules.cellRange = () => batteryNotices.settings();
   alarmRules.cellJudge = cellJudge;
+  alarmRules.balancingAlarm = parseBalancingAlarmSettings(new JsonFile<unknown>(path.join(config.dataDir, "balancing-alarm.json")).read());
   alarmRules.sirenNotice = () => securitySettings.get("alarm.siren_fault_notice");
   alarmRules.profileNotify = id => armProfiles.find(id)?.notify ?? (armProfiles.find(id) ? "urgent" : undefined);
   const diagnosticTokens = new DiagnosticTokens({ file: path.join(config.dataDir, "diagnostic_tokens.json"), now: overrides.now, audit });

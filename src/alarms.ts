@@ -18,7 +18,7 @@ import { HEALTH_CODES, type NodeHealthView } from "./node_health.js";
 import { ENERGY_ALARM_DEFAULTS, type EnergyAlarmSettings } from "./energy_alarms.js";
 import type { SecurityMode } from "./store.js";
 import { BATTERY_NOTICE_DEFAULTS, GapGate, type BatteryNoticeSettings } from "./battery_notices.js";
-import { CELL_JUDGE_DEFAULTS, gapCanBeJudged, type CellJudgeSettings } from "./cell_judge.js";
+import { BALANCING_ALARM_DEFAULTS, CELL_JUDGE_DEFAULTS, LongBalancing, gapCanBeJudged, type BalancingAlarmSettings, type CellJudgeSettings } from "./cell_judge.js";
 import { firstProtection, moduleFault, UnreadCells } from "./battery_faults.js";
 import { durableRename } from "./durable.js";
 
@@ -335,6 +335,9 @@ export class AlarmRules {
   readonly #unread = new UnreadCells();
   /** When a cell gap says something (`cell-judge.json`). Set by the context. */
   cellJudge: CellJudgeSettings = CELL_JUDGE_DEFAULTS;
+  /** When a cell balanced for too long is an alarm (`balancing-alarm.json`; off by default). Set by the context. */
+  balancingAlarm: BalancingAlarmSettings = BALANCING_ALARM_DEFAULTS;
+  readonly #balancing = new LongBalancing();
 
   /** Since when each network node has seen the name of the house point elsewhere than its public address (the time of the first message of the stretch). */
   readonly #dnsSince = new Map<string, number>();
@@ -558,6 +561,17 @@ export class AlarmRules {
         else if (message.state !== "charging" || message.temperature_min_c >= level.battery_temp_low_c + 2) this.centre.clear(`${base}:cold`);
       }
       for (const module of message.stack) {
+        // a cell the BMS has been balancing for longer than the owner allows (off unless set): the same warning as a gap between cells, with the cells and the time
+        const balanced = module.present ? this.#balancing.note(`${id}/${module.n}`, module.cells_balancing, message.timestamp_ms, this.balancingAlarm) : undefined;
+        if (balanced) {
+          const key = `${base}:balancing:${module.n}`;
+          if (balanced.long.length > 0) {
+            const detail = { module: module.n, cell: balanced.long.map(cell => cell + 1).join(", "), balancing_minutes: balanced.minutes };
+            this.centre.raise(key, { source, severity: "warning", code: "solar_cells_unbalanced", detail });
+            this.centre.update(key, detail);
+            this.batteryWorse?.(key, this.centre.openId(key), balanced.long.map(String));
+          } else if (balanced.over) this.centre.clear(key);
+        }
         // a cell the module's own console calls abnormal in its state of health: the weak cell of the stack
         const abnormal = module.present && module.soh_abnormal ? module.soh_abnormal : [];
         if (abnormal.length > 0) this.centre.raise(`${base}:soh:${module.n}`, { source, severity: "warning", code: "solar_cell_soh_abnormal", detail: { module: module.n, cell: abnormal[0]! + 1, cells: abnormal.length } });   // the first cell, counted from 1 as a person counts, and how many

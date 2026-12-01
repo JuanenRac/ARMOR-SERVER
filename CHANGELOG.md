@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A cell balanced for too long can raise the unbalanced-cells warning:** off by default; the file `balancing-alarm.json` in the data directory gives the minutes (and the pause the balancer may take). One warning per module with the cells and the minutes.
 - **The PV current read from a Voltronic inverter's Wi-Fi dongle (PI30) is the one of the panels:** the thirteenth field of `QPIGS` is the current on the battery side of the charger and was given as `pv_a`; `pv_a` is now the PV power over the PV voltage, and a reply without the power field gets it from the charger's battery voltage times that current.
 - **The protocol catalogue the server hands out has two more variants:** `pylontech-rs485` and `modbus-srne-mppt-table`, the same table as ARMOR-COMMON's. The server itself reads neither: a gateway node does, only on a port set to that variant.
 

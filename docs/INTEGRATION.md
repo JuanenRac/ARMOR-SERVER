@@ -141,6 +141,21 @@ For a wall screen that only shows the energy side (ARMOR-NODE-SOLAR-HMI). The fi
 * `POST /api/v1/panel/solar/battery-ops` with `{ node, port, serial, pin }`, then `GET .../battery-ops/{id}` until it is `armed`, then `POST .../battery-ops/{id}/execute` with `{ serial, pin }`. The only operation is `clear_stats` (it erases all the statistics counters of that battery). Only the account of a wall panel, from the house or the VPN, while `solar.panel_battery_ops` and `solar.battery_write` are on; the PIN of the account is checked at each step with the lockout of disarming, and every attempt is audited. Refusals: `panel_account_only`, `panel_local_only`, `panel_battery_ops_disabled`, `battery_write_disabled`, `operation_not_from_panel`, `pin_required`, `pin_not_set`, `wrong_pin`, `pin_locked`, and those of the battery operations.
 * Checking a battery has no route of its own: the screen reads the device again.
 
+## A cell balanced for too long
+
+A battery message may say which cells its BMS is balancing (`cells_balancing`). A cell that is balanced for hours on end is a cell that does not stay with the others, and the server can say so. **It is off** until the file `balancing-alarm.json` in the data directory gives a number of minutes (read when the server starts):
+
+```json
+{ "minutes": 240, "pause_minutes": 10 }
+```
+
+| Key | Default | What it is |
+| --- | --- | --- |
+| `minutes` | 0 (off) | How long a cell must have been balanced to be told (0 to 10080) |
+| `pause_minutes` | 10 | How long the balancer may leave the cell before the stretch starts again (1 to 240); it pauses to measure |
+
+The warning is the one of unbalanced cells (`solar_cells_unbalanced`), one per module, with the module, the cells counted from 1 and the minutes in its detail; it ends when the balancer leaves those cells for longer than the pause. The time is kept in memory: after a restart it counts from the beginning. 240 is only an example, not a maker's figure. A battery that does not say which cells it balances is not judged.
+
 ## The Wi-Fi dongle of an inverter, read locally
 
 Many hybrid inverters report to their maker through a Wi-Fi dongle (or a built-in module) of the Eybond family: the ones the SmartESS, SmartClient and WatchPower Wi-Fi apps use. This server can read such an inverter on the house network, with no cable and no cloud. **It has only run against a simulated dongle: no real dongle or inverter has been tried, and not every module of those apps is of this family.**
