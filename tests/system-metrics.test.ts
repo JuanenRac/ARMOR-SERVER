@@ -1,11 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { SystemMonitor, diskKindOf, parseMeminfo, parseMounts, parseNetDev, parseProcStat } from "../src/system_metrics.js";
+import { SystemMonitor, diskKindOf, parseCpuInfo, parseMeminfo, parseMounts, parseNetDev, parseProcStat, parseProcStatCores } from "../src/system_metrics.js";
 
 test("/proc/stat gives busy and total jiffies, idle and iowait not counted as busy", () => {
   assert.deepEqual(parseProcStat("cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 1 1 1 1"), [150, 1000]);
   assert.equal(parseProcStat("nothing"), null);
   assert.equal(parseProcStat("cpu  a b c d"), null);
+});
+
+test("every core of /proc/stat is read on its own, and a line that is not one is skipped", () => {
+  const text = "cpu  100 0 50 800 50 0 0 0 0 0\ncpu0 10 0 5 80 5 0 0 0 0 0\ncpu1 20 0 10 70 0 0 0 0 0 0\ncpu2 a b c d\ncpuinfo 1 2 3 4\nintr 1";
+  assert.deepEqual(parseProcStatCores(text), [{ id: 0, busy: 15, total: 100 }, { id: 1, busy: 30, total: 100 }]);
+  assert.deepEqual(parseProcStatCores("nothing"), []);
+});
+
+test("what the machine is comes from the device tree or cpuinfo, and the core from its part number", () => {
+  const pi = "processor\t: 0\nBogoMIPS\t: 108.00\nCPU implementer\t: 0x41\nCPU part\t: 0xd0b\nCPU revision\t: 1\n\nModel\t\t: Raspberry Pi Compute Module 5 Rev 1.0\nSerial\t\t: 0123456789abcdef\n";
+  assert.deepEqual(parseCpuInfo(pi), { model: "Raspberry Pi Compute Module 5 Rev 1.0", core_name: "Cortex-A76" });
+  assert.deepEqual(parseCpuInfo(pi, "Raspberry Pi Compute Module 5 Rev 1.0\0"), { model: "Raspberry Pi Compute Module 5 Rev 1.0", core_name: "Cortex-A76" });
+  assert.ok(!JSON.stringify(parseCpuInfo(pi)).includes("0123456789abcdef"), "a serial number is never given");
+  assert.deepEqual(parseCpuInfo("model name\t: Intel(R) Core(TM) i7\n"), { model: "Intel(R) Core(TM) i7" });
+  assert.deepEqual(parseCpuInfo("CPU part\t: 0xfff\n"), {});
+  assert.deepEqual(parseCpuInfo(""), {});
+  assert.equal(parseCpuInfo("model name : " + "x".repeat(300)).model?.length, 120);
 });
 
 test("/proc/meminfo is read in bytes, with the available memory when the kernel tells it", () => {
