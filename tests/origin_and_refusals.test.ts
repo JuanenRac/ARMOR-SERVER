@@ -13,7 +13,7 @@ test("a change with a cookie is taken from this host's pages and refused from an
     const post = (headers: Record<string, string>) => fetch(`${running.base}/api/v1/alarms/acknowledge`, { method: "POST", headers });
     const other = await post({ cookie, origin: "http://other.example:8000" });
     assert.deepEqual([other.status, ((await other.json()) as { code: string }).code], [403, "origin_not_allowed"]);
-    for (const headers of [{ cookie }, { cookie, origin: running.base }]) assert.notEqual((await post(headers)).status, 403);
+    for (const headers of [{ cookie }, { cookie, origin: running.base }] as Record<string, string>[]) assert.notEqual((await post(headers)).status, 403);
     await fetch(`${running.base}/api/v1/nodes/gone-1`, { method: "DELETE", headers: { cookie } });
     const line = fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8").split("\n").find(item => item.includes("node.remove"));
     assert.ok(line?.includes('"actor"'), "who removed it is written");
