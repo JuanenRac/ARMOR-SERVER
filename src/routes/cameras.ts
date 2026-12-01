@@ -120,7 +120,7 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
 
   // Making, changing and removing a camera is the administrator's: it holds a login and an address of the house. Needs an operator to read: the inventory of the cameras (address, ports, paths and, on many cheap cameras, a snapshot URL that carries the login) is not for whoever is on the LAN.
   // An account that only looks is given the name and whether the camera can be watched, and nothing of where it is.
-  app.get("/api/v1/camera-views", requireOperator, (request, response) => response.json({ cameras: vault.list().map(context.studioUser(request)?.role === "viewer" ? context.glanceCamera : context.viewCamera) }));
+  app.get("/api/v1/camera-views", requireOperator, (request, response) => response.json({ cameras: context.studioUser(request)?.role === "viewer" ? vault.list().map(camera => context.glanceCamera(camera)) : vault.list().map(camera => context.viewCamera(camera)) }));
   app.get("/api/v1/cameras", requireOperator, (_request, response) => response.json({ cameras: vault.list().map(context.publicCamera) }));
 
   app.post("/api/v1/cameras/configure", context.requireAdmin, async (request, response) => {
