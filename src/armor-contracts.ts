@@ -215,6 +215,7 @@ export type SolarModule = {
   flags?: SolarModuleFlags[];
   left_out?: string[];
   cells_unread?: number[];
+  cells_balancing?: number[];
   manufacturer?: string;
   manufacturer_source?: "reported" | "deduced";
   serial?: string;

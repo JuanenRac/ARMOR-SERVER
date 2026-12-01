@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The contract carries `cells_balancing` and a wall screen is given it:** each module of a battery may say which cells its BMS is balancing (numbers from 0); the panel route passes the list on, empty list included, and leaves the key out when the battery does not say which.
+
 ## [0.8.3.4] - The wall screen gets the balancing count and the Wi-Fi dongle reader says what it is doing
 
 - **The reader of an inverter's Wi-Fi dongle tells what it is doing:** `GET /api/v1/solar/dongle` says whether it is off, not listening (and why: no file, a file refused, the port taken) or listening, which listed dongles are connected and when each was last heard, and the last address that was refused. Until now a dongle that never called left nothing to look at: no reading and no sign of why.

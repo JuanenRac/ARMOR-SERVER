@@ -17,7 +17,7 @@ const BATTERY_SUMMARY = ["kind", "model", "state", "alarm", "protecting", "modul
 const INVERTER_SUMMARY = ["kind", "mode", "grid_v", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent", "pv_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh"] as const;
 // A list of what is given, not of what is left out: a field added to the reading (a serial number is private) never reaches a wall screen by itself.
 const MODULE_FIELDS = ["n", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
-  "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "left_out"] as const;
+  "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out"] as const;
 /** The most states of one module a wall screen is given (an answer must stay under its limit of values). */
 const PANEL_MAX_FLAGS = 8;
 
