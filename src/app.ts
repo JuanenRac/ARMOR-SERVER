@@ -71,6 +71,7 @@ import { registerLoadSheddingRoutes } from "./routes/load_shedding.js";
 import { registerReportRoutes } from "./routes/reports.js";
 import { registerEnergyBalanceRoutes } from "./routes/energy_balance.js";
 import { registerEnergyHistoryRoutes } from "./routes/energy_history.js";
+import { registerEnergyTopologyRoutes } from "./routes/energy_topology.js";
 import { registerVisionTimelineRoutes } from "./routes/vision_timeline.js";
 import { registerAiRoutes } from "./routes/ai.js";
 import { registerIgnoreProposalRoutes } from "./routes/ignore_proposals.js";
@@ -226,6 +227,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerReportRoutes(app, context);
   registerEnergyBalanceRoutes(app, context);
   registerEnergyHistoryRoutes(app, context);
+  registerEnergyTopologyRoutes(app, context);
   registerAiRoutes(app, context);
   registerIgnoreProposalRoutes(app, context);
   registerNotificationRoutes(app, context);
