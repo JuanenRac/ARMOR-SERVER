@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
+
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
 - **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm

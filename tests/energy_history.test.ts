@@ -190,6 +190,15 @@ test("the hours outlive a restart and are never counted twice", async () => {
   again.flush();   // the second one leaves a good copy beside the checkpoint
   fs.writeFileSync(path.join(options.dir, "open.json"), "{broken");
   near((await ask(new EnergyHistory(options), "battery", "solar-1/pack", TEN, clock.now)).totals.charge_ah, 2.4);
+  // a write just after the hour, before the next reading, keeps what that reading still adds to the hour
+  const edge = book();
+  edge.clock.now = TEN + 58 * MINUTE; edge.history.recordSolar(battery(36));
+  edge.clock.now += MINUTE; edge.history.recordSolar(battery(36));
+  edge.clock.now = TEN + HOUR + 5_000; edge.history.flush();
+  edge.clock.now = TEN + HOUR + 30_000; edge.history.recordSolar(battery(36));
+  near((await ask(edge.history, "battery", "solar-1/pack", TEN, TEN + HOUR)).totals.charge_ah, 1.2);
+  edge.clock.now = TEN + 2 * HOUR; edge.history.flush();
+  near((await ask(edge.history, "battery", "solar-1/pack", TEN, TEN + HOUR)).totals.charge_ah, 1.2);
 });
 
 test("old months and a size over the limit are taken away, and 0 years records nothing", async () => {
