@@ -108,7 +108,7 @@ test("a long balancing raises the cells warning with the cell and the minutes, o
   let at = 1_000_000;
   const send = (cells: number[]) => {
     at += 5 * 60_000;
-    rules.handleSolar({ kind: "battery", node_id: "solar-1", device: "bank-1", timestamp_ms: at, modules: 1, stack: [{ n: 1, present: true, balancing: cells.length, cells_balancing: cells }] });
+    rules.handleSolar({ kind: "battery", node_id: "solar-1", device: "bank-1", timestamp_ms: at, modules: 1, stack: [{ n: 1, present: true, cells_balancing: cells }] });
   };
   const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_unbalanced" && !alarm.cleared_at);
   for (let i = 0; i < 10; i += 1) send([2]);
