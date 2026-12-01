@@ -25,7 +25,7 @@ function moment(value: unknown): number | undefined {
 export function registerEnergyHistoryRoutes(app: Express, context: AppContext): void {
   const { energyHistory, solarRegistry, requireOperator } = context;
   // a long range reads the files of many months: a person asking does not come near this
-  const limit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false });
+  const limit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many requests", code: "too_many_requests" } });
 
   app.get("/api/v1/energy/subjects", requireOperator, (_request, response) => {
     const subjects = energyHistory.subjects().map(subject => {
