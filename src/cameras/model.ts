@@ -38,6 +38,9 @@ export type PublicCamera = Omit<CameraConnection, "secrets"> & { username: strin
 /** What any local viewer sees: no username and no credentials at all. */
 export type CameraView = Omit<PublicCamera, "username">;
 
+/** What an account that only looks sees of a camera: its name and whether it can be watched; no address, no port, no path and no network notes. */
+export type CameraGlance = { id: string; name: string; liveVideoAvailable: boolean; previewAvailable: boolean };
+
 export const CAMERA_ID = /^[A-Za-z0-9._-]{3,80}$/;
 
 /**
@@ -57,6 +60,11 @@ export function cameraPublic(camera: CameraConnection, ffmpegConfigured: boolean
   const { secrets, ...rest } = camera;
   const hasCredentials = Boolean(secrets?.username && secrets.password);
   return { ...rest, snapshotUrl: hideSnapshotLogin(rest.snapshotUrl), username: secrets?.username ?? "", hasCredentials, liveVideoAvailable: Boolean(ffmpegConfigured && hasCredentials && camera.rtspPath) };
+}
+
+export function cameraGlance(camera: CameraConnection, ffmpegConfigured: boolean): CameraGlance {
+  const { id, name, liveVideoAvailable, snapshotUrl, previewPath } = cameraPublic(camera, ffmpegConfigured);
+  return { id, name, liveVideoAvailable, previewAvailable: Boolean(snapshotUrl || previewPath) };
 }
 
 export function cameraView(camera: CameraConnection, ffmpegConfigured: boolean): CameraView {

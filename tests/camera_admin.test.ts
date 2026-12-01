@@ -32,8 +32,12 @@ test("an operator cannot make or remove a camera and a viewer does not read the 
     const views = await send(viewer, "GET", "/api/v1/camera-views");
     assert.equal(views.status, 200);
     const text = await views.text();
-    assert.match(text, /cam-porch/);
-    assert.doesNotMatch(text, /porch-login|porch-secret-pw|192\.168\.0\.50/, "the views carry neither the login nor the address");
+    const listed = (JSON.parse(text) as { cameras: Array<Record<string, unknown>> }).cameras;
+    assert.deepEqual(listed.map(camera => [camera.id, camera.name, Object.keys(camera).sort()]), [["cam-porch", "Porch", ["id", "liveVideoAvailable", "name", "previewAvailable"]]], "a viewer is told the name and whether it can be watched, nothing of where it is");
+    assert.doesNotMatch(text, /porch-login|porch-secret-pw|192\.168\.0\.50/);
+    const operatorViews = await (await send(operator, "GET", "/api/v1/camera-views")).text();
+    assert.match(operatorViews, /192\.168\.0\.50/, "an operator still sees where it is");
+    assert.doesNotMatch(operatorViews, /porch-login|porch-secret-pw/);
 
     assert.equal((await send(admin, "DELETE", "/api/v1/cameras/cam-porch")).status, 204);
   } finally { await running.stop(); }

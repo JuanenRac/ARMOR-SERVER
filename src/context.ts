@@ -19,7 +19,7 @@ import { createAuditLog, RefusalBudget, type AuditLog } from "./audit.js";
 import { CameraVault } from "./cameras/vault.js";
 import { LiveNotices } from "./live_events.js";
 import { DiscoveryGate } from "./cameras/discovery.js";
-import { cameraPublic, cameraView, type CameraConnection } from "./cameras/model.js";
+import { cameraGlance, cameraPublic, cameraView, type CameraConnection } from "./cameras/model.js";
 import type { ArmorConfig } from "./config.js";
 import { hasBearer, SessionStore, type EndedSession, type HeaderSource } from "./http/auth.js";
 import { UserStore, type PublicUser } from "./users.js";
@@ -312,6 +312,8 @@ export type AppContext = {
   refuseRemote: (request: HeaderSource & { method: string; path: string }, response: Parameters<RequestHandler>[1]) => unknown;
   publicCamera(camera: CameraConnection): ReturnType<typeof cameraPublic>;
   viewCamera(camera: CameraConnection): ReturnType<typeof cameraView>;
+  /** What an account that only looks sees of a camera (no address, no port, no path). */
+  glanceCamera(camera: CameraConnection): ReturnType<typeof cameraGlance>;
 };
 
 export type ContextOverrides = Partial<Pick<AppContext, "audit" | "admin" | "maintenance" | "firmware" | "ai" | "runReport" | "fetchVision">> & { broadcast?: (state: SystemState) => void; now?: () => number };
@@ -806,6 +808,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     publicCamera: camera => cameraPublic(camera, Boolean(config.ffmpegPath)),
     backup,
     viewCamera: camera => cameraView(camera, Boolean(config.ffmpegPath)),
+    glanceCamera: camera => cameraGlance(camera, Boolean(config.ffmpegPath)),
     commandSigner,
     loadShedding,
     firmwareRollout,
