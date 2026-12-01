@@ -4,12 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.3.7] - Security hardening of cameras, devices and sign-in, a complete energy history and cleaner traffic charts
+
 - **Making, changing and removing a camera is the administrator's, and a viewer no longer reads the cameras with their login and address:** `POST /api/v1/cameras/configure` and `DELETE /api/v1/cameras/:id` answer 403 to an operator (403) and to a service token (401); `GET /api/v1/cameras` answers 403 to a viewer, who keeps `GET /api/v1/camera-views` (only the name and whether it can be watched or previewed, nothing of where it is) and the tickets to watch.
 - **A device command URL can be kept from pointing at the server itself:** the new setting `devices.refuse_local_command_url` (off by default) refuses `localhost` and `127.x` when a device is made or changed, with 400 `local_command_url`; URLs already saved are kept.
 - **A device with a command channel is the administrator's:** making one, changing its commands or kind and removing it answer 403 `admin_required` to an operator; names, places and sensors stay an operator's.
 - **A change of a device that names only some of its fields is taken:** it was refused for lack of a kind; every field left out now keeps its value, the risk included.
 - **The energy accounting no longer loses most of an hour when it is written just after it ends:** a finished hour waits for the reading that completes it (or for the longest gap allowed) before it is written; the seconds up to the end of the hour used to start a second line that replaced the first when read.
-
 - **The strict mode of the nodes also covers the state a device reports:** `POST /api/v1/devices/state` follows `nodes.ingest_strict` like the other node routes; while it is on, a bridge or script uses the token of its device id. Off (the default) nothing changes.
 - **The sign-in limit of the whole server counts only tries that its other limits let through**, so tries already refused no longer hold back other people.
 - **A data file that cannot be read is no longer taken for a first run:** devices, alarms, automations, cameras, security settings, trusted phones, device logins and the designs are put aside as `<file>.damaged` instead of being written over; an unreadable second factor file refuses sign-in until it is repaired. A restore run as root gives the files back to the owner of the folder.
@@ -19,6 +20,7 @@ All notable changes to this project are documented here.
 - **The traffic chart of the machine counts each packet once:** the history added every interface, so a bridge, a container pair or a VPN doubled what the card carried; only the hardware cards are added up now.
 - **A silence of a network node is a hole in its charts:** the history of latency, loss and traffic gets one sample without figures after a silence, instead of a line that joined the two sides of it.
 - **Changing the address of a camera asks for its password again:** a change of host, RTSP port or ONVIF port without the password is answered 422 `password_required`; editing any other field keeps the stored login as before.
+
 ## [0.8.3.6] - Long-term energy accounting, installation topology, solar design storage and a long balancing alarm
 
 - **A cell balanced for too long can raise the unbalanced-cells warning:** off by default; the file `balancing-alarm.json` in the data directory gives the minutes (and the pause the balancer may take). One warning per module with the cells and the minutes.
