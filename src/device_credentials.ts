@@ -7,7 +7,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 export type DeviceLogin = { user: string; password: string };
 type Stored = { iv: string; tag: string; ciphertext: string };
@@ -42,7 +42,7 @@ export class DeviceCredentials {
     this.#file = options.file;
     this.#key = keyOf(options.secret);
     try {
-      const saved = JSON.parse(fs.readFileSync(this.#file, "utf8")) as { logins?: Record<string, Stored> };
+      const saved = (readKept(this.#file) ?? {}) as { logins?: Record<string, Stored> };
       for (const [id, stored] of Object.entries(saved.logins ?? {})) if (DEVICE.test(id)) (open(stored, this.#key) ? this.#logins : this.#unreadable).set(id, stored);   // one that cannot be read now is kept, not used
     } catch { /* no file yet */ }
   }

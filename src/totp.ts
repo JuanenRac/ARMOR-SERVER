@@ -79,18 +79,27 @@ export class TotpStore {
   constructor(options: { file: string; secret: string; now?: () => number }) {
     this.#file = options.file; this.#key = keyOf(options.secret); this.#now = options.now ?? Date.now;
     try {
-      const saved = JSON.parse(fs.readFileSync(this.#file, "utf8")) as { users?: Record<string, Record_> };
-      for (const [id, record] of Object.entries(saved.users ?? {})) if (record && Array.isArray(record.recovery)) this.#records.set(id, { recovery: record.recovery.filter(item => typeof item === "string"), lastStep: Number(record.lastStep) || 0, secret: record.secret, pending: record.pending, enabledAt: record.enabledAt });
-    } catch { /* no file yet */ }
+      const saved = JSON.parse(fs.readFileSync(this.#file, "utf8").replace(/^﻿/, "")) as { users?: Record<string, Record_> };
+      if (!saved.users || typeof saved.users !== "object") throw new Error("no users");
+      for (const [id, record] of Object.entries(saved.users)) if (record && Array.isArray(record.recovery)) this.#records.set(id, { recovery: record.recovery.filter(item => typeof item === "string"), lastStep: Number(record.lastStep) || 0, secret: record.secret, pending: record.pending, enabledAt: record.enabledAt });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+      // Nobody knows who had the second factor: it is taken as on for everybody and the file is left where it is, rather than letting everybody in with a password alone.
+      this.#broken = true;
+      console.warn(`${this.#file} cannot be read: sign-in is refused until it is repaired (or removed, which turns the second factor off for everybody)`);
+    }
   }
 
+  #broken = false;
+
   #persist(): void {
+    if (this.#broken) throw new Error("the file of the second factor cannot be read");
     const temporary = `${this.#file}.${process.pid}.tmp`;
     fs.writeFileSync(temporary, JSON.stringify({ schema: 1, users: Object.fromEntries(this.#records) }), { encoding: "utf8", mode: 0o600 });
     durableRename(temporary, this.#file);
   }
 
-  enabled(userId: string): boolean { return Boolean(this.#records.get(userId)?.secret); }
+  enabled(userId: string): boolean { return this.#broken || Boolean(this.#records.get(userId)?.secret); }
 
   /** A new secret that is not in force until a code made from it is confirmed. */
   begin(userId: string, username: string): { secret: string; uri: string } {

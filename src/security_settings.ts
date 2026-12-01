@@ -98,7 +98,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 
 export const DISARM_PIN_VALUES = ["never", "if_set", "always"] as const;
 export const MODE_DOWNGRADE_VALUES = ["required", "not_required"] as const;
@@ -392,7 +392,7 @@ export class SecuritySettings {
     this.#lockedByEnvironment = options.environment ?? (() => ({}));
     this.#onChange = options.onChange ?? (() => undefined);
     try {
-      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { settings?: Record<string, unknown> };
+      const raw = (readKept(file) ?? {}) as { settings?: Record<string, unknown> };
       for (const [key, value] of Object.entries(raw?.settings ?? {})) {
         if (!isKey(key)) continue;
         const ok = clean(key, value);

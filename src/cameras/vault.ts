@@ -7,7 +7,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import fs from "node:fs";
 import path from "node:path";
 import type { CameraConnection, CameraSecrets } from "./model.js";
-import { durableRename } from "../durable.js";
+import { durableRename, readKept, setAside } from "../durable.js";
 
 type StoredSecrets = { iv: string; tag: string; ciphertext: string };
 type StoredCamera = Omit<CameraConnection, "secrets"> & { secrets?: StoredSecrets };
@@ -83,9 +83,9 @@ export class CameraVault {
   }
 
   #restore(): void {
-    let parsed: { schema?: number; cameras?: StoredCamera[] };
-    try { parsed = JSON.parse(fs.readFileSync(this.#file, "utf8")); } catch { return; /* First run: no cameras. */ }
-    if (!parsed || parsed.schema !== 1 || !Array.isArray(parsed.cameras)) { this.#warn("camera file ignored: unknown schema"); return; }
+    const parsed = readKept(this.#file, message => this.#warn(message)) as { schema?: number; cameras?: StoredCamera[] } | undefined;
+    if (!parsed) return;   // first run, or a file that was put aside
+    if (parsed.schema !== 1 || !Array.isArray(parsed.cameras)) { setAside(this.#file, message => this.#warn(message)); return; }
     let migrated = 0;
     let unreadable = 0;
     for (const stored of parsed.cameras) {
