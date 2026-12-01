@@ -88,6 +88,16 @@ export function parseNetDev(text: string): Array<{ name: string; rx: number; tx:
   return out;
 }
 
+/**
+ * The traffic of the machine as one figure. A packet that crosses a bridge, a container pair or a VPN is also counted by the card that carries it, so only the cards that are
+ * hardware are added up; where none can be told apart (a container, a virtual machine) every interface counts.
+ */
+export function trafficTotals(network: ReadonlyArray<{ name: string; rx_bps: number | null; tx_bps: number | null }>, isHardware: (name: string) => boolean): { rx_bps: number; tx_bps: number } {
+  const hardware = network.filter(item => isHardware(item.name));
+  const counted = hardware.length ? hardware : network;
+  return { rx_bps: counted.reduce((sum, item) => sum + (item.rx_bps ?? 0), 0), tx_bps: counted.reduce((sum, item) => sum + (item.tx_bps ?? 0), 0) };
+}
+
 const REAL_FILESYSTEMS = new Set(["ext2", "ext3", "ext4", "vfat", "exfat", "ntfs", "ntfs3", "fuseblk", "btrfs", "xfs", "f2fs", "zfs", "hfsplus", "msdos"]);
 export function diskKindOf(device: string): DiskKind {
   if (/^\/dev\/nvme/.test(device)) return "nvme";
@@ -180,7 +190,7 @@ export class SystemMonitor {
     const speeds = perCore.map(core => core.mhz).filter((value): value is number => value !== undefined);
     const highest = perCore.map(core => core.max_mhz).filter((value): value is number => value !== undefined);
     const sample: MetricsSample = {
-      at_ms: at, cpu: { percent: percent ?? (cpuNow ? null : null), cores: cpus.length, load: [Math.round(one * 100) / 100, Math.round(five * 100) / 100, Math.round(fifteen * 100) / 100], ...(cpus[0]?.speed ? { mhz: cpus[0].speed } : speeds.length ? { mhz: speeds[0] } : {}),
+      at_ms: at, cpu: { percent, cores: cpus.length, load: [Math.round(one * 100) / 100, Math.round(five * 100) / 100, Math.round(fifteen * 100) / 100], ...(cpus[0]?.speed ? { mhz: cpus[0].speed } : speeds.length ? { mhz: speeds[0] } : {}),
         ...info, ...(highest.length ? { max_mhz: Math.max(...highest) } : {}), ...(perCore.length ? { per_core: perCore } : {}) },
       memory, temperatures: readTemperatures(), disks: readDisks(), network, uptime_s: Math.round(os.uptime()),
     };
@@ -190,7 +200,7 @@ export class SystemMonitor {
     this.#history.push({
       t: at, cpu: percent, memory: sample.memory.total ? Math.round(1000 * sample.memory.used / sample.memory.total) / 10 : 0,
       swap: sample.memory.swap_total ? Math.round(1000 * sample.memory.swap_used / sample.memory.swap_total) / 10 : 0, temperature: hottest,
-      rx_bps: network.reduce((sum, item) => sum + (item.rx_bps ?? 0), 0), tx_bps: network.reduce((sum, item) => sum + (item.tx_bps ?? 0), 0),
+      ...trafficTotals(network, name => fs.existsSync(`/sys/class/net/${name}/device`)),
     });
     if (this.#history.length > SystemMonitor.KEEP) this.#history.splice(0, this.#history.length - SystemMonitor.KEEP);
     return sample;

@@ -89,6 +89,19 @@ test("the store tells each event once, keeps the outages and the history, and kn
   assert.equal(store.remove("network-1"), true);
 });
 
+test("a silence of a node is a hole in its history, not a line from one side to the other", () => {
+  let clock = NOW;
+  const store = new NetworkStore({ now: () => clock, sampleEveryMs: 30_000, staleAfterMs: 90_000 });
+  const send = (after: number) => { clock += after; store.ingest(message({ timestamp_ms: clock })); };
+  send(0); send(30_000); send(75_000);                                                      // a late report is not a silence
+  assert.equal(store.history("network-1", 60)!.length, 3);
+  send(600_000);
+  const samples = store.history("network-1", 60)!;
+  assert.equal(samples.length, 5);
+  assert.deepEqual(samples[3], { t: NOW + 135_000, state: "unknown" });
+  assert.equal(samples[4].t, clock);
+});
+
 test("the backlog of a node the server has just met is history, not news", () => {
   const told: string[] = [];
   const store = new NetworkStore({ now: () => NOW, onEvent: (_node, item) => told.push(item.id) });
