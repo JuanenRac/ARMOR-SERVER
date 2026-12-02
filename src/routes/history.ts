@@ -3,7 +3,7 @@
  * the rules are operator actions; every rules change is audited.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
-import type { Express } from "express";
+import type { Express, RequestHandler } from "express";
 import type { AppContext } from "../context.js";
 import { redactEvent, type ArmorEvent, type ClientKind, type SystemCategory } from "../events.js";
 import { agentMatches, CLIENT_KINDS, SYSTEM_CATEGORIES } from "../connections.js";
@@ -26,6 +26,8 @@ const positiveInteger = (value: unknown): number | undefined => {
 
 export function registerHistoryRoutes(app: Express, context: AppContext): void {
   const { events, rules, audit, requireOperator, requireAdmin, store, studioUser, studioSessions, connections, users } = context;
+  /** Forgetting a node and replacing the zone rules are an operator's, unless nodes.admin_only_changes asks an administrator for them (off, the default). */
+  const requireOperatorOrAdmin: RequestHandler = (request, response, next) => (context.securitySettings.get("nodes.admin_only_changes") ? requireAdmin : requireOperator)(request, response, next);
   /** Only an administrator signed in to Studio sees the addresses and the user agents; a service with a token is not one. */
   const isAdmin = (request: Parameters<typeof studioUser>[0]): boolean => studioUser(request)?.role === "admin";
 
@@ -90,7 +92,7 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
   app.get("/api/v1/camera-status", requireOperator, (_request, response) => response.json({ cameras: context.cameraWatcher.snapshot() }));
 
   // Decommission a node so it stops appearing (a stale node is otherwise remembered for ever).
-  app.delete("/api/v1/nodes/:id", requireOperator, (request, response) => {
+  app.delete("/api/v1/nodes/:id", requireOperatorOrAdmin, (request, response) => {
     const id = String(request.params.id);
     if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) return response.status(400).json({ error: "invalid node id" });
     // The id can be a radar node, an electrical node, an alarm panel or a network watcher: all of them are forgotten, with their silence.
@@ -106,7 +108,7 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
 
   app.get("/api/v1/rules", requireOperator, (_request, response) => response.json(rules.get()));
 
-  app.put("/api/v1/rules", requireOperator, (request, response) => {
+  app.put("/api/v1/rules", requireOperatorOrAdmin, (request, response) => {
     const parsed = parseRules(request.body);
     if (!parsed) {
       audit.record({ action: "rules.update", outcome: "denied", actor: studioUser(request)?.username, detail: "invalid rules" });

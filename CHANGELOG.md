@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Forgetting a node and replacing the rules of the zones can be left to the administrator:** the new setting `nodes.admin_only_changes` (off by default, as it always was) makes `DELETE /api/v1/nodes/:id` and `PUT /api/v1/rules` answer 403 to an operator account and 401 to a service token; reading the rules stays an operator's.
+
 ## [0.8.3.7] - Security hardening of cameras, devices and sign-in, a complete energy history and cleaner traffic charts
 
 - **Making, changing and removing a camera is the administrator's, and a viewer no longer reads the cameras with their login and address:** `POST /api/v1/cameras/configure` and `DELETE /api/v1/cameras/:id` answer 403 to an operator (403) and to a service token (401); `GET /api/v1/cameras` answers 403 to a viewer, who keeps `GET /api/v1/camera-views` (only the name and whether it can be watched or previewed, nothing of where it is) and the tickets to watch.
