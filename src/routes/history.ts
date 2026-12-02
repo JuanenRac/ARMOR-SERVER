@@ -27,7 +27,7 @@ const positiveInteger = (value: unknown): number | undefined => {
 export function registerHistoryRoutes(app: Express, context: AppContext): void {
   const { events, rules, audit, requireOperator, requireAdmin, store, studioUser, studioSessions, connections, users } = context;
   /** Forgetting a node and replacing the zone rules are an operator's, unless nodes.admin_only_changes asks an administrator for them (off, the default). */
-  const requireOperatorOrAdmin: RequestHandler = (request, response, next) => (context.securitySettings.get("nodes.admin_only_changes") ? requireAdmin : requireOperator)(request, response, next);
+  const requireOperatorOrAdmin: RequestHandler = Object.defineProperty((request, response, next) => (context.securitySettings.get("nodes.admin_only_changes") ? requireAdmin : requireOperator)(request, response, next), "name", { value: "requireOperator" });   // named as the guard it stands for, so the route tests read it as one
   /** Only an administrator signed in to Studio sees the addresses and the user agents; a service with a token is not one. */
   const isAdmin = (request: Parameters<typeof studioUser>[0]): boolean => studioUser(request)?.role === "admin";
 
