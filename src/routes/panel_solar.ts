@@ -28,7 +28,7 @@ const shown = (operation: BatteryOperation) => ({
 });
 
 export function registerPanelSolarRoutes(app: Express, context: AppContext): void {
-  const { solar, solarRegistry, batteryWrite, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
+  const { solar, solarRegistry, batteryHistory, batteryWrite, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null ? request.body as Record<string, unknown> : {});
   const nameOf = (node: string, device: string): string | undefined => solarRegistry.get(node, device)?.name;
 
@@ -43,12 +43,20 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     return response.json({ devices, omitted, totals: solar.totals(), battery_ops: { enabled: securitySettings.get("solar.panel_battery_ops") && batteryWrite.enabled, may: may(request), operations: [PANEL_BATTERY_OPERATION] } });
   });
 
-  app.get("/api/v1/panel/solar/history", requireOperator, (request, response) => {
+  app.get("/api/v1/panel/solar/history", requireOperator, async (request, response) => {
     const node = typeof request.query.node === "string" ? request.query.node : "";
     const device = typeof request.query.device === "string" ? request.query.device : "";
     if (!NODE.test(node) || !DEVICE.test(device)) return response.status(400).json({ error: "node and device are required", code: "invalid_request" });
     const asked = Number(request.query.minutes ?? 180);
     const minutes = Number.isFinite(asked) ? Math.min(PANEL_HISTORY_MINUTES, Math.max(1, Math.round(asked))) : 180;
+    // With `module`, one battery module and its cells, as the server recorded them on disk (the same as GET /api/v1/solar/history?module=, cut to the points a screen reads).
+    if (request.query.module !== undefined) {
+      const module = Number(request.query.module);
+      if (!Number.isInteger(module) || module < 1 || module > 32) return response.status(400).json({ error: "module is a whole number from 1 to 32", code: "invalid_request" });
+      const samples = await batteryHistory.query(node, device, module, minutes);
+      if (samples.length === 0 && !solar.history(node, device, 1) && !solarRegistry.get(node, device)) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
+      return response.json({ node_id: node, device, kind: "battery", minutes, module, every_s: batteryHistory.everyS, retention_days: batteryHistory.days, samples: thinHistory(samples) });
+    }
     const history = solar.history(node, device, minutes);
     if (!history) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
     return response.json({ node_id: node, device, kind: history.kind, minutes, samples: thinHistory(history.samples) });

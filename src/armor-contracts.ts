@@ -192,6 +192,7 @@ export type SolarModuleFlags = {
 export type SolarModule = {
   n: number;
   present: boolean;
+  absent?: boolean;
   voltage_v?: number;
   current_a?: number;
   temperature_c?: number;
@@ -259,6 +260,7 @@ export type SolarBattery = {
   cell_max_v?: number;
   soc_percent?: number;
   alarm?: boolean;
+  modules_absent?: number;
   stack: SolarModule[];
   manufacturer?: string;
   manufacturer_source?: "reported" | "deduced";

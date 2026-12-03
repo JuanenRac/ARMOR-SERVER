@@ -139,7 +139,9 @@ For a wall screen that only shows the energy side (ARMOR-NODE-SOLAR-HMI). The fi
 
 * `GET /api/v1/panel/solar`: `devices` (at most 32; `omitted` says how many more there are) with their own figures and no modules, `totals`, and `battery_ops` (`enabled`, `may` for who asks, `operations`).
 * `GET /api/v1/panel/solar/devices/{node}/{device}`: that device, a battery with its modules and cells.
-* `GET /api/v1/panel/solar/history?node=&device=&minutes=`: at most 96 points of up to a day.
+* `GET /api/v1/panel/solar/history?node=&device=&minutes=`: at most 96 points of up to a day. With `module=` (1 to 32) the same for one battery module and its cells, as the server recorded them (`every_s` and `retention_days` say how often and for how long).
+* The same option lets the account of a wall panel read, and only read, `GET /api/v1/energy/subjects`, `/api/v1/energy/history` and `/api/v1/energy/topology` (the answers Studio reads for the energy accounting); the check, the export and the saving of the topology stay closed to it.
+* A module that stopped answering for longer than the node's `absent_after_min` is told as `absent` in its row, and the stack says how many in `modules_absent` (both left out when none).
 * `POST /api/v1/panel/solar/battery-ops` with `{ node, port, serial, pin }`, then `GET .../battery-ops/{id}` until it is `armed`, then `POST .../battery-ops/{id}/execute` with `{ serial, pin }`. The only operation is `clear_stats` (it erases all the statistics counters of that battery). Only the account of a wall panel, from the house or the VPN, while `solar.panel_battery_ops` and `solar.battery_write` are on; the PIN of the account is checked at each step with the lockout of disarming, and every attempt is audited. Refusals: `panel_account_only`, `panel_local_only`, `panel_battery_ops_disabled`, `battery_write_disabled`, `operation_not_from_panel`, `pin_required`, `pin_not_set`, `wrong_pin`, `pin_locked`, and those of the battery operations.
 * Checking a battery has no route of its own: the screen reads the device again.
 

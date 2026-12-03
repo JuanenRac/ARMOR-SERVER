@@ -163,6 +163,43 @@ test("a wall screen reads the solar equipment only while the option is on", asyn
   } finally { await running.stop(); }
 });
 
+test("a wall screen is told which modules are absent, and nothing else is left out of the answer for it", () => {
+  const withAbsent = { ...stack("pack-9", 3), modules_absent: 1 } as unknown as SolarBattery;
+  (withAbsent.stack[2] as unknown as Record<string, unknown>).absent = true;
+  const shown = panelDevice({ ...view(9, 3), reading: withAbsent }, undefined).reading as Record<string, unknown>;
+  assert.equal(shown.modules_absent, 1);
+  assert.equal(((shown.stack as Array<Record<string, unknown>>)[2]).absent, true);
+  assert.equal(panelDevices([{ ...view(9, 3), reading: withAbsent }], () => undefined).devices[0].reading.modules_absent, 1);
+});
+
+test("a wall screen reads the history of one module and the energy history only while the option is on", async () => {
+  const running = await startServer();
+  try {
+    const who = await people(running);
+    running.app.context.solar.ingest(stack("pack-1", 2));
+    const module = "/api/v1/panel/solar/history?node=solar-1&device=pack-1&module=1";
+    assert.equal((await call(running, who.panel, "GET", module)).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/topology")).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/subjects")).status, 403);
+    await turn(running, who, { "panel.solar": true });
+    const one = await call(running, who.panel, "GET", module);
+    assert.equal(one.status, 200, JSON.stringify(one.body));
+    assert.equal(one.body.module, 1);
+    assert.equal(one.body.kind, "battery");
+    assert.ok(Array.isArray(one.body.samples));
+    for (const bad of ["0", "33", "x", "1.5"]) assert.equal((await call(running, who.panel, "GET", `/api/v1/panel/solar/history?node=solar-1&device=pack-1&module=${bad}`)).status, 400, bad);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/panel/solar/history?node=solar-1&device=nothing&module=1")).status, 404);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/subjects")).status, 200);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/topology")).status, 200);
+    assert.notEqual((await call(running, who.panel, "GET", "/api/v1/energy/history?kind=battery&subject=solar-1%2Fpack-1&step=1h&from=5")).status, 403);
+    // what writes, exports or checks stays closed to a wall screen, and so does the whole solar history
+    assert.equal((await call(running, who.panel, "PUT", "/api/v1/energy/topology", { revision: 0, topology: {} })).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/export")).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/energy/topology/check")).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/solar/history?node=solar-1&device=pack-1&module=1")).status, 403);
+  } finally { await running.stop(); }
+});
+
 test("the operation from a wall screen is off by default, needs both options, the panel account and its PIN", async () => {
   const running = await startServer();
   try {

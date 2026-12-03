@@ -79,11 +79,11 @@ export function parseSolarInverter(value: unknown): SolarInverter {
 }
 
 const MODULE_KEYS = ["n", "present", "voltage_v", "current_a", "temperature_c", "soc_percent", "state", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles", "health_percent", "counters", "model", "board_version", "main_soft_version", "soft_version", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal", "last_event", "serial", "board", "chip", "specification", "boot_version", "comm_version", "release_date",
-  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out"];
+  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent"];
 
 export function parseSolarBattery(value: unknown): SolarBattery {
   const body = record(value, "battery");
-  onlyKnown(body, ["kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system"], "battery");
+  onlyKnown(body, ["kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "modules_absent", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system"], "battery");
   onlyKnownIn(body.bms_system, BMS_SYSTEM_KEYS, "bms_system");
   if (Array.isArray(body.stack)) body.stack.forEach((module, index) => {
     onlyKnownIn(module, MODULE_KEYS, `module ${index}`);
