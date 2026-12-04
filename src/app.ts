@@ -11,6 +11,8 @@ import { decidePublicRequest, publicAccessProblems } from "./public_access.js";
 import fs from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
+import type { Duplex } from "node:stream";
+import { HttpsListener, isStudioHttpsOrigin } from "./https_listener.js";
 import { WebSocketServer } from "ws";
 import { createCoalescer } from "./ws_coalesce.js";
 import type { LiveNotice } from "./live_events.js";
@@ -81,7 +83,7 @@ import { registerUserRoutes } from "./routes/users.js";
 import type { SystemState } from "./store.js";
 import { remoteBackstopMayRequest } from "./remote_policy.js";
 
-export type ArmorApp = { server: Server; context: AppContext; express: Express; /** The second origin of the node panels (it listens only while panel.separate_origin is on). */ panelOrigin: PanelOriginControl; close(): Promise<void> };
+export type ArmorApp = { server: Server; context: AppContext; express: Express; /** The second origin of the node panels (it listens only while panel.separate_origin is on). */ panelOrigin: PanelOriginControl; /** The second listener over HTTPS (ARMOR_HTTPS=1); absent while it is off. */ https?: HttpsListener; close(): Promise<void> };
 
 const headerReader = (request: IncomingMessage) => ({ header: (name: string) => { const value = request.headers[name.toLowerCase()]; return Array.isArray(value) ? value[0] : value; } });
 
@@ -155,12 +157,18 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     context.audit.record({ action: "node-panel.blocked", outcome: "denied", target: `${request.method} ${request.path}`, detail: "request of the panel origin to the API" });
     return response.status(403).json({ error: "the panels of the nodes have no access to the API", code: "panel_origin_forbidden" });
   });
-  app.use(cors({ origin: config.studioOrigins, credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] }));
+  // Over the second HTTPS listener, Studio's own HTTPS page (same name, its HTTPS port) is a Studio as much as the configured ones; over plain HTTP nothing changes.
+  const originsFor = (request: IncomingMessage): string[] => {
+    const origin = request.headers.origin;
+    const twin = config.https && (request.socket as { encrypted?: boolean }).encrypted && isStudioHttpsOrigin(origin, request.headers.host, config.https.studioPort);
+    return twin && origin ? [...config.studioOrigins, origin] : config.studioOrigins;
+  };
+  app.use(cors((request, callback) => callback(null, { origin: originsFor(request as unknown as IncomingMessage), credentials: true, methods: ["GET", "POST", "PUT", "PATCH", "DELETE"] })));
   // A change asked with a cookie comes from this host's own pages or from a configured Studio: the same rule as the live channel. A client that is not a browser sends no Origin.
   app.use((request, response, next) => {
     const origin = request.headers.origin;
     // The panel of a node, passed on, has its own rule (a header another page cannot attach).
-    if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS" || !request.headers.cookie || /^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || originAllowed(origin, request.headers.host, config.studioOrigins)) return next();
+    if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS" || !request.headers.cookie || /^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || originAllowed(origin, request.headers.host, originsFor(request))) return next();
     context.audit.record({ action: "origin.refused", outcome: "denied", target: `${request.method} ${request.path}`, detail: String(origin).slice(0, 120) });
     return response.status(403).json({ error: "this page may not change anything here", code: "origin_not_allowed" });
   });
@@ -268,13 +276,13 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     : createServer(app);
   const panelMayListen = (reader: ReturnType<typeof headerReader>): boolean => context.operatorAuthorized(reader) || context.studioUser(reader)?.role === "panel";
   // A browser cannot set headers on a WebSocket: an operator session cookie is enough as well as the control token.
-  server.on("upgrade", (request, socket, head) => {
+  const onUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     const reader = headerReader(request);
     // The path is compared without its query string (a client that adds one is the same client), and a page of another site cannot open the socket with the cookie of the operator: when
     // the request carries an Origin it must be this host's own or one of the configured Studio origins (a token, which a page cannot attach, needs no such check).
     const path = (request.url ?? "").split("?")[0];
     const origin = request.headers.origin;
-    const originOk = originAllowed(origin, request.headers.host, config.studioOrigins);
+    const originOk = originAllowed(origin, request.headers.host, originsFor(request));
     if (path === "/api/v1/panel/events") {
       // The wall panel's own channel: the account of a panel, an operator or an administrator (never a viewer), and only while the administrator has it on (`panel.live_events`).
       if (!originOk || !context.securitySettings.get("panel.live_events") || !panelMayListen(reader)) return socket.destroy();
@@ -297,7 +305,11 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       client.on("error", () => client.terminate());
       clients.emit("connection", client, request);
     });
-  });
+  };
+  server.on("upgrade", onUpgrade);
+  const httpsListener = config.https
+    ? new HttpsListener({ ...config.https, cookiesAlreadySecure: config.cookieSecure, app, upgrade: onUpgrade, warn: message => console.warn(message), log: message => console.log(message) })
+    : undefined;
   // Every half minute: a socket that did not answer the last ping is gone, and one admitted by a session that no longer stands is closed (4401), so a user who was removed stops
   // seeing the live state with a tab that is still open.
   const watchSockets = setInterval(() => {
@@ -466,7 +478,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     first.unref(); every.unref(); watchdogs.push(first, every);
   }
   return {
-    server, context, express: app, panelOrigin: panelOrigin as PanelOriginControl,
+    server, context, express: app, panelOrigin: panelOrigin as PanelOriginControl, ...(httpsListener ? { https: httpsListener } : {}),
     close: async () => {
       clearInterval(sweeper);
       clearInterval(watchSockets);
@@ -494,6 +506,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       for (const client of panelClients.clients) client.terminate();
       panelClients.close();
       await panelOrigin?.close();
+      await httpsListener?.close();
       await new Promise<void>(resolve => server.close(() => resolve()));
     },
   };

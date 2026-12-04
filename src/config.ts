@@ -202,6 +202,8 @@ export type ArmorConfig = {
   aiToken: string | null;
   /** Set only when both TLS_CERT_PATH and TLS_KEY_PATH are configured - see readConfig's own check. Switches the shared REST+WebSocket listener to HTTPS/WSS (app.ts); off (plain HTTP/WS) by default, unchanged from before this existed. */
   tls: { certPath: string; keyPath: string } | null;
+  /** ARMOR_HTTPS=1: a second listener over HTTPS/WSS on its own port (https_listener.ts), besides the plain HTTP one, which stays as it is. Off (null) by default. */
+  https?: { port: number; studioPort: number; certPath: string; keyPath: string } | null;
   /** Problems that do not stop a loopback-only server but should be fixed. */
   warnings: string[];
 };
@@ -384,6 +386,19 @@ function readAgents(env: Env) {
   if (aiTokenRaw && aiTokenRaw.length < MIN_SECRET_LENGTH) throw new ConfigError(`ARMOR_AI_TOKEN must be at least ${MIN_SECRET_LENGTH} characters`);
   const aiToken = aiTokenRaw || null;
   return { admin, maintenance, voice, aiToken };
+}
+
+/** The second HTTPS listener (ARMOR_HTTPS=1). The files need not be there yet: the listener waits for them, and HTTP is never stopped by their absence. */
+function readSecondHttps(env: Env, tls: ArmorConfig["tls"], httpPort: number): NonNullable<ArmorConfig["https"]> | null {
+  if (env.ARMOR_HTTPS?.trim() !== "1") return null;
+  if (tls) throw new ConfigError("ARMOR_HTTPS=1 adds an HTTPS port to a plain HTTP server; leave TLS_CERT_PATH and TLS_KEY_PATH unset");
+  const certPath = env.ARMOR_HTTPS_CERT_PATH?.trim() || "";
+  const keyPath = env.ARMOR_HTTPS_KEY_PATH?.trim() || "";
+  if (!certPath || !keyPath) throw new ConfigError("ARMOR_HTTPS=1 needs ARMOR_HTTPS_CERT_PATH and ARMOR_HTTPS_KEY_PATH");
+  const port = integer(env, "ARMOR_HTTPS_PORT", 18443, 1, 65535);
+  const studioPort = integer(env, "ARMOR_STUDIO_HTTPS_PORT", 18444, 1, 65535);
+  if (port === httpPort) throw new ConfigError("ARMOR_HTTPS_PORT must differ from the HTTP port of the server");
+  return { port, studioPort, certPath, keyPath };
 }
 
 /** The server's own HTTPS listener. */
@@ -580,6 +595,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     strictRoutes: env.ARMOR_STRICT_ROUTES === "1",
     alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
     tls,
+    https: readSecondHttps(env, tls, saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     warnings,
   };
 }
