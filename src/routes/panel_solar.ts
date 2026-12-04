@@ -66,7 +66,9 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     const node = String(request.params.node), device = String(request.params.device);
     const view = solar.list().find(item => item.node_id === node && item.device === device);
     if (!view) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
-    return response.json({ devices: [panelDevice(view, nameOf(node, device))], totals: solar.totals() });
+    const registered = solarRegistry.get(node, device);
+    const options = { serials: securitySettings.get("panel.solar_serials"), ...(registered ? { registration: registered } : {}) };
+    return response.json({ devices: [panelDevice(view, registered?.name, options)], totals: solar.totals() });
   });
 
   // ---- the one operation --------------------------------------------------------------------------------------------------------------------
