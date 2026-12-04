@@ -23,6 +23,7 @@ if (config.tls) console.log(`ARMOR_SERVER=TLS_ENABLED cert=${config.tls.certPath
 const armor = createArmorApp(config, pkg.version);
 armor.context.systemMonitor.start();
 armor.server.listen(config.port, config.host, () => console.log(`ARMOR_SERVER=LISTENING address=${config.host}:${config.port} scheme=${config.tls ? "https" : "http"}`));
+void armor.https?.start(config.host);
 
 const shutdown = (signal: string) => {
   console.log(`ARMOR_SERVER=STOPPING signal=${signal}`);
