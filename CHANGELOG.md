@@ -4,7 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **A wall screen can read the history of one battery module and the energy accounting, and is told which modules are absent:** with the option `panel.solar` on, `GET /api/v1/panel/solar/history` takes `module=` (1 to 32) and gives that module and its cells as recorded, and the account of a wall panel may read `GET /api/v1/energy/subjects`, `/api/v1/energy/history` and `/api/v1/energy/topology` (never the check, the export or the saving). The battery message carries `absent` on a module that stopped answering for longer than the node's setting and `modules_absent` on the stack, and the answers for a screen pass them on (the copies of the contract follow ARMOR-COMMON, whose change has to be merged first). Tested on a computer; not tried on a board.
+## [0.8.3.8] - History and energy accounting for a wall screen, absent battery modules and an administrator-only switch for nodes and rules
+
+- **A wall screen can read the history of one battery module and the energy accounting, and is told which modules are absent:** with the option `panel.solar` on, `GET /api/v1/panel/solar/history` takes `module=` (1 to 32) and gives that module and its cells as recorded, and the account of a wall panel may read `GET /api/v1/energy/subjects`, `/api/v1/energy/history` and `/api/v1/energy/topology` (never the check, the export or the saving). The battery message carries `absent` on a module that stopped answering for longer than the node's setting and `modules_absent` on the stack, and the answers for a screen pass them on. Tested on a computer; not tried on a board.
 - **Forgetting a node and replacing the rules of the zones can be left to the administrator:** the new setting `nodes.admin_only_changes` (off by default, as it always was) makes `DELETE /api/v1/nodes/:id` and `PUT /api/v1/rules` answer 403 to an operator account and 401 to a service token; reading the rules stays an operator's.
 
 ## [0.8.3.7] - Security hardening of cameras, devices and sign-in, a complete energy history and cleaner traffic charts
