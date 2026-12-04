@@ -40,7 +40,7 @@ const pick = (source: object, fields: readonly string[]): Record<string, unknown
 };
 
 export type PanelSolarDevice = { node_id: string; device: string; kind: "inverter" | "battery"; stale: boolean; example: boolean; received_at: string; name?: string;
-  registration?: { model: string; connection: string }; reading: Record<string, unknown>; day_cells?: unknown; events?: unknown[] };
+  registration?: { model: string; connection: string; protocol?: string }; reading: Record<string, unknown>; day_cells?: unknown; events?: unknown[] };
 
 function entry(view: SolarDeviceView, reading: Record<string, unknown>, name: string | undefined): PanelSolarDevice {
   return { node_id: view.node_id, device: view.device, kind: view.kind, stale: view.stale, example: view.example, received_at: view.received_at, ...(name ? { name } : {}), reading };
@@ -52,7 +52,7 @@ export function panelDevices(views: readonly SolarDeviceView[], nameOf: (node: s
   return { devices, omitted: Math.max(0, views.length - PANEL_MAX_DEVICES) };
 }
 
-export type PanelDeviceOptions = { serials?: boolean; registration?: { model: string; connection: string } };
+export type PanelDeviceOptions = { serials?: boolean; registration?: { model: string; connection: string; protocol?: string } };
 
 /** One device with everything it tells: a battery with its modules, cells and versions, an inverter with all its figures. Serial numbers only when asked for (panel.solar_serials). */
 export function panelDevice(view: SolarDeviceView, name: string | undefined, options: PanelDeviceOptions = {}): PanelSolarDevice {
@@ -61,7 +61,7 @@ export function panelDevice(view: SolarDeviceView, name: string | undefined, opt
     if (options.serials && serial !== undefined) out.serial = serial;
     return out;
   };
-  const registration = options.registration ? { registration: { model: options.registration.model, connection: options.registration.connection } } : {};
+  const registration = options.registration ? { registration: { model: options.registration.model, connection: options.registration.connection, ...(options.registration.protocol ? { protocol: options.registration.protocol } : {}) } } : {};
   if (view.reading.kind !== "battery") {
     const reading = serialOf(view.reading, pick(view.reading, INVERTER_DETAIL));
     const units = view.reading.units;
