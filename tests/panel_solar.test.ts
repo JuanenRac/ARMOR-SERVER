@@ -40,8 +40,14 @@ test("one device carries its modules and cells, and the biggest stack fits the r
   assert.equal(modules.length, 16);
   assert.equal((modules[0].cells_v as number[]).length, 32);
   assert.ok("counters" in modules[0]);
-  assert.ok(!("board_version" in modules[0]) && !("soft_version" in modules[0]));
-  assert.ok(!JSON.stringify(one).includes("PRIVATE-SERIAL"), "a serial number is private: a wall screen is never given it");
+  assert.equal(modules[0].board_version, "B1");
+  assert.equal(modules[0].soft_version, "V3.0");
+  assert.ok(!JSON.stringify(one).includes("PRIVATE-SERIAL"), "a serial number is private: a wall screen is not given it unless the setting says so");
+  const told = panelDevice(view(1), undefined, { serials: true, registration: { model: "us5000", connection: "rs232" } });
+  assert.equal((told.reading.stack as Array<Record<string, unknown>>)[0].serial, "PRIVATE-SERIAL-0001");
+  assert.deepEqual(told.registration, { model: "us5000", connection: "rs232" });
+  assert.ok(JSON.stringify(told).length < 60_000);
+  assert.ok(count(told) < 4_000);
   assert.ok(JSON.stringify(one).length < 60_000);
   assert.ok(count(one) < 4_000);
 });
@@ -96,7 +102,7 @@ test("a history is thinned evenly and keeps the newest point", () => {
 });
 
 test("both options are off by default and turning one on counts as lowering a protection", () => {
-  for (const key of ["panel.solar", "solar.panel_battery_ops"] as const) {
+  for (const key of ["panel.solar", "solar.panel_battery_ops", "panel.solar_serials"] as const) {
     assert.equal(SECURITY_DEFAULTS[key], false, key);
     assert.equal(lowers(key, false, true), true, key);
     assert.equal(lowers(key, true, false), false, key);
@@ -282,4 +288,18 @@ test("the duress PIN lets the order through and raises the silent alarm", async 
     assert.equal(armed.status, 202);
     assert.equal(running.app.context.duressLog.view().count, before + 1);
   } finally { await running.stop(); }
+});
+
+test("an inverter on its own is told with all its figures, and its serials only when asked for", () => {
+  const unit = { unit: 1, serial: "PRIVATESERIAL002", mode: "line", out_w: 5 };
+  const inverter = { node_id: "solar-1", device: "inv-1", kind: "inverter", received_at: "2030-01-01T00:00:00.000Z", stale: false, example: false,
+    reading: { kind: "inverter", node_id: "solar-1", device: "inv-1", timestamp_ms: 1, mode: "line", grid_hz: 50, pv_v: 103.8, firmware: "72.40", serial: "PRIVATESERIAL001", ratings: { out_rating_va: 5000 }, units: [unit] } } as unknown as SolarDeviceView;
+  const plain = panelDevice(inverter, undefined);
+  assert.equal(plain.reading.firmware, "72.40");
+  assert.equal(plain.reading.grid_hz, 50);
+  assert.deepEqual(plain.reading.ratings, { out_rating_va: 5000 });
+  assert.ok(!JSON.stringify(plain).includes("PRIVATESERIAL"));
+  const told = panelDevice(inverter, undefined, { serials: true });
+  assert.equal(told.reading.serial, "PRIVATESERIAL001");
+  assert.equal((told.reading.units as Array<Record<string, unknown>>)[0].serial, "PRIVATESERIAL002");
 });

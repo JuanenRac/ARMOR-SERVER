@@ -12,6 +12,7 @@ import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
 import { BatteryOpsError } from "../battery_ops.js";
 import type { BatteryOperation } from "../battery_write.js";
+import { INVERTER_FAMILIES } from "../solar_registry.js";
 import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, thinHistory } from "../panel_solar.js";
 
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -66,7 +67,9 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     const node = String(request.params.node), device = String(request.params.device);
     const view = solar.list().find(item => item.node_id === node && item.device === device);
     if (!view) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
-    return response.json({ devices: [panelDevice(view, nameOf(node, device))], totals: solar.totals() });
+    const registered = solarRegistry.get(node, device);
+    const options = { serials: securitySettings.get("panel.solar_serials"), ...(registered ? { registration: { ...registered, ...(registered.kind === "inverter" ? { protocol: INVERTER_FAMILIES[registered.model]?.dialect } : {}) } } : {}) };
+    return response.json({ devices: [panelDevice(view, registered?.name, options)], totals: solar.totals() });
   });
 
   // ---- the one operation --------------------------------------------------------------------------------------------------------------------

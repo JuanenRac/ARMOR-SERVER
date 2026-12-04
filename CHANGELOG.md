@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A small screen is told everything of one solar device:** `GET /api/v1/panel/solar/devices/{node}/{device}` also gives the versions, board, specification and limits of each battery module, the extremes of the cells today and the newest events, all the figures, ratings and firmware of an inverter, and the model, connection and protocol declared for the device. Serial numbers are given only while the new setting `panel.solar_serials` is on (off by default; turning it on counts as lowering security). The list of devices is as before. Tested on a computer.
+
 ## [0.8.3.8] - History and energy accounting for a wall screen, absent battery modules and an administrator-only switch for nodes and rules
 
 - **A wall screen can read the history of one battery module and the energy accounting, and is told which modules are absent:** with the option `panel.solar` on, `GET /api/v1/panel/solar/history` takes `module=` (1 to 32) and gives that module and its cells as recorded, and the account of a wall panel may read `GET /api/v1/energy/subjects`, `/api/v1/energy/history` and `/api/v1/energy/topology` (never the check, the export or the saving). The battery message carries `absent` on a module that stopped answering for longer than the node's setting and `modules_absent` on the stack, and the answers for a screen pass them on. Tested on a computer; not tried on a board.

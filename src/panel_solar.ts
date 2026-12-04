@@ -1,6 +1,7 @@
 /**
- * What a small wall screen reads of the solar equipment (GET /api/v1/panel/solar and below): the same field names as GET /api/v1/solar, but cut down so that one answer stays well under
- * what the reader of a node takes (64 KB, 4096 values): a list of devices with their figures, then one device at a time with its modules and cells, and a history of a few points.
+ * What a small wall screen reads of the solar equipment (GET /api/v1/panel/solar and below): the same field names as GET /api/v1/solar, kept well under what the reader of a node takes
+ * (64 KB, 4096 values): a list of devices with their main figures, then one device at a time with everything it tells (serial numbers only while panel.solar_serials is on), and a history
+ * of a few points.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
 import type { SolarDeviceView, SolarSample } from "./solar.js";
@@ -15,9 +16,21 @@ export const PANEL_HISTORY_MINUTES = 1440;
 const BATTERY_SUMMARY = ["kind", "model", "state", "alarm", "protecting", "modules", "soc_percent", "voltage_v", "current_a", "power_w", "capacity_ah", "full_capacity_ah", "energy_kwh",
   "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "balancing", "modules_absent", "manufacturer", "manufacturer_source", "bms_system"] as const;
 const INVERTER_SUMMARY = ["kind", "mode", "grid_v", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent", "pv_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh"] as const;
-// A list of what is given, not of what is left out: a field added to the reading (a serial number is private) never reaches a wall screen by itself.
+// What one device adds to its figures of the list when it is asked on its own.
+const BATTERY_DETAIL = [...BATTERY_SUMMARY, "cycles", "health_percent", "charge_mos", "discharge_mos"] as const;
+const INVERTER_DETAIL = [...INVERTER_SUMMARY, "grid_hz", "out_v", "out_hz", "out_va", "pv_v", "pv_a", "pv2_v", "pv2_a", "pv2_w", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
+  "total_charging_a", "ac_charging", "pv_charging", "load_on", "warnings_known", "firmware", "ratings", "defaults", "options_on", "options_off", "charge_current_options_a",
+  "ac_charge_current_options_a", "bms", "clamped"] as const;
+// A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is private and is added only on purpose.
 const MODULE_FIELDS = ["n", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
-  "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent"] as const;
+  "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "board_version", "main_soft_version", "soft_version",
+  "board", "chip", "specification", "boot_version", "comm_version", "release_date", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal",
+  "last_event"] as const;
+/** The most entries of the event logs a wall screen is given. */
+const PANEL_MAX_EVENTS = 12;
+/** What an answer of one device must stay under, with room for the totals around it. */
+const PANEL_MAX_BYTES = 56_000, PANEL_MAX_VALUES = 3_800;
+const values = (value: unknown): number => 1 + (typeof value === "object" && value !== null ? Object.values(value).reduce((sum: number, item) => sum + values(item), 0) : 0);
 /** The most states of one module a wall screen is given (an answer must stay under its limit of values). */
 const PANEL_MAX_FLAGS = 8;
 
@@ -26,7 +39,8 @@ const pick = (source: object, fields: readonly string[]): Record<string, unknown
   return Object.fromEntries(fields.filter(field => from[field] !== undefined).map(field => [field, from[field]]));
 };
 
-export type PanelSolarDevice = { node_id: string; device: string; kind: "inverter" | "battery"; stale: boolean; example: boolean; received_at: string; name?: string; reading: Record<string, unknown> };
+export type PanelSolarDevice = { node_id: string; device: string; kind: "inverter" | "battery"; stale: boolean; example: boolean; received_at: string; name?: string;
+  registration?: { model: string; connection: string; protocol?: string }; reading: Record<string, unknown>; day_cells?: unknown; events?: unknown[] };
 
 function entry(view: SolarDeviceView, reading: Record<string, unknown>, name: string | undefined): PanelSolarDevice {
   return { node_id: view.node_id, device: view.device, kind: view.kind, stale: view.stale, example: view.example, received_at: view.received_at, ...(name ? { name } : {}), reading };
@@ -38,15 +52,36 @@ export function panelDevices(views: readonly SolarDeviceView[], nameOf: (node: s
   return { devices, omitted: Math.max(0, views.length - PANEL_MAX_DEVICES) };
 }
 
-/** One device whole as far as a screen draws it: a battery with its modules and cells, without the texts of the versions and the events. */
-export function panelDevice(view: SolarDeviceView, name: string | undefined): PanelSolarDevice {
-  if (view.reading.kind !== "battery") return entry(view, pick(view.reading, INVERTER_SUMMARY), name);
+export type PanelDeviceOptions = { serials?: boolean; registration?: { model: string; connection: string; protocol?: string } };
+
+/** One device with everything it tells: a battery with its modules, cells and versions, an inverter with all its figures. Serial numbers only when asked for (panel.solar_serials). */
+export function panelDevice(view: SolarDeviceView, name: string | undefined, options: PanelDeviceOptions = {}): PanelSolarDevice {
+  const serialOf = (source: object, out: Record<string, unknown>): Record<string, unknown> => {
+    const serial = (source as Record<string, unknown>).serial;
+    if (options.serials && serial !== undefined) out.serial = serial;
+    return out;
+  };
+  const registration = options.registration ? { registration: { model: options.registration.model, connection: options.registration.connection, ...(options.registration.protocol ? { protocol: options.registration.protocol } : {}) } } : {};
+  if (view.reading.kind !== "battery") {
+    const reading = serialOf(view.reading, pick(view.reading, INVERTER_DETAIL));
+    const units = view.reading.units;
+    if (units) reading.units = units.map(unit => serialOf(unit, pick(unit, ["unit", "mode", "fault_code", "grid_v", "out_v", "out_va", "out_w", "load_percent", "battery_v", "battery_percent", "pv_v", "charging_a"])));
+    return { ...entry(view, reading, name), ...registration };
+  }
   const stack = view.reading.stack.slice(0, 16).map(module => {
-    const out = pick(module, MODULE_FIELDS);
+    const out = serialOf(module, pick(module, MODULE_FIELDS));
     if (module.flags) out.flags = module.flags.slice(0, PANEL_MAX_FLAGS);
     return out;
   });
-  return entry(view, { ...pick(view.reading, BATTERY_SUMMARY), stack }, name);
+  const device: PanelSolarDevice = { ...entry(view, { ...pick(view.reading, BATTERY_DETAIL), stack }, name), ...registration,
+    ...(view.day_cells ? { day_cells: view.day_cells } : {}), ...(view.events ? { events: view.events.slice(0, PANEL_MAX_EVENTS) } : {}) };
+  // a very full stack: what can be read elsewhere goes first, so that the figures and the cells always arrive
+  const tooBig = (): boolean => JSON.stringify(device).length > PANEL_MAX_BYTES || values(device) > PANEL_MAX_VALUES;
+  if (tooBig()) delete device.events;
+  if (tooBig()) delete device.day_cells;
+  if (tooBig()) for (const module of stack) delete module.last_event;
+  if (tooBig()) for (const module of stack) delete module.counters;
+  return device;
 }
 
 /** At most `most` samples, evenly spread, the newest always among them. */
