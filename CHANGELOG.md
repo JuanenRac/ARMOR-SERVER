@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.3.9] - Everything of one solar device for a small screen, with serial numbers only on purpose
+
 - **A small screen is told everything of one solar device:** `GET /api/v1/panel/solar/devices/{node}/{device}` also gives the versions, board, specification and limits of each battery module, the extremes of the cells today and the newest events, all the figures, ratings and firmware of an inverter, and the model, connection and protocol declared for the device. Serial numbers are given only while the new setting `panel.solar_serials` is on (off by default; turning it on counts as lowering security). The list of devices is as before. Tested on a computer.
 
 ## [0.8.3.8] - History and energy accounting for a wall screen, absent battery modules and an administrator-only switch for nodes and rules
