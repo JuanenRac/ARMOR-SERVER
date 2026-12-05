@@ -169,6 +169,15 @@ export function parseQmod(text: string): Mode | undefined {
   return Object.hasOwn(modes, text) ? modes[text] : undefined;
 }
 
+/** The finer mode a QMOD letter says beyond `mode` (contract field `reported_mode`): Y bypass (still "line" in `mode`), C charging, E eco. */
+export function reportedQmod(text: string): "bypass" | "charging" | "eco" | undefined {
+  return text === "Y" ? "bypass" : text === "C" ? "charging" : text === "E" ? "eco" : undefined;
+}
+/** The same of a PI18 MOD answer: 02 bypass, 05 hybrid. */
+export function reportedMod18(text: string): "bypass" | "hybrid" | undefined {
+  return text === "02" ? "bypass" : text === "05" ? "hybrid" : undefined;
+}
+
 const PI30_WARNINGS = ["pv_loss", "inverter_fault", "bus_over", "bus_under", "bus_soft_fail", "line_fail", "opv_short", "inverter_voltage_low", "inverter_voltage_high", "over_temperature",
   "fan_locked", "battery_voltage_high", "battery_low", "", "battery_under_shutdown", "battery_derating", "overload", "eeprom_fault", "inverter_over_current", "inverter_soft_fail", "self_test_fail",
   "op_dc_voltage_over", "battery_open", "current_sensor_fail", "battery_short", "power_limit", "pv_voltage_high", "mppt_overload_fault", "mppt_overload_warning", "battery_too_low_to_charge", "",

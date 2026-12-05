@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Two optional fields of an inverter message are accepted, stored and given to the panels: `reported_mode` (the finer mode the unit says) and `out_a`; the Wi-Fi dongle reading sends `reported_mode` too. Display only.
+
+- **Two more equipment protocols in the shared catalogue:** `modbus-growatt` (Growatt, input registers only) and `seplos-rs485` (Seplos 2.0 telemetry), both verified with the simulator only. No message or schema changes.
+
 - A push that carries a notice is marked as changeable for the iPhone (`mutable-content`), so the app can hide its text when the person turned that on. Android ignores the mark. Tested on a computer.
 - The history of an inverter with two panel inputs keeps the power of the second one (`pv2_w`), so a screen can draw each input apart. Tested on a computer.
 

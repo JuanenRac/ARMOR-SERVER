@@ -15,10 +15,10 @@ export const PANEL_HISTORY_MINUTES = 1440;
 
 const BATTERY_SUMMARY = ["kind", "model", "state", "alarm", "protecting", "modules", "soc_percent", "voltage_v", "current_a", "power_w", "capacity_ah", "full_capacity_ah", "energy_kwh",
   "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "balancing", "modules_absent", "manufacturer", "manufacturer_source", "bms_system"] as const;
-const INVERTER_SUMMARY = ["kind", "mode", "grid_v", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent", "pv_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh"] as const;
+const INVERTER_SUMMARY = ["kind", "mode", "reported_mode", "grid_v", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent", "pv_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh"] as const;
 // What one device adds to its figures of the list when it is asked on its own.
 const BATTERY_DETAIL = [...BATTERY_SUMMARY, "cycles", "health_percent", "charge_mos", "discharge_mos"] as const;
-const INVERTER_DETAIL = [...INVERTER_SUMMARY, "grid_hz", "out_v", "out_hz", "out_va", "pv_v", "pv_a", "pv2_v", "pv2_a", "pv2_w", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
+const INVERTER_DETAIL = [...INVERTER_SUMMARY, "grid_hz", "out_v", "out_hz", "out_a", "out_va", "pv_v", "pv_a", "pv2_v", "pv2_a", "pv2_w", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
   "total_charging_a", "ac_charging", "pv_charging", "load_on", "warnings_known", "firmware", "ratings", "defaults", "options_on", "options_off", "charge_current_options_a",
   "ac_charge_current_options_a", "bms", "clamped"] as const;
 // A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is private and is added only on purpose.

@@ -605,6 +605,64 @@ export const SOLAR_PROTOCOLS = {
    ],
    "status": "decoded",
    "note": "Needs a hardware serial port."
+  },
+  {
+   "id": "modbus-growatt",
+   "label": "Growatt (Modbus RTU Protocol II V1.39: TL3-X, MAX, MIX, SPH, WIT TL3)",
+   "message": "inverter",
+   "port_kind": "modbus",
+   "dialect": "growatt",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "input registers 0-41 (function 04)",
+    "input registers 91-93 (function 04)"
+   ],
+   "fields": [
+    "mode",
+    "grid_v",
+    "grid_hz",
+    "out_va",
+    "out_w",
+    "pv_v",
+    "pv_a",
+    "pv_w",
+    "pv2_v",
+    "pv2_a",
+    "pv2_w",
+    "pv_energy_total_wh",
+    "heatsink_c"
+   ],
+   "status": "partial",
+   "note": "Read only, first group of input registers; not TL-X / TL-XH (MIN), SPA or SPF. Verified with the simulator only."
+  },
+  {
+   "id": "seplos-rs485",
+   "label": "Seplos BMS (protocol 2.0)",
+   "message": "battery",
+   "port_kind": "seplos",
+   "dialect": "",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "0x42"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent",
+    "cells_v",
+    "temperatures_c",
+    "manufacturer"
+   ],
+   "status": "partial",
+   "note": "Telemetry of the battery at address 0; no alarms. Verified with the simulator only."
   }
  ],
  "not_implemented": [
