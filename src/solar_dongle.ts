@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import net from "node:net";
 import {
-  FC_FORWARD, FC_HEARTBEAT, HEADER_SIZE, KNOWN_DEVICE_CODES, heartbeatFrame, parseFirmware, parseFws, parseGs, parseMod18, parseQmod, parseQpigs, parseQpigs2, parseQpiri, parseQpiws, parseSerial,
+  FC_FORWARD, FC_HEARTBEAT, HEADER_SIZE, KNOWN_DEVICE_CODES, heartbeatFrame, parseFirmware, parseFws, parseGs, parseMod18, parseQmod, parseQpigs, parseQpigs2, parseQpiri, parseQpiws, parseSerial, reportedMod18, reportedQmod,
   questionFrame, readHeader, replyText, type DongleHeader, type Question, type Ratings,
 } from "./solar_dongle_protocol.js";
 
@@ -267,6 +267,7 @@ class Session {
       this.options.publish({
         kind: "inverter", node_id: this.config.node_id, device: this.device, timestamp_ms: this.options.now?.() ?? Date.now(),
         mode: (modeText === undefined ? undefined : protocol === "pi30" ? parseQmod(modeText) : parseMod18(modeText)) ?? "unknown",
+        ...((reported => reported ? { reported_mode: reported } : {})(modeText === undefined ? undefined : protocol === "pi30" ? reportedQmod(modeText) : reportedMod18(modeText))),
         ...numbers,
         warnings: warnings ?? [],
         ...(warnings ? {} : { warnings_known: false }),

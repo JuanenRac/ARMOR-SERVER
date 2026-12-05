@@ -122,6 +122,8 @@ export type SolarInverter = {
   device: string;
   timestamp_ms: number;
   mode: "power_on" | "standby" | "line" | "battery" | "fault" | "power_saving" | "shutdown" | "unknown";
+  reported_mode?: "bypass" | "charging" | "hybrid" | "eco" | "battery_test";
+  out_a?: number;
   grid_v: number;
   grid_hz: number;
   out_v: number;
