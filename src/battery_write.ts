@@ -100,7 +100,7 @@ export class BatteryWriteService {
 
   /** The table for the screens: an operation that is blocked is not offered. */
   catalog(): { enabled: boolean; catalog: typeof BATTERY_CATALOG } {
-    const catalog = this.firmwareSend ? BATTERY_CATALOG : { ...BATTERY_CATALOG, ops: BATTERY_CATALOG.ops.filter(item => item.id !== "firmware_update") as typeof BATTERY_CATALOG.ops };
+    const catalog = this.firmwareSend ? BATTERY_CATALOG : { ...BATTERY_CATALOG, ops: BATTERY_CATALOG.ops.filter(item => item.id !== "firmware_update") as unknown as typeof BATTERY_CATALOG.ops };
     return { enabled: this.enabled, catalog };
   }
 
