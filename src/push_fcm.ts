@@ -189,7 +189,9 @@ export function fcmChannel(options: FcmOptions): NotifyChannel {
               body: JSON.stringify({ message: options.dataOnly && event
                 ? { token, data: { event: String(message.event), ...event }, android: { priority: "HIGH" } }
                 : { token, notification: { title: alertTitle(spoken(token)), body: spoken(token) === language ? text : alertText(message, spoken(token)) }, data: { event: String(message.event), severity: String(message.severity ?? ""), ...(event ?? {}) },
-                  android: { priority: "HIGH", notification: { channel_id: channelId } } } }),
+                  android: { priority: "HIGH", notification: { channel_id: channelId } },
+                  // lets the notification service extension of the iPhone app change the notice before it is shown (to hide its words when the person asked); Android ignores it
+                  apns: { payload: { aps: { "mutable-content": 1 } } } } }),
             });
             if (reply.ok) { got.add(token); return; }
             const reason = (await reply.text().catch(() => "")).slice(0, 500);
