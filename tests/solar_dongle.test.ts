@@ -281,3 +281,9 @@ test("connections of one address are limited per minute", async () => {
   assert.deepEqual(results, [1, 1, 0]);
   await dongle.close();
 });
+
+test("the finer mode a unit says is told apart from the mode", async () => {
+  const { parseMod18, parseQmod, reportedMod18, reportedQmod } = await import("../src/solar_dongle_protocol.js");
+  assert.deepEqual([parseQmod("Y"), reportedQmod("Y"), reportedQmod("C"), reportedQmod("E"), reportedQmod("L")], ["line", "bypass", "charging", "eco", undefined]);
+  assert.deepEqual([parseMod18("02"), reportedMod18("02"), reportedMod18("05"), reportedMod18("03")], ["line", "bypass", "hybrid", undefined]);
+});
