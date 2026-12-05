@@ -374,7 +374,7 @@ test("by default no route writes anything, and every route that does asks for an
     assert.equal(catalog.status, 200);
     const table = (await catalog.json()) as { enabled: boolean; catalog: { ops: unknown[] } };
     assert.equal(table.enabled, false);
-    assert.equal(table.catalog.ops.length, 20);
+    assert.equal(table.catalog.ops.length, 19);                                              // sending firmware is blocked, so it is not offered
     const noProof = await send("POST", "/api/v1/solar/battery-ops", outputOff);
     assert.deepEqual([noProof.status, ((await noProof.json()) as { code: string }).code], [403, "elevation_required"]);   // even from inside the house
     // after the proof, it is still off
