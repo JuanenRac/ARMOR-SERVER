@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Sending firmware to a battery is blocked in the server too:** the operation `firmware_update` is refused when armed or executed (answer `disabled`), a firmware campaign can only be listed, cancelled or finished, and the table of operations the screens are built from no longer offers it. No setting turns it on. Keeping and checking an image stays possible. Tested on a computer.
+- **The example inverter shows what a real one can tell:** two panel fields with volts, amperes and watts, the energy of the day, the output priority, and over its cycle the house fed from the grid, from the panels, from panels and battery and from the battery.
+
 ### Added
 - A second listener over HTTPS and WSS on a port of its own (`ARMOR_HTTPS=1`, off by default), besides the plain HTTP port, which is not changed. It keeps its own Secure session cookies, admits Studio's HTTPS page, sends no HSTS, and waits for the certificate and reloads it when it is renewed.
 

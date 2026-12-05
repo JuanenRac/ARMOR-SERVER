@@ -61,3 +61,19 @@ test("a pack over the voltage at which its model's protection acts is an alert, 
   rules.handleSolar(at("fidus", 57.9));
   assert.equal(raised.filter(a => a.code === "solar_battery_overvoltage").length, 1, "one alarm while it lasts");
 });
+
+test("the example inverter shows two panel fields, the energy of the day, its priority and every source the house can have", () => {
+  const registration: SolarRegistration = { node_id: "n", device: "inv", kind: "inverter", name: "x", model: "axpert", connection: "rs232", notes: "", created_at: "x" };
+  const at = (phase: number) => exampleReading(registration, 1_000_000, phase) as Extract<ReturnType<typeof exampleReading>, { kind: "inverter" }>;
+  for (const phase of [0.25, 0.6, 0.9]) {
+    const reading = at(phase);
+    assert.equal(reading.pv_w >= (reading.pv2_w ?? -1), true);
+    assert.equal(typeof reading.pv2_v, "number");
+    assert.equal(typeof reading.energy?.pv_today_wh, "number");
+    assert.equal(reading.ratings?.output_priority, "sbu");
+  }
+  assert.equal(at(0.25).mode, "battery");
+  assert.ok(at(0.25).pv_w > 20);
+  assert.equal(at(0.6).pv_w, 0);
+  assert.equal(at(0.9).mode, "line");
+});

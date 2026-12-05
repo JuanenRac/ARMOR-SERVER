@@ -228,10 +228,17 @@ export function exampleReading(registration: SolarRegistration, now: number, pha
   const current = Math.round(((sun - load) / batteryV) * 10) / 10;
   if (registration.kind === "inverter") {
     const pvV = sun > 0 ? Math.round((150 + sun / 40) * 10) / 10 : 0;
+    // two panel fields; the last quarter of the cycle is on the grid (bypass), so the examples show every source the house can have
+    const onGrid = phase >= 0.75;
+    const pv2W = Math.round(sun * 0.4), pv1W = Math.round(sun) - pv2W;
+    const pv2V = sun > 0 ? Math.round((130 + sun / 50) * 10) / 10 : 0;
+    const amps = (watts: number, volts: number) => (volts ? Math.round((watts / volts) * 10) / 10 : 0);
     return parseSolarMessage({
-      kind: "inverter", node_id: registration.node_id, device: registration.device, timestamp_ms: now, mode: "line",
+      kind: "inverter", node_id: registration.node_id, device: registration.device, timestamp_ms: now, mode: onGrid ? "line" : "battery",
       grid_v: Math.round((230 + jitter(2, 4)) * 10) / 10, grid_hz: 50, out_v: 230, out_hz: 50, out_va: Math.round(load * 1.1), out_w: Math.round(load), load_percent: Math.round(load / 50),
-      battery_v: batteryV, battery_a: current, battery_percent: soc, pv_v: pvV, pv_a: pvV ? Math.round((sun / pvV) * 10) / 10 : 0, pv_w: Math.round(sun),
+      battery_v: batteryV, battery_a: onGrid ? Math.max(0, current) : current, battery_percent: soc, pv_v: pvV, pv_a: amps(pv1W, pvV), pv_w: pv1W + pv2W,
+      pv2_v: pv2V, pv2_a: amps(pv2W, pv2V), pv2_w: pv2W,
+      energy: { pv_today_wh: Math.round(14_000 * Math.min(1, phase * 2)) }, ratings: { output_priority: "sbu", charger_priority: "solar_first" },
       heatsink_c: Math.round(34 + load / 90 + sun / 300), bus_v: Math.round((381 + jitter(2, 8)) * 10) / 10, ac_charging: false, pv_charging: sun > load, load_on: true, warnings: [],
     });
   }

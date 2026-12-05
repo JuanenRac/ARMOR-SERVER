@@ -72,6 +72,7 @@ export class BatteryCampaignService {
 
   create(actor: string, input: { node: unknown; port: unknown; device: unknown; image_id: unknown }): Campaign {
     this.#requireEnabled(actor);
+    this.#requireSend(actor);
     const { node, port, device, image_id: imageId } = input;
     if (!validNode(node) || typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 10 || typeof device !== "string" || typeof imageId !== "string") {
       return this.#deny(actor, "invalid_request", "a node, a port from 1 to 10, its battery and a kept image are required", 400);
@@ -102,6 +103,7 @@ export class BatteryCampaignService {
   /** The cable is on the current module: arm its update. */
   check(actor: string, id: string, imageId?: unknown): Campaign {
     this.#requireEnabled(actor);
+    this.#requireSend(actor);
     const campaign = this.#find(id);
     const module = campaign.modules[campaign.current];
     if (campaign.state !== "active" || !module || (module.status !== "pending" && module.status !== "ready")) return this.#deny(actor, "campaign_state", "there is no module waiting to be checked", 409);
@@ -119,6 +121,7 @@ export class BatteryCampaignService {
 
   execute(actor: string, id: string, serial: unknown): Campaign {
     this.#requireEnabled(actor);
+    this.#requireSend(actor);
     const campaign = this.#find(id);
     const module = campaign.modules[campaign.current];
     if (campaign.state !== "active" || !module || module.status !== "ready" || !module.operation_id) return this.#deny(actor, "campaign_state", "check the module first", 409);
@@ -131,6 +134,7 @@ export class BatteryCampaignService {
 
   retry(actor: string, id: string): Campaign {
     this.#requireEnabled(actor);
+    this.#requireSend(actor);
     const campaign = this.#find(id);
     const module = campaign.modules[campaign.current];
     if (campaign.state !== "stopped" || !module) return this.#deny(actor, "campaign_state", "only a stopped campaign is taken up again", 409);
@@ -215,6 +219,11 @@ export class BatteryCampaignService {
     if (!campaign) throw new BatteryOpsError("unknown_campaign", "no such campaign", 404);
     this.#sync(campaign);
     return campaign;
+  }
+
+  /** No campaign moves while sending firmware is blocked (see battery_write.ts); cancel and finish stay, to close what was left. */
+  #requireSend(actor: string): void {
+    if (!this.#o.batteryWrite.firmwareSend) this.#deny(actor, "disabled", "sending firmware to a battery is blocked", 409);
   }
 
   #requireEnabled(actor: string): void {

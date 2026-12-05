@@ -38,6 +38,11 @@ export type BatteryWriteOptions = {
   solar: SolarStore;
   /** Makes the payload to publish with the signature of the node (commands.sign_node_orders); absent: the order as plain JSON. A throw means the order is not sent. */
   sign?: (command: Record<string, unknown>) => string;
+  /**
+   * Sending firmware to a battery is blocked: the transfer of the node did not match what the maker's tool does and could leave a battery in its bootloader. Nothing in the server sets this;
+   * only the tests of the transfer itself do. Keeping and checking an image stays possible (it is preparation, nothing is sent).
+   */
+  allowFirmwareSend?: boolean;
   /** Publish to the broker; throws when it is not connected. */
   publish: (topic: string, payload: string) => void;
   audit: AuditLog;
@@ -73,7 +78,7 @@ export class BatteryWriteService {
   constructor(options: BatteryWriteOptions) {
     this.#o = {
       ...options, now: options.now ?? (() => Date.now()), random: options.random ?? (() => randomBytes(8).toString("hex")), armWindowMs: options.armWindowMs ?? 115_000,
-      silenceMs: options.silenceMs ?? 120_000, keep: options.keep ?? 200, imageTtlMs: options.imageTtlMs ?? 3_600_000, pieceWaitMs: options.pieceWaitMs ?? 8_000,
+      silenceMs: options.silenceMs ?? 120_000, allowFirmwareSend: options.allowFirmwareSend ?? false, keep: options.keep ?? 200, imageTtlMs: options.imageTtlMs ?? 3_600_000, pieceWaitMs: options.pieceWaitMs ?? 8_000,
     };
     if (options.file) {
       this.#file = new JsonFile(options.file);
@@ -91,7 +96,13 @@ export class BatteryWriteService {
 
   get enabled(): boolean { return typeof this.#o.enabled === "function" ? this.#o.enabled() : this.#o.enabled; }
 
-  catalog(): { enabled: boolean; catalog: typeof BATTERY_CATALOG } { return { enabled: this.enabled, catalog: BATTERY_CATALOG }; }
+  get firmwareSend(): boolean { return this.#o.allowFirmwareSend; }
+
+  /** The table for the screens: an operation that is blocked is not offered. */
+  catalog(): { enabled: boolean; catalog: typeof BATTERY_CATALOG } {
+    const catalog = this.firmwareSend ? BATTERY_CATALOG : { ...BATTERY_CATALOG, ops: BATTERY_CATALOG.ops.filter(item => item.id !== "firmware_update") as typeof BATTERY_CATALOG.ops };
+    return { enabled: this.enabled, catalog };
+  }
 
   list(): BatteryOperation[] { return [...this.#records.values()].reverse().map(item => ({ ...item })); }
   get(id: string): BatteryOperation | undefined { const item = this.#records.get(id); return item ? { ...item } : undefined; }
@@ -132,6 +143,7 @@ export class BatteryWriteService {
       return denied("invalid_request", "a node, a port from 1 to 10, an operation of the table and the battery's serial number are required");
     }
     const node = input.node, port = input.port, op = input.op, serial = input.serial;
+    if (op === "firmware_update" && !this.firmwareSend) return denied("disabled", "sending firmware to a battery is blocked", 409);
     let imageId: string | undefined;
     let sentParams: Record<string, unknown>;
     try {
@@ -238,6 +250,7 @@ export class BatteryWriteService {
       this.#o.audit.record({ action: "battery.execute", outcome: "denied", actor, target: record ? `${record.node}/${record.port}` : undefined, detail: `${record?.op ?? "?"} ${id}: ${code}` });
       throw new BatteryOpsError(code, message, status);
     };
+    if (record?.op === "firmware_update" && !this.firmwareSend) return denied("disabled", "sending firmware to a battery is blocked");
     if (!record) return denied("unknown_operation", "no such operation", 404);
     this.#sweepNow();
     const secret = this.#private.get(id);
