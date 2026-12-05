@@ -72,6 +72,7 @@ test("an alarm is sent to every registered phone with one access token, and a ph
   const body = JSON.parse(sent!.body) as { message: { android: { priority: string; notification: { channel_id: string } }; notification: { body: string } } };
   assert.equal(body.message.android.priority, "HIGH");
   assert.equal(body.message.android.notification.channel_id, "armor_alarm_critical");   // the channel the Android app creates
+  assert.deepEqual((body.message as { apns?: unknown }).apns, { payload: { aps: { "mutable-content": 1 } } });   // the iPhone app may change the notice before showing it
   assert.equal(body.message.notification.body, "Door open");
   await channel.deliver({ event: "alarm.raised", severity: "warning" } as never, "Battery low", "en", AbortSignal.timeout(5000));
   assert.equal(calls.filter(call => call.url === account.token_uri).length, 1);   // the access token is reused
