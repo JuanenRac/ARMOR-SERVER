@@ -75,7 +75,7 @@ test("the values of an operation are checked against the table", () => {
 
 const battery = (node = "solar-1", device = "pack", stale = false): SolarBattery => ({ kind: "battery", node_id: node, device, timestamp_ms: 1, modules: 1, voltage_v: 51, current_a: 0, stack: [{ n: 1, present: true }] }) as SolarBattery & { stale?: boolean };
 
-function bench(options: { enabled?: boolean; publishFails?: boolean; file?: string; pieceWaitMs?: number } = {}) {
+function bench(options: { enabled?: boolean; allowFirmwareSend?: boolean; publishFails?: boolean; file?: string; pieceWaitMs?: number } = {}) {
   let clock = 1_000_000;
   const sent: Array<{ topic: string; payload: Record<string, unknown> }> = [];
   const audit: AuditEvent[] = [];
@@ -84,7 +84,7 @@ function bench(options: { enabled?: boolean; publishFails?: boolean; file?: stri
   solar.ingest(battery());
   let counter = 0;
   const service = new BatteryWriteService({
-    enabled: options.enabled ?? true, solar, audit: log, now: () => clock, random: () => `c${String(++counter).padStart(15, "0")}`, pieceWaitMs: options.pieceWaitMs ?? 5000, file: options.file,
+    enabled: options.enabled ?? true, allowFirmwareSend: options.allowFirmwareSend ?? true, solar, audit: log, now: () => clock, random: () => `c${String(++counter).padStart(15, "0")}`, pieceWaitMs: options.pieceWaitMs ?? 5000, file: options.file,
     publish: (topic, payload) => { if (options.publishFails) throw new Error("down"); sent.push({ topic, payload: JSON.parse(payload) as Record<string, unknown> }); },
   });
   const identity = { model: "US3000C", serial: "PPTBH00000000001", soft_version: "V3.0", board: "" };
@@ -337,6 +337,18 @@ test("a firmware update stages the image piece by piece, then arms; a piece that
   assert.deepEqual([e.service.get(r3.id)!.stage, e.service.get(r3.id)!.refusal], ["rejected", "no_answer"]);
 });
 
+test("sending firmware to a battery is blocked: nothing is staged or armed, the operation is not offered and no campaign moves", () => {
+  const b = bench({ allowFirmwareSend: false });
+  const kept = b.service.storeImage("ana", image());   // keeping and checking an image is only preparation
+  assert.equal(code(() => b.service.arm("ana", { ...outputOff, op: "firmware_update", params: { image_id: kept.image_id } })), "disabled");
+  assert.equal(b.sent.length, 0);
+  assert.ok(!b.service.catalog().catalog.ops.some(item => item.id === "firmware_update"));
+  assert.ok(b.service.catalog().catalog.ops.some(item => item.id === "output_set"));
+  const campaigns = new BatteryCampaignService({ batteryWrite: b.service, solar: b.solar, audit: { record: () => {} } });
+  assert.equal(code(() => campaigns.create("ana", { node: "solar-1", port: 2, device: "pack", image_id: kept.image_id })), "disabled");
+  assert.equal(b.sent.length, 0);
+});
+
 test("differences shows only what the writes changed, and an output's earlier state can be read", () => {
   assert.deepEqual(differences("## time\nTime : 1\n## stat\nx : 1\n", "## time\nTime : 2\n"), [{ label: "time", before: "Time : 1", after: "Time : 2" }]);
   assert.deepEqual(differences("## a\n1\n", "## a\n1\n"), []);
@@ -362,7 +374,7 @@ test("by default no route writes anything, and every route that does asks for an
     assert.equal(catalog.status, 200);
     const table = (await catalog.json()) as { enabled: boolean; catalog: { ops: unknown[] } };
     assert.equal(table.enabled, false);
-    assert.equal(table.catalog.ops.length, 20);
+    assert.equal(table.catalog.ops.length, 19);                                              // sending firmware is blocked, so it is not offered
     const noProof = await send("POST", "/api/v1/solar/battery-ops", outputOff);
     assert.deepEqual([noProof.status, ((await noProof.json()) as { code: string }).code], [403, "elevation_required"]);   // even from inside the house
     // after the proof, it is still off
@@ -473,7 +485,7 @@ function campaignBench(over: Record<string, unknown> = {}, file?: string) {
   let service!: BatteryWriteService;
   const answer = (command: Record<string, unknown>, fields: Record<string, unknown>) => service.handleResult(parseBatteryResult({
     kind: "solar_battery_result", node_id: "solar-1", timestamp_ms: 9, port: 2, accepted: true, refusal: "none", command_id: command.command_id, action: command.action, ...fields }), "solar-1");
-  service = new BatteryWriteService({ enabled: true, solar, audit: log, now: () => clock, random,
+  service = new BatteryWriteService({ enabled: true, allowFirmwareSend: true, solar, audit: log, now: () => clock, random,
     publish: (_topic, payload) => { const command = JSON.parse(payload) as Record<string, unknown>; sent.push(command); if (command.action === "stage") queueMicrotask(() => answer(command, { stage: "staged", received: 1 })); } });
   const campaigns = new BatteryCampaignService({ batteryWrite: service, solar, audit: log, now: () => clock, random, file });
   const imageId = service.storeImage("ana", firmware()).image_id;

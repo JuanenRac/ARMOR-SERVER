@@ -166,7 +166,7 @@ export type ArmorConfig = {
   alertLanguage: AlertLanguage;
   /** Whether this server may send a command to the switch of an electrical node. Off unless ARMOR_ELECTRICAL_SWITCHING=1; even then the node has to allow it too. */
   electricalSwitching: boolean;
-  /** Whether this server may send a gateway node an order to write to a Pylontech battery (clock, counters, limits, outputs, serial number, firmware). Off unless ARMOR_BATTERY_WRITE=1; even then the node and the broker have to allow it too. */
+  /** Whether this server may send a gateway node an order to write to a Pylontech battery (clock, counters, limits, outputs, serial number; sending firmware is blocked). Off unless ARMOR_BATTERY_WRITE=1; even then the node and the broker have to allow it too. */
   batteryWrite: boolean;
   /** Whether Studio and the phone may ask the maintenance agent to update this machine's programs with the engine of the updater (a preview, then an apply with the project typed). Off unless ARMOR_CM5_UPDATE=1. */
   cm5Update: boolean;
@@ -501,7 +501,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const haDiscovery = env.ARMOR_HA_DISCOVERY === "1" ? { prefix: haPrefix } : null;
   if (alarmCommands) warnings.push("ARMOR_ALARM_COMMANDS=1: this server may arm and disarm the panels of alarm nodes, and a disarm from here carries no PIN; keep the broker's access list and the nodes' own setting as strict as you want this to be.");
   if (cm5Update) warnings.push("ARMOR_CM5_UPDATE=1: an administrator may ask, from Studio or the phone, to update this machine's programs through the maintenance agent (a preview first, then the project typed again, a second proof of identity and a signed release are all required)");
-  if (batteryWrite) warnings.push("ARMOR_BATTERY_WRITE=1: this server may order a gateway node to change what a Pylontech battery keeps (clock, counters, limits, outputs, serial number, firmware); some of it cannot be undone and can void the maker's warranty, and only an administrator who has just proved themselves again, with the battery's serial number typed, can do it");
+  if (batteryWrite) warnings.push("ARMOR_BATTERY_WRITE=1: this server may order a gateway node to change what a Pylontech battery keeps (clock, counters, limits, outputs, serial number; sending firmware is blocked); some of it cannot be undone and can void the maker's warranty, and only an administrator who has just proved themselves again, with the battery's serial number typed, can do it");
   if (electricalSwitching) warnings.push("ARMOR_ELECTRICAL_SWITCHING=1: this server may send commands to the switches of electrical nodes; that is only for a bench, a lamp and a person present, until the installation has its own protections");
 
   const tls = readTls(env);
