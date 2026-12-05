@@ -8,6 +8,7 @@ All notable changes to this project are documented here.
 
 - **Two more equipment protocols in the shared catalogue:** `modbus-growatt` (Growatt, input registers only) and `seplos-rs485` (Seplos 2.0 telemetry), both verified with the simulator only. No message or schema changes.
 
+- A push that carries a notice is marked as changeable for the iPhone (`mutable-content`), so the app can hide its text when the person turned that on. Android ignores the mark. Tested on a computer.
 - The history of an inverter with two panel inputs keeps the power of the second one (`pv2_w`), so a screen can draw each input apart. Tested on a computer.
 
 ## [0.8.4.0] - Battery firmware sending blocked, optional HTTPS, fuller example inverter
