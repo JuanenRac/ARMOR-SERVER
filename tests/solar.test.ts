@@ -45,6 +45,10 @@ test("the store keeps the latest reading, the sums and a bounded history", () =>
   assert.deepEqual(history?.samples.map(sample => sample.pv_w), [400, 500, 600]);
   assert.equal(store.history("solar-1", "axpert-1", 1)?.samples.length, 2);   // the last minute holds the last two (31 s apart)
   assert.equal(store.history("solar-1", "nobody", 60), undefined);
+  // a second panel input is kept only for an inverter that says it
+  assert.equal(history?.samples.some(sample => "pv2_w" in sample), false);
+  now += 31_000; store.ingest(inverter({ device: "two", pv_w: 900, pv2_w: 300 }));
+  assert.equal(store.history("solar-1", "two", 60)?.samples[0]?.pv2_w, 300);
   // with no stack the inverter's battery numbers stand in
   const alone = new SolarStore({ now: () => now });
   alone.ingest(inverter({ battery_percent: 40, battery_v: 50, battery_a: -10 }));

@@ -355,7 +355,7 @@ export class SolarStore {
 /** The few numbers of a message that are worth a curve. */
 function sampleOf(message: SolarMessage, t: number): Sample {
   if (message.kind === "inverter") {
-    return { t, pv_w: message.pv_w, out_w: message.out_w, battery_v: message.battery_v, battery_a: message.battery_a, battery_percent: message.battery_percent, grid_v: message.grid_v, mode: message.mode };
+    return { t, pv_w: message.pv_w, out_w: message.out_w, battery_v: message.battery_v, battery_a: message.battery_a, battery_percent: message.battery_percent, grid_v: message.grid_v, mode: message.mode, ...(message.pv2_w !== undefined ? { pv2_w: message.pv2_w } : {}) };
   }
   const sample: SolarSample = { t, modules: message.modules };
   for (const key of ["soc_percent", "voltage_v", "current_a", "temperature_max_c", "cell_min_v", "cell_max_v", "energy_kwh"] as const) if (message[key] !== undefined) sample[key] = message[key] as number;

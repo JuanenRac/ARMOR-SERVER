@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The history of an inverter with two panel inputs keeps the power of the second one (`pv2_w`), so a screen can draw each input apart. Tested on a computer.
+
 ## [0.8.4.0] - Battery firmware sending blocked, optional HTTPS, fuller example inverter
 
 - **Sending firmware to a battery is blocked in the server too:** the operation `firmware_update` is refused when armed or executed (answer `disabled`), a firmware campaign can only be listed, cancelled or finished, and the table of operations the screens are built from no longer offers it. No setting turns it on. Keeping and checking an image stays possible. Tested on a computer.
