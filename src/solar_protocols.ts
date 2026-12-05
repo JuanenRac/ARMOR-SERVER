@@ -663,6 +663,114 @@ export const SOLAR_PROTOCOLS = {
    ],
    "status": "partial",
    "note": "Telemetry of the battery at address 0; no alarms. Verified with the simulator only."
+  },
+  {
+   "id": "pace-modbus",
+   "label": "PACE BMS (Modbus RTU)",
+   "message": "battery",
+   "port_kind": "pace",
+   "dialect": "",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "03 0..36"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "cells_v",
+    "temperatures_c",
+    "manufacturer",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent"
+   ],
+   "status": "partial",
+   "note": "Registers of the maker's Modbus V1.3 document, address 1. One battery, reading only. Verified with the simulator only."
+  },
+  {
+   "id": "daly-modbus",
+   "label": "DALY BMS (Modbus RTU)",
+   "message": "battery",
+   "port_kind": "daly",
+   "dialect": "modbus",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "03 0x0000..0x003D"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "cells_v",
+    "temperatures_c",
+    "manufacturer",
+    "cycles"
+   ],
+   "status": "partial",
+   "note": "The maker's Modbus protocol sheet, address 0xD2. One battery, reading only. Verified with the simulator only."
+  },
+  {
+   "id": "jk-modbus",
+   "label": "JK BMS (Modbus RTU)",
+   "message": "battery",
+   "port_kind": "jk",
+   "dialect": "modbus",
+   "baud": 115200,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "03 0x1200",
+    "03 0x128A"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "cells_v",
+    "temperatures_c",
+    "manufacturer",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent"
+   ],
+   "status": "partial",
+   "note": "The maker's Modbus V1.1 document, address 1. One battery, reading only. Verified with the simulator only."
+  },
+  {
+   "id": "seplos-v3",
+   "label": "Seplos BMS V3 (Modbus RTU)",
+   "message": "battery",
+   "port_kind": "seplos",
+   "dialect": "v3",
+   "baud": 19200,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "04 0x1000",
+    "04 0x1100"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "cells_v",
+    "temperatures_c",
+    "manufacturer",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent"
+   ],
+   "status": "partial",
+   "note": "Register maps published by open projects, address 0; no alarms. One battery, reading only. Verified with the simulator only."
   }
  ],
  "not_implemented": [
@@ -673,10 +781,6 @@ export const SOLAR_PROTOCOLS = {
   {
    "id": "jk-ble",
    "reason": "Bluetooth, not a serial line (JK02 / JK04 frames)."
-  },
-  {
-   "id": "jk-modbus",
-   "reason": "The JK PB series speaks Modbus with another register map; not verified against its document."
   },
   {
    "id": "easun-smt3",
