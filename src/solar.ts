@@ -81,7 +81,7 @@ export function parseSolarInverter(value: unknown): SolarInverter {
 const MODULE_KEYS = ["n", "present", "voltage_v", "current_a", "temperature_c", "soc_percent", "state", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles", "health_percent", "counters", "model", "board_version", "main_soft_version", "soft_version", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal", "last_event", "serial", "board", "chip", "specification", "boot_version", "comm_version", "release_date",
   "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware"];
 const SENSOR_KEYS = ["kind", "label", "c", "state"] as const;
-const HARDWARE_KEYS = ["source", "year", "plant", "revision", "board", "cells_series", "family"] as const;
+const HARDWARE_KEYS = ["source", "year", "plant", "revision", "board", "cells_series", "family", "part"] as const;
 
 export function parseSolarBattery(value: unknown): SolarBattery {
   const body = record(value, "battery");

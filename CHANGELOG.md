@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The exact chip of a battery module:** the copies of the contract take the `part` of a module's hardware (the STM32F107VCT6 of a US5000 with C2 in its serial number), and the chip `older` also names that US5000.
+
 - **The summary of every solar node is heard:** the server subscribes to `armor/solar/{node}/system` (the totals and the alerts a solar node raises on its own, strictly read against the contract) and `GET /api/v1/solar` gives the newest summary of each node in `systems`, with whether it is stale.
 - **What an inverter does not report is never a 0:** the fields named in `not_reported` stay out of the totals, the energy of the day and the curves; the grid power an inverter measures itself is summed in `totals.grid_w` (null when none reports it, never an estimate) and its battery power is taken when it reports it.
 - **More curves of an inverter:** the history keeps the voltage, frequency and current of the output and of the grid, the panel voltage and current, the second and third panel inputs, the load in percent, the battery power and the heat-sink temperature; a battery stack keeps its lowest temperature and its power too.

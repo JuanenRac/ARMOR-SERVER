@@ -213,6 +213,7 @@ export type SolarModuleHardware = {
   revision?: string;
   board?: string;
   cells_series?: number;
+  part?: string;
   family?: string;
 };
 
