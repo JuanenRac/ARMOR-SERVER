@@ -511,6 +511,11 @@ test("the image a module needs follows its model and chip, and without a rule th
   assert.equal(moduleProblem({ serial: "PPTBH00000000001", model: "US2KBPL", chip: "older" }, image2), "unsupported_model");
   assert.equal(moduleProblem({ serial: "Specification", model: "US3000C", chip: "older" }, image2), "serial_unreadable");
   assert.equal(moduleProblem({ serial: "PPTBH00000000001", model: "US3000C", chip: "newer" }, image2), "image_mismatch");
+  // the TM4C123 of the US2000B, US2000 Plus and US3000A has no image rule: nothing is ever sent to it, nor to a module whose chip and model disagree
+  assert.equal(expectedBoard("US2KBPL", "tm4c123", "3.4"), undefined);
+  assert.equal(expectedBoard("US3000C", "tm4c123", "3.0"), undefined);
+  assert.equal(moduleProblem({ serial: "PPTBH00000000001", model: "US2KBPL", chip: "tm4c123" }, image2), "unsupported_model");
+  assert.equal(moduleProblem({ serial: "PPTBH00000000001", model: "US3000C", chip: "tm4c123" }, image2), "chip_unknown");
 });
 
 test("a campaign is blocked as a whole by one module whose chip cannot be told", () => {

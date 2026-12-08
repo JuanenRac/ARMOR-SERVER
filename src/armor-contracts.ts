@@ -223,7 +223,7 @@ export type SolarModule = {
   manufacturer_source?: "reported" | "deduced";
   serial?: string;
   board?: string;
-  chip?: "older" | "newer" | "unknown";
+  chip?: "older" | "newer" | "unknown" | "tm4c123";
   specification?: string;
   boot_version?: string;
   comm_version?: string;

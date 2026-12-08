@@ -15,7 +15,7 @@ import type { SolarStore } from "./solar.js";
 export type CampaignState = "active" | "stopped" | "return_cable" | "done" | "cancelled";
 export type ModuleStatus = "pending" | "checking" | "ready" | "updating" | "done" | "failed";
 export type CampaignModule = {
-  number: number; serial: string; model: string; board: string; chip: "older" | "newer" | "unknown"; version?: string; version_after?: string;
+  number: number; serial: string; model: string; board: string; chip: "older" | "newer" | "unknown" | "tm4c123"; version?: string; version_after?: string;
   status: ModuleStatus; operation_id?: string; code?: string; resume?: boolean;
 };
 export type Campaign = {

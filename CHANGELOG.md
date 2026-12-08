@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A battery module may report the TM4C123 chip:** the contract copies accept `chip: "tm4c123"` (the TM4C123BH6PZI7 of the US2000B, US2000 Plus and US3000A). A campaign still sends nothing to those models (`unsupported_model`), nor to a module whose chip and model disagree (`chip_unknown`); tested.
 - A push that carries a notice is marked as changeable for the iPhone (`mutable-content`), so the app can hide its text when the person turned that on. Android ignores the mark. Tested on a computer.
 - Two optional fields of an inverter message are accepted, stored and given to the panels: `reported_mode` (the finer mode the unit says) and `out_a`; the Wi-Fi dongle reading sends `reported_mode` too. Display only.
 
