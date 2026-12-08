@@ -49,7 +49,7 @@ import { electricalTopic, parseElectricalMessage, parseElectricalResult } from "
 import { alarmTopic, parseAlarmMessage, parseAlarmResult } from "./alarm.js";
 import { registerAlarmNodeRoutes } from "./routes/alarm.js";
 import { registerPushRoutes } from "./routes/push.js";
-import { parseSolarMessage, solarTopic } from "./solar.js";
+import { parseSolarMessage, parseSolarSystem, solarSystemTopic, solarTopic } from "./solar.js";
 import { DiscoveryPublisher } from "./ha_discovery.js";
 import { JsonFile } from "./history.js";
 import type { ElectricalHistoryFile } from "./electrical.js";
@@ -394,6 +394,9 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       // The gateway nodes that read solar inverters and batteries: armor/solar/{node}/{device}/state.
       { subscribe: ["armor/solar/+/+/state"], named: solarTopic, parse: parseSolarMessage, fallback: "invalid solar payload", mismatch: "node_id and device do not match the topic",
         matches: (message: ReturnType<typeof parseSolarMessage>, named: [string, string]) => message.node_id === named[0] && message.device === named[1], apply: message => context.solar.ingest(message) },
+      // The summary every solar gateway node publishes of what it reads, with the alerts it raised on its own: armor/solar/{node}/system.
+      { subscribe: ["armor/solar/+/system"], named: solarSystemTopic, parse: parseSolarSystem, fallback: "invalid solar system summary",
+        matches: (message: ReturnType<typeof parseSolarSystem>, named: string) => message.node_id === named, apply: message => context.solar.ingestSystem(message) },
       // The nodes that measure the house's electrical network: armor/electrical/{node}/state, and what a node answers to a command to its switch.
       { subscribe: ["armor/electrical/+/state"], named: (topic: string) => electricalTopic(topic), parse: parseElectricalMessage, fallback: "invalid electrical payload",
         matches: (message: ReturnType<typeof parseElectricalMessage>, named: string) => message.node_id === named, apply: message => context.electricalNodes.ingest(message) },

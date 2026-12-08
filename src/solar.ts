@@ -47,10 +47,10 @@ export type SolarMessage = SolarInverter | SolarBattery;
 const deviceName = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const INVERTER_KEYS = ["kind", "node_id", "device", "timestamp_ms", "mode", "grid_v", "grid_hz", "out_v", "out_hz", "out_va", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent",
   "pv_v", "pv_a", "pv_w", "heatsink_c", "ac_charging", "pv_charging", "load_on", "warnings"] as const;
-const INVERTER_OPTIONAL_KEYS = ["warnings_known", "bus_v", "pv2_v", "pv2_a", "pv2_w", "total_out_w", "total_out_va", "total_load_percent", "total_charging_a", "units", "serial", "firmware", "pv_energy_total_wh", "ratings", "clamped", "manufacturer", "manufacturer_source", "energy", "options_on", "options_off", "defaults", "charge_current_options_a", "ac_charge_current_options_a", "bms", "reported_mode", "out_a"] as const;
+const INVERTER_OPTIONAL_KEYS = ["warnings_known", "bus_v", "pv2_v", "pv2_a", "pv2_w", "total_out_w", "total_out_va", "total_load_percent", "total_charging_a", "units", "serial", "firmware", "pv_energy_total_wh", "ratings", "clamped", "manufacturer", "manufacturer_source", "energy", "options_on", "options_off", "defaults", "charge_current_options_a", "ac_charge_current_options_a", "bms", "reported_mode", "out_a", "grid_a", "grid_w", "battery_w", "pv_a_source", "pv3_v", "pv3_a", "pv3_w", "not_reported"] as const;
 const ENERGY_KEYS = ["day", "pv_today_wh", "pv_month_wh", "pv_year_wh", "load_today_wh", "load_month_wh", "load_year_wh", "load_total_wh"] as const;
 const INVERTER_BMS_KEYS = ["connected", "soc_percent", "force_charge", "stop_discharge", "stop_charge", "bulk_v", "float_v", "cutoff_v", "max_charge_a", "max_discharge_a"] as const;
-const BMS_SYSTEM_KEYS = ["modules_total", "modules_present", "modules_sleep", "soc_percent", "health_percent", "remaining_ah", "full_capacity_ah", "charge_voltage_v", "discharge_voltage_v", "charge_current_a", "discharge_current_a"] as const;
+const BMS_SYSTEM_KEYS = ["modules_total", "modules_present", "modules_sleep", "soc_percent", "health_percent", "remaining_ah", "full_capacity_ah", "charge_voltage_v", "discharge_voltage_v", "charge_current_a", "discharge_current_a", "charge_allowed", "discharge_allowed", "force_charge"] as const;
 const RATINGS_RANGES: Record<string, readonly [number, number]> = {
   grid_rating_v: [0, 600], out_rating_v: [0, 600], out_rating_hz: [0, 100], out_rating_va: [0, 1_000_000], out_rating_w: [0, 1_000_000], battery_rating_v: [0, 600], battery_recharge_v: [0, 600],
   battery_under_v: [0, 600], battery_bulk_v: [0, 600], battery_float_v: [0, 600], max_charge_a: [0, 2000], max_ac_charge_a: [0, 2000],
@@ -79,20 +79,43 @@ export function parseSolarInverter(value: unknown): SolarInverter {
 }
 
 const MODULE_KEYS = ["n", "present", "voltage_v", "current_a", "temperature_c", "soc_percent", "state", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles", "health_percent", "counters", "model", "board_version", "main_soft_version", "soft_version", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal", "last_event", "serial", "board", "chip", "specification", "boot_version", "comm_version", "release_date",
-  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent"];
+  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware"];
+const SENSOR_KEYS = ["kind", "label", "c", "state"] as const;
+const HARDWARE_KEYS = ["source", "year", "plant", "revision", "board", "cells_series", "family"] as const;
 
 export function parseSolarBattery(value: unknown): SolarBattery {
   const body = record(value, "battery");
-  onlyKnown(body, ["kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "modules_absent", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system"], "battery");
+  onlyKnown(body, ["kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "modules_absent", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system", "mix_notes"], "battery");
   onlyKnownIn(body.bms_system, BMS_SYSTEM_KEYS, "bms_system");
   if (Array.isArray(body.stack)) body.stack.forEach((module, index) => {
     onlyKnownIn(module, MODULE_KEYS, `module ${index}`);
     const flags = (module as Record<string, unknown> | null)?.flags;
     if (Array.isArray(flags)) flags.forEach(flag => onlyKnownIn(flag, ["column", "word", "cell"], `module ${index} state`));
+    const sensors = (module as Record<string, unknown> | null)?.temperature_sensors;
+    if (Array.isArray(sensors)) sensors.forEach((sensor, at) => onlyKnownIn(sensor, SENSOR_KEYS, `module ${index} sensor ${at}`));
+    onlyKnownIn((module as Record<string, unknown> | null)?.hardware, HARDWARE_KEYS, `module ${index} hardware`);
     if (module && typeof module === "object" && "last_event" in module) parseSolarEvent((module as Record<string, unknown>).last_event, `module ${index}.last_event`);
   });
   checkAgainstContract("solar_battery", body);
   return body as unknown as SolarBattery;
+}
+
+export type SolarSystemSummary = Generated.SolarSystem;
+const SYSTEM_KEYS = ["kind", "node_id", "timestamp_ms", "inverters", "batteries", "pv_w", "load_w", "soc_percent", "balance_w", "alerts"] as const;
+/** The summary a solar gateway node publishes to armor/solar/{node_id}/system: its totals and the alerts it raised on its own (solar_system.schema.json). */
+export function parseSolarSystem(value: unknown): SolarSystemSummary {
+  const body = record(value, "solar system");
+  onlyKnown(body, SYSTEM_KEYS, "solar system");
+  if (Array.isArray(body.alerts)) body.alerts.forEach((alert, index) => onlyKnownIn(alert, ["code", "device"], `alert ${index}`));
+  checkAgainstContract("solar_system", body);
+  return body as unknown as SolarSystemSummary;
+}
+
+/** armor/solar/{node_id}/system as the node id, or undefined when the topic is not one. */
+export function solarSystemTopic(topic: string): string | undefined {
+  const parts = topic.split("/");
+  if (parts.length !== 4 || parts[0] !== "armor" || parts[1] !== "solar" || parts[3] !== "system") return undefined;
+  return /^[a-z0-9][a-z0-9_-]{0,63}$/.test(parts[2]) ? parts[2] : undefined;
 }
 
 /** A solar message of either kind; the payload's own `kind` picks the parser. */
@@ -112,11 +135,14 @@ export function solarTopic(topic: string): [string, string] | undefined {
 
 // ---- the store --------------------------------------------------------------------------------------------------------------------------
 
+export type SolarSystemView = { node_id: string; summary: SolarSystemSummary; received_at: string; stale: boolean };
 export type SolarDeviceView = { node_id: string; device: string; kind: "inverter" | "battery"; reading: SolarMessage; received_at: string; stale: boolean; example: boolean; /** Battery only: the extremes of the cells today, per module. */ day_cells?: DayCells; /** Battery only: the newest entries of the modules' event logs the node has read, newest first. */ events?: LoggedEvent[] };
 export type SolarTotals = {
   inverters: number; batteries: number; stale: number;
   /** Power from the panels and drawn by the load, in watts, summed over the inverters that are not stale. */
   pv_w: number; load_w: number;
+  /** The grid power the inverters report themselves (positive while taking from the grid), summed; null when none reports it. Never an estimate. */
+  grid_w: number | null;
   /** Battery power in watts: positive while charging (the stacks' own figures when there are any, else the inverters'); null when nothing reports it. */
   battery_w: number | null;
   /** State of charge in percent, each stack weighted by what it holds; null when nothing reports it. */
@@ -164,6 +190,8 @@ export class SolarStore {
   readonly #energy = new Map<string, EnergyDay>();
   readonly #cells: CellExtremes;
   readonly #events = new SolarEventLog();
+  /** The newest summary of every solar node (armor/solar/{node}/system), with when it came. */
+  readonly #systems = new Map<string, { summary: SolarSystemSummary; receivedAtMs: number }>();
   readonly #options: Required<Pick<SolarStoreOptions, "now" | "staleAfterMs" | "sampleEveryMs" | "keepSamples" | "maxDevices">> & SolarStoreOptions;
 
   constructor(options: SolarStoreOptions = {}) {
@@ -211,6 +239,20 @@ export class SolarStore {
     this.#options.onMessage?.(message);
   }
 
+  /** Keep the summary a solar node published (its totals and its own alerts). At most `maxDevices` nodes. */
+  ingestSystem(summary: SolarSystemSummary): void {
+    if (!this.#systems.has(summary.node_id) && this.#systems.size >= this.#options.maxDevices) throw new Error("too many solar nodes");
+    this.#systems.set(summary.node_id, { summary, receivedAtMs: this.#options.now() });
+  }
+
+  /** The newest summary of every solar node, by node id; stale when it is older than the staleness of a device. */
+  systems(): SolarSystemView[] {
+    const now = this.#options.now();
+    return [...this.#systems.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([node, kept]) => ({
+      node_id: node, summary: kept.summary, received_at: new Date(kept.receivedAtMs).toISOString(), stale: now - kept.receivedAtMs > this.#options.staleAfterMs,
+    }));
+  }
+
   /**
    * Take away the example readings (the made-up ones that try the menus), of one device or of all of them, so that the device waits for its first real reading. A device that reports for real is never touched.
    * Returns how many went.
@@ -248,7 +290,7 @@ export class SolarStore {
 
   totals(): SolarTotals {
     this.sweep();
-    let pv = 0, load = 0, inverters = 0, batteries = 0, stale = 0;
+    let pv = 0, load = 0, inverters = 0, batteries = 0, stale = 0, gridPower = 0, gridCount = 0;
     let stackPower = 0, stackCount = 0, inverterPower = 0, inverterCount = 0;
     let capacity: number | null = null, full: number | null = null, energy: number | null = null;
     const socStacks: Array<{ soc: number; full_capacity_ah: number | null; modules: number }> = [], socInverters: number[] = [];
@@ -261,9 +303,13 @@ export class SolarStore {
       if (reading.kind === "inverter") {
         inverters += 1;
         if (entry.stale) continue;
-        pv += reading.pv_w; load += inverterLoad(reading, parallelUnits);
-        inverterPower += reading.battery_v * reading.battery_a; inverterCount += 1;
-        socInverters.push(reading.battery_percent);
+        const missing = new Set<string>(reading.not_reported ?? []);
+        if (!missing.has("pv_w")) pv += reading.pv_w;
+        if (!missing.has("out_w")) load += inverterLoad(reading, parallelUnits);
+        if (reading.grid_w !== undefined) { gridPower += reading.grid_w; gridCount += 1; }
+        if (reading.battery_w !== undefined) { inverterPower += reading.battery_w; inverterCount += 1; }
+        else if (!missing.has("battery_v") && !missing.has("battery_a")) { inverterPower += reading.battery_v * reading.battery_a; inverterCount += 1; }
+        if (!missing.has("battery_percent")) socInverters.push(reading.battery_percent);
         if (reading.grid_v > 100) grid = true;
         if (mode === null) mode = reading.mode;
       } else {
@@ -279,7 +325,7 @@ export class SolarStore {
     }
     const soc = socStacks.length ? weightedSoc(socStacks) : socInverters.length ? Math.round(socInverters.reduce((sum, value) => sum + value, 0) / socInverters.length) : null;
     return {
-      inverters, batteries, stale, pv_w: round(pv, 0), load_w: round(load, 0),
+      inverters, batteries, stale, pv_w: round(pv, 0), load_w: round(load, 0), grid_w: gridCount > 0 ? round(gridPower, 0) : null,
       battery_w: stackCount > 0 ? round(stackPower, 0) : inverterCount > 0 ? round(inverterPower, 0) : null,
       soc_percent: soc,
       capacity_ah: capacity === null ? null : round(capacity, 1), full_capacity_ah: full === null ? null : round(full, 1), energy_kwh: energy === null ? null : round(energy, 2),
@@ -308,8 +354,10 @@ export class SolarStore {
     }
     const hours = gapMs / 3_600_000;
     if (message.kind === "inverter") {
-      day.pv += Math.max(0, message.pv_w) * hours; day.load += Math.max(0, message.out_w) * hours;
-      const battery = message.battery_v * message.battery_a;
+      const missing = new Set<string>(message.not_reported ?? []);
+      if (!missing.has("pv_w")) day.pv += Math.max(0, message.pv_w) * hours;
+      if (!missing.has("out_w")) day.load += Math.max(0, message.out_w) * hours;
+      const battery = message.battery_w ?? (missing.has("battery_v") || missing.has("battery_a") ? 0 : message.battery_v * message.battery_a);
       if (battery > 0) day.ibin += battery * hours; else day.ibout += -battery * hours;
     } else if (message.voltage_v !== undefined && message.current_a !== undefined) {
       const power = message.voltage_v * message.current_a;
@@ -352,13 +400,23 @@ export class SolarStore {
   }
 }
 
+/** The numbers of an inverter that are worth a curve: the panels, the load, the battery and both AC sides. */
+export const INVERTER_CURVES = ["pv_w", "pv_v", "pv_a", "pv2_w", "pv3_w", "out_w", "out_v", "out_hz", "out_a", "load_percent", "battery_v", "battery_a", "battery_w", "battery_percent", "grid_v", "grid_hz", "grid_a", "grid_w", "heatsink_c"] as const;
+
 /** The few numbers of a message that are worth a curve. */
 function sampleOf(message: SolarMessage, t: number): Sample {
   if (message.kind === "inverter") {
-    return { t, pv_w: message.pv_w, out_w: message.out_w, battery_v: message.battery_v, battery_a: message.battery_a, battery_percent: message.battery_percent, grid_v: message.grid_v, mode: message.mode, ...(message.pv2_w !== undefined ? { pv2_w: message.pv2_w } : {}) };
+    // what the equipment did not report is left out of the curve, never drawn as 0
+    const missing = new Set<string>(message.not_reported ?? []);
+    const sample: SolarSample = { t, mode: message.mode };
+    for (const key of INVERTER_CURVES) {
+      const value = message[key];
+      if (typeof value === "number" && !missing.has(key)) sample[key] = value;
+    }
+    return sample;
   }
   const sample: SolarSample = { t, modules: message.modules };
-  for (const key of ["soc_percent", "voltage_v", "current_a", "temperature_max_c", "cell_min_v", "cell_max_v", "energy_kwh"] as const) if (message[key] !== undefined) sample[key] = message[key] as number;
+  for (const key of ["soc_percent", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "energy_kwh", "power_w"] as const) if (message[key] !== undefined) sample[key] = message[key] as number;
   return sample;
 }
 

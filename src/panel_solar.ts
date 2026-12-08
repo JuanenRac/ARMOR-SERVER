@@ -5,27 +5,32 @@
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
 import type { SolarDeviceView, SolarSample } from "./solar.js";
+import { averageSteps } from "./history.js";
 
 /** The most devices a list names; the screen is told how many it does not see. */
 export const PANEL_MAX_DEVICES = 32;
-/** The most points of a history. */
+/** The most points of a history of up to a day. */
 export const PANEL_HISTORY_POINTS = 96;
-/** The most minutes of history a screen may ask for (one day). */
-export const PANEL_HISTORY_MINUTES = 1440;
+/** The most points of a longer history (seven days of hours are 168, thirty days of four hours 180). */
+export const PANEL_HISTORY_LONG_POINTS = 192;
+/** The most minutes of history a screen may ask for (thirty days, what the server keeps of five-minute averages). */
+export const PANEL_HISTORY_MINUTES = 43_200;
 
 const BATTERY_SUMMARY = ["kind", "model", "state", "alarm", "protecting", "modules", "soc_percent", "voltage_v", "current_a", "power_w", "capacity_ah", "full_capacity_ah", "energy_kwh",
-  "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "balancing", "modules_absent", "manufacturer", "manufacturer_source", "bms_system"] as const;
-const INVERTER_SUMMARY = ["kind", "mode", "reported_mode", "grid_v", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent", "pv_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh"] as const;
+  "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "balancing", "modules_absent", "manufacturer", "manufacturer_source", "bms_system", "mix_notes"] as const;
+// The list carries what the view of the system draws (load, panels by input, grid and battery, each with W, V, A and Hz when the inverter tells them), so it never waits for the detail.
+const INVERTER_SUMMARY = ["kind", "mode", "reported_mode", "grid_v", "grid_hz", "grid_a", "grid_w", "out_w", "out_v", "out_hz", "out_a", "load_percent", "battery_v", "battery_a", "battery_w", "battery_percent",
+  "pv_w", "pv_v", "pv_a", "pv_a_source", "pv2_v", "pv2_a", "pv2_w", "pv3_v", "pv3_a", "pv3_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh", "not_reported"] as const;
 // What one device adds to its figures of the list when it is asked on its own.
 const BATTERY_DETAIL = [...BATTERY_SUMMARY, "cycles", "health_percent", "charge_mos", "discharge_mos"] as const;
-const INVERTER_DETAIL = [...INVERTER_SUMMARY, "grid_hz", "out_v", "out_hz", "out_a", "out_va", "pv_v", "pv_a", "pv2_v", "pv2_a", "pv2_w", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
+const INVERTER_DETAIL = [...INVERTER_SUMMARY, "out_va", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
   "total_charging_a", "ac_charging", "pv_charging", "load_on", "warnings_known", "firmware", "ratings", "defaults", "options_on", "options_off", "charge_current_options_a",
   "ac_charge_current_options_a", "bms", "clamped"] as const;
 // A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is private and is added only on purpose.
 const MODULE_FIELDS = ["n", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
   "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "board_version", "main_soft_version", "soft_version",
   "board", "chip", "specification", "boot_version", "comm_version", "release_date", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal",
-  "last_event"] as const;
+  "last_event", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware"] as const;
 /** The most entries of the event logs a wall screen is given. */
 const PANEL_MAX_EVENTS = 12;
 /** What an answer of one device must stay under, with room for the totals around it. */
@@ -82,6 +87,19 @@ export function panelDevice(view: SolarDeviceView, name: string | undefined, opt
   if (tooBig()) for (const module of stack) delete module.last_event;
   if (tooBig()) for (const module of stack) delete module.counters;
   return device;
+}
+
+/**
+ * The history a screen is given: up to a day, at most 96 points; longer, at most 192. Past those, every point is the mean of an equal step of the window (step_s), so peaks and dips are not lost
+ * by chance; and when the answer would pass what the reader of a screen takes, the steps are made longer.
+ */
+export function panelHistory(samples: readonly SolarSample[], minutes: number, now: number): { samples: SolarSample[]; step_s?: number } {
+  let most = minutes <= 1440 ? PANEL_HISTORY_POINTS : PANEL_HISTORY_LONG_POINTS;
+  for (;;) {
+    const result = averageSteps(samples, minutes, most, now) as { samples: SolarSample[]; step_s?: number };
+    if (most <= 24 || (JSON.stringify(result.samples).length <= PANEL_MAX_BYTES && values(result.samples) <= PANEL_MAX_VALUES)) return result;
+    most = Math.floor(most / 2);
+  }
 }
 
 /** At most `most` samples, evenly spread, the newest always among them. */

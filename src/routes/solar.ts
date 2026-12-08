@@ -13,6 +13,7 @@ import { parseSolarMessage } from "../solar.js";
 import { BATTERY_NOTICE_DEFAULTS, BatteryNoticesInvalid } from "../battery_notices.js";
 import { BATTERY_FAMILIES, ANT_CELL_COUNTS, ANT_CURRENTS, BATTERY_MODELS, CONNECTIONS, INVERTER_FAMILIES, INVERTER_MODELS, SolarRegistryError, exampleReading, modelLabel } from "../solar_registry.js";
 import { SOLAR_PROTOCOLS } from "../solar_protocols.js";
+import { averageSteps, type Sample } from "../history.js";
 
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DEVICE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -41,7 +42,7 @@ export function registerSolarRoutes(app: Express, context: AppContext): void {
     const devices = solar.list().map(view => ({ ...view, registered: registered.get(`${view.node_id}/${view.device}`) }));
     const reporting = new Set(devices.map(view => `${view.node_id}/${view.device}`));
     const waiting = solarRegistry.list().filter(item => !reporting.has(`${item.node_id}/${item.device}`));
-    return response.json({ devices, waiting, totals: solar.totals(), catalog: {
+    return response.json({ devices, waiting, systems: solar.systems(), totals: solar.totals(), catalog: {
       inverter_models: INVERTER_MODELS, battery_models: BATTERY_MODELS, connections: CONNECTIONS,
       battery_profiles: Object.fromEntries(Object.entries(BATTERY_FAMILIES).filter(([, family]) => family.profile).map(([model, family]) => [model, family.profile])),
       labels: Object.fromEntries([...INVERTER_MODELS, ...BATTERY_MODELS].filter(model => model !== "other").map(model => [model, modelLabel(model)])),   // "other" is worded by each client, in its language
@@ -161,16 +162,20 @@ export function registerSolarRoutes(app: Express, context: AppContext): void {
     if (!NODE.test(node) || !DEVICE.test(device)) return response.status(400).json({ error: "node and device are required" });
     const asked = Number(request.query.minutes ?? 60);
     const minutes = Number.isFinite(asked) ? Math.min(43_200, Math.max(1, Math.round(asked))) : 60;
+    // With `points`, at most that many samples, each the mean of an equal step of the window (a phone does not need 8640 points of a month).
+    const pointsAsked = request.query.points === undefined ? undefined : Number(request.query.points);
+    if (pointsAsked !== undefined && (!Number.isInteger(pointsAsked) || pointsAsked < 10 || pointsAsked > 2000)) return response.status(400).json({ error: "points is a whole number from 10 to 2000" });
+    const reduce = (samples: Sample[]): { samples: Sample[]; step_s?: number } => (pointsAsked === undefined ? { samples } : averageSteps(samples, minutes, pointsAsked, Date.now()));
     // With `module`, that battery module and its cells, as the server recorded them on disk (a device that has not reported since a restart still has its history).
     if (request.query.module !== undefined) {
       const module = Number(request.query.module);
       if (!Number.isInteger(module) || module < 1 || module > 32) return response.status(400).json({ error: "module is a whole number from 1 to 32" });
       const samples = await batteryHistory.query(node, device, module, minutes);
       if (samples.length === 0 && !solar.history(node, device, 1) && !solarRegistry.get(node, device)) return response.status(404).json({ error: "unknown solar device" });
-      return response.json({ node_id: node, device, kind: "battery", minutes, module, every_s: batteryHistory.everyS, retention_days: batteryHistory.days, samples });
+      return response.json({ node_id: node, device, kind: "battery", minutes, module, every_s: batteryHistory.everyS, retention_days: batteryHistory.days, ...reduce(samples) });
     }
     const history = solar.history(node, device, minutes);
     if (!history) return response.status(404).json({ error: "unknown solar device" });
-    return response.json({ node_id: node, device, kind: history.kind, minutes, samples: history.samples });
+    return response.json({ node_id: node, device, kind: history.kind, minutes, ...reduce(history.samples) });
   });
 }

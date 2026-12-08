@@ -13,7 +13,7 @@ import type { AppContext } from "../context.js";
 import { BatteryOpsError } from "../battery_ops.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
-import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, thinHistory } from "../panel_solar.js";
+import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory } from "../panel_solar.js";
 
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DEVICE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -56,11 +56,11 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
       if (!Number.isInteger(module) || module < 1 || module > 32) return response.status(400).json({ error: "module is a whole number from 1 to 32", code: "invalid_request" });
       const samples = await batteryHistory.query(node, device, module, minutes);
       if (samples.length === 0 && !solar.history(node, device, 1) && !solarRegistry.get(node, device)) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
-      return response.json({ node_id: node, device, kind: "battery", minutes, module, every_s: batteryHistory.everyS, retention_days: batteryHistory.days, samples: thinHistory(samples) });
+      return response.json({ node_id: node, device, kind: "battery", minutes, module, every_s: batteryHistory.everyS, retention_days: batteryHistory.days, ...panelHistory(samples, minutes, Date.now()) });
     }
     const history = solar.history(node, device, minutes);
     if (!history) return response.status(404).json({ error: "unknown solar device", code: "unknown_device" });
-    return response.json({ node_id: node, device, kind: history.kind, minutes, samples: thinHistory(history.samples) });
+    return response.json({ node_id: node, device, kind: history.kind, minutes, ...panelHistory(history.samples, minutes, Date.now()) });
   });
 
   app.get("/api/v1/panel/solar/devices/:node/:device", requireOperator, (request, response) => {

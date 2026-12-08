@@ -54,6 +54,39 @@ export class CoarseTier {
   load(samples: readonly Sample[]): void { this.samples.splice(0, this.samples.length, ...samples.slice(-COARSE_KEEP)); }
 }
 
+/**
+ * At most `most` samples of the window of `minutes` that ends at `now`: the window is cut into `most` equal steps and every step with something recorded becomes one sample, the mean of
+ * its numbers (a text keeps the last one) at the start of the step. Peaks and dips stay in the mean, unlike picking one sample out of every few. Fewer samples than `most` are given as they are.
+ */
+export function averageSteps(samples: readonly Sample[], minutes: number, most: number, now: number): { samples: Sample[]; step_s?: number } {
+  if (samples.length <= most || most < 1) return { samples: [...samples] };
+  const span = Math.max(1, minutes) * 60_000;
+  const step = Math.max(1000, Math.ceil(span / most / 1000) * 1000);
+  const since = now - span;
+  const out: Sample[] = [];
+  let bucket = -1, count = 0;
+  const sums = new Map<string, number>(), counts = new Map<string, number>(), last = new Map<string, string>();
+  const close = (): void => {
+    if (count === 0) return;
+    const sample: Sample = { t: since + bucket * step };
+    for (const [key, sum] of sums) sample[key] = Math.round((sum / (counts.get(key) ?? 1)) * 1000) / 1000;   // a number some samples lack is the mean of those that have it
+    for (const [key, text] of last) sample[key] = text;
+    out.push(sample);
+    sums.clear(); counts.clear(); last.clear(); count = 0;
+  };
+  for (const sample of samples) {
+    const index = Math.min(most - 1, Math.max(0, Math.floor((sample.t - since) / step)));
+    if (index !== bucket) { close(); bucket = index; }
+    count += 1;
+    for (const [key, value] of Object.entries(sample)) {
+      if (key === "t") continue;
+      if (typeof value === "number") { sums.set(key, (sums.get(key) ?? 0) + value); counts.set(key, (counts.get(key) ?? 0) + 1); } else last.set(key, value);
+    }
+  }
+  close();
+  return { samples: out, step_s: step / 1000 };
+}
+
 /** A file that holds one JSON document, written whole through a temporary file so a power cut never leaves half of it. */
 export class JsonFile<T> {
   constructor(readonly file: string) {}

@@ -124,6 +124,14 @@ export type SolarInverter = {
   mode: "power_on" | "standby" | "line" | "battery" | "fault" | "power_saving" | "shutdown" | "unknown";
   reported_mode?: "bypass" | "charging" | "hybrid" | "eco" | "battery_test";
   out_a?: number;
+  grid_a?: number;
+  grid_w?: number;
+  battery_w?: number;
+  pv_a_source?: "reported" | "calculated";
+  pv3_v?: number;
+  pv3_a?: number;
+  pv3_w?: number;
+  not_reported?: string[];
   grid_v: number;
   grid_hz: number;
   out_v: number;
@@ -168,6 +176,13 @@ export type SolarInverter = {
   bms?: SolarInverterBms;
 };
 
+export type SolarModuleTemperatureSensors = {
+  kind: "bms" | "cells" | "mos" | "ambient" | "probe";
+  label?: string;
+  c: number;
+  state?: string;
+};
+
 export type SolarModuleLastEvent = {
   index: number;
   time: string;
@@ -191,6 +206,16 @@ export type SolarModuleFlags = {
   cell?: number;
 };
 
+export type SolarModuleHardware = {
+  source: "reported" | "deduced_serial";
+  year?: number;
+  plant?: string;
+  revision?: string;
+  board?: string;
+  cells_series?: number;
+  family?: string;
+};
+
 export type SolarModule = {
   n: number;
   present: boolean;
@@ -203,6 +228,10 @@ export type SolarModule = {
   cells_v?: number[];
   counters?: Record<string, number>;
   temperatures_c?: number[];
+  temperature_low_c?: number;
+  temperature_high_c?: number;
+  temperature_sensors?: SolarModuleTemperatureSensors[];
+  cells_coulomb_percent?: number[];
   capacity_ah?: number;
   full_capacity_ah?: number;
   cycles?: number;
@@ -224,6 +253,7 @@ export type SolarModule = {
   serial?: string;
   board?: string;
   chip?: "older" | "newer" | "unknown" | "tm4c123";
+  hardware?: SolarModuleHardware;
   specification?: string;
   boot_version?: string;
   comm_version?: string;
@@ -245,6 +275,9 @@ export type SolarBatteryBmsSystem = {
   discharge_voltage_v?: number;
   charge_current_a?: number;
   discharge_current_a?: number;
+  charge_allowed?: boolean;
+  discharge_allowed?: boolean;
+  force_charge?: boolean;
 };
 
 export type SolarBattery = {
@@ -266,6 +299,7 @@ export type SolarBattery = {
   stack: SolarModule[];
   manufacturer?: string;
   manufacturer_source?: "reported" | "deduced";
+  mix_notes?: string[];
   model?: string;
   capacity_ah?: number;
   full_capacity_ah?: number;
