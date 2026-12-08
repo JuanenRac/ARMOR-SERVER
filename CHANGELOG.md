@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A wall screen may also clear the errors of a battery** (`fault_clear`, after the screen has read it again several times) under the same two options, the panel account and its PIN at every step, audited like the counters; firmware and battery settings stay in Studio. The list of the panel says in `battery_ops.missing` what is missing when the account may not order (the two options, the panel account, its PIN).
+
 - **The exact chip of a battery module:** the copies of the contract take the `part` of a module's hardware (the STM32F107VCT6 of a US5000 with C2 in its serial number), and the chip `older` also names that US5000.
 
 - **The summary of every solar node is heard:** the server subscribes to `armor/solar/{node}/system` (the totals and the alerts a solar node raises on its own, strictly read against the contract) and `GET /api/v1/solar` gives the newest summary of each node in `systems`, with whether it is stale.

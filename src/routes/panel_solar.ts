@@ -18,8 +18,11 @@ import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory } from "
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DEVICE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const ID = /^[a-z0-9]{8,32}$/;
-/** The only operation a wall screen may order. */
+/** The first operation a wall screen may order (the one taken when it names none). */
 export const PANEL_BATTERY_OPERATION = "clear_stats";
+/** The two operations a wall screen may order: resetting the statistics counters and clearing the errors of a battery (after the screen has read it again several times). Firmware and
+ * battery settings stay in Studio. */
+export const PANEL_BATTERY_OPERATIONS: readonly string[] = [PANEL_BATTERY_OPERATION, "fault_clear"];
 
 /** What a screen is shown of an operation: how far it is and how it ended; never the transcript, and never the serial number of the battery (private: the person typed it). */
 const shown = (operation: BatteryOperation) => ({
@@ -34,14 +37,21 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
   const nameOf = (node: string, device: string): string | undefined => solarRegistry.get(node, device)?.name;
 
   /** Whether the person asking may order the operation at all (their PIN is asked on top of this). */
-  const may = (request: Request): boolean => {
+  /** What is missing for the person asking to order an operation (empty: they may), so that a screen can say why its button is grey. */
+  const missing = (request: Request): string[] => {
     const user = studioUser(request);
-    return securitySettings.get("solar.panel_battery_ops") && batteryWrite.enabled && user?.role === "panel" && user.hasPin;
+    const out: string[] = [];
+    if (!securitySettings.get("solar.panel_battery_ops")) out.push("panel_battery_ops_off");
+    if (!batteryWrite.enabled) out.push("battery_write_off");
+    if (user?.role !== "panel") out.push("panel_account_only");
+    else if (!user.hasPin) out.push("pin_not_set");
+    return out;
   };
+  const may = (request: Request): boolean => missing(request).length === 0;
 
   app.get("/api/v1/panel/solar", requireOperator, (request, response) => {
     const { devices, omitted } = panelDevices(solar.list(), nameOf);
-    return response.json({ devices, omitted, totals: solar.totals(), battery_ops: { enabled: securitySettings.get("solar.panel_battery_ops") && batteryWrite.enabled, may: may(request), operations: [PANEL_BATTERY_OPERATION] } });
+    return response.json({ devices, omitted, totals: solar.totals(), battery_ops: { enabled: securitySettings.get("solar.panel_battery_ops") && batteryWrite.enabled, may: may(request), operations: [...PANEL_BATTERY_OPERATIONS], missing: missing(request) } });
   });
 
   app.get("/api/v1/panel/solar/history", requireOperator, async (request, response) => {
@@ -111,17 +121,18 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
   /** An operation this same account armed from a screen; any other is not there for it. */
   const own = (id: string, username: string): BatteryOperation | undefined => {
     const operation = ID.test(id) ? batteryWrite.get(id) : undefined;
-    return operation && operation.actor === username && operation.op === PANEL_BATTERY_OPERATION ? operation : undefined;
+    return operation && operation.actor === username && PANEL_BATTERY_OPERATIONS.includes(operation.op) ? operation : undefined;
   };
 
   app.post("/api/v1/panel/solar/battery-ops", requireOperator, orderLimit, async (request, response) => {
     const user = panelAccount(request, response);
     if (!user) return;
     const input = body(request);
-    if (input.op !== undefined && input.op !== PANEL_BATTERY_OPERATION) return void refuse(request, response, 403, "operation_not_from_panel", "a wall screen only resets the counters of a battery");
+    const op = input.op === undefined ? PANEL_BATTERY_OPERATION : String(input.op);
+    if (!PANEL_BATTERY_OPERATIONS.includes(op)) return void refuse(request, response, 403, "operation_not_from_panel", "a wall screen only resets the counters of a battery or clears its errors");
     if (!await pinPassed(request, response, user)) return;
     try {
-      const operation = batteryWrite.arm(user.username, { node: input.node, port: input.port, op: PANEL_BATTERY_OPERATION, params: {}, serial: input.serial });
+      const operation = batteryWrite.arm(user.username, { node: input.node, port: input.port, op, params: {}, serial: input.serial });
       response.status(202).json(shown(operation));
     } catch (error) { fail(response, error); }
   });

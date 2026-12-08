@@ -152,7 +152,7 @@ test("a wall screen reads the solar equipment only while the option is on", asyn
     await turn(running, who, { "panel.solar": true });
     const list = await call(running, who.panel, "GET", "/api/v1/panel/solar");
     assert.equal(list.status, 200);
-    assert.deepEqual(list.body.battery_ops, { enabled: false, may: false, operations: ["clear_stats"] });
+    assert.deepEqual(list.body.battery_ops, { enabled: false, may: false, operations: ["clear_stats", "fault_clear"], missing: ["panel_battery_ops_off", "battery_write_off"] });
     assert.equal(list.body.devices.length, 1);
     assert.equal(list.body.totals.batteries, 1);
     const one = await call(running, who.panel, "GET", "/api/v1/panel/solar/devices/solar-1/pack-1");
@@ -221,6 +221,8 @@ test("the operation from a wall screen is off by default, needs both options, th
     await turn(running, who, { "solar.battery_write": true });
     assert.equal((await post(who.panel, { ...order, pin: undefined })).body.code, "pin_required");
     assert.equal((await post(who.panel, { ...order, op: "clear_data" })).body.code, "operation_not_from_panel");
+    assert.equal((await post(who.panel, { ...order, op: "firmware_update" })).body.code, "operation_not_from_panel", "firmware stays in Studio");
+    assert.equal((await post(who.panel, { ...order, op: "fault_clear" })).body.code, "mqtt_unavailable", "clearing the errors goes the same way as the counters");
     assert.equal((await post(who.panel, { ...order, pin: "9999" })).body.code, "wrong_pin");
     // the right PIN reaches the service, which finds no broker: nothing was sent
     const sent = await post(who.panel);
