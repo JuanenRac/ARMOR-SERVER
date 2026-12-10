@@ -46,6 +46,7 @@ import { parseRadarEvent, radarEventTopic } from "./radar_events.js";
 import { controlTopic, maintenanceTopic, parseControlResult, parseMaintenance, redactToken } from "./node_control.js";
 import { registerMaintenanceRoutes } from "./routes/maintenance.js";
 import { registerMachineUpdateRoutes } from "./routes/machine_update.js";
+import { registerUpdateBundleRoutes } from "./routes/update_bundle.js";
 import { networkTopic, parseNetworkMessage } from "./network.js";
 import { electricalTopic, parseElectricalMessage, parseElectricalResult } from "./electrical.js";
 import { alarmTopic, parseAlarmMessage, parseAlarmResult } from "./alarm.js";
@@ -236,6 +237,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerDiagnosticsRoutes(app, context);
   registerMaintenanceRoutes(app, context);
   registerMachineUpdateRoutes(app, context);
+  registerUpdateBundleRoutes(app, context);
   registerAlarmRoutes(app, context);
   registerPanicGestureRoutes(app, context);
   registerEnrolmentRoutes(app, context);

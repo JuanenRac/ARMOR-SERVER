@@ -170,6 +170,10 @@ export type ArmorConfig = {
   batteryWrite: boolean;
   /** Whether Studio and the phone may ask the maintenance agent to update this machine's programs with the engine of the updater (a preview, then an apply with the project typed). Off unless ARMOR_CM5_UPDATE=1. */
   cm5Update: boolean;
+  /** Whether an administrator may upload a signed file that updates this machine without GitHub. Off unless ARMOR_UPDATE_BUNDLE=1. */
+  updateBundle: boolean;
+  /** The largest such file this server receives, in MB (ARMOR_UPDATE_BUNDLE_MAX_MB, 1 to 2048; 300). */
+  updateBundleMaxMb: number;
   /** Whether this server may arm and disarm the panel of an alarm node. Off unless ARMOR_ALARM_COMMANDS=1; even then the node and the broker have to allow it too. */
   alarmCommands: boolean;
   /** ARMOR_DISARM_PIN=required: disarming from Studio, the phone or the wall panel needs the PIN of the signed-in user, and a user without a PIN cannot disarm. Otherwise a PIN is asked only of users who have one. */
@@ -475,6 +479,8 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const electricalSwitching = env.ARMOR_ELECTRICAL_SWITCHING === "1";
   const batteryWrite = env.ARMOR_BATTERY_WRITE === "1";
   const cm5Update = env.ARMOR_CM5_UPDATE === "1";
+  const updateBundle = env.ARMOR_UPDATE_BUNDLE === "1";
+  const updateBundleMaxMb = integer(env, "ARMOR_UPDATE_BUNDLE_MAX_MB", 300, 1, 2048);
   const alarmCommands = env.ARMOR_ALARM_COMMANDS === "1";
   const disarmPinRequired = env.ARMOR_DISARM_PIN?.trim() === "required";
   const disarmPinEnv = disarmPinRequired ? "always" : env.ARMOR_DISARM_PIN?.trim() ? "if_set" : undefined;
@@ -501,6 +507,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const haDiscovery = env.ARMOR_HA_DISCOVERY === "1" ? { prefix: haPrefix } : null;
   if (alarmCommands) warnings.push("ARMOR_ALARM_COMMANDS=1: this server may arm and disarm the panels of alarm nodes, and a disarm from here carries no PIN; keep the broker's access list and the nodes' own setting as strict as you want this to be.");
   if (cm5Update) warnings.push("ARMOR_CM5_UPDATE=1: an administrator may ask, from Studio or the phone, to update this machine's programs through the maintenance agent (a preview first, then the project typed again, a second proof of identity and a signed release are all required)");
+  if (updateBundle) warnings.push("ARMOR_UPDATE_BUNDLE=1: an administrator may upload from Studio a signed file that updates this machine's programs without GitHub (it is checked first, and a service that is not well afterwards takes everything back)");
   if (batteryWrite) warnings.push("ARMOR_BATTERY_WRITE=1: this server may order a gateway node to change what a Pylontech battery keeps (clock, counters, limits, outputs, serial number; sending firmware is blocked); some of it cannot be undone and can void the maker's warranty, and only an administrator who has just proved themselves again, with the battery's serial number typed, can do it");
   if (electricalSwitching) warnings.push("ARMOR_ELECTRICAL_SWITCHING=1: this server may send commands to the switches of electrical nodes; that is only for a bench, a lamp and a person present, until the installation has its own protections");
 
@@ -593,7 +600,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     alertMinTargets: integer(env, "ARMOR_ALERT_MIN_TARGETS", 1, 1, 20),
     cameraCheckS: integer(env, "ARMOR_CAMERA_CHECK_S", 20, 0, 3600),
     strictRoutes: env.ARMOR_STRICT_ROUTES === "1",
-    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
+    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, updateBundle, updateBundleMaxMb, alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
     tls,
     https: readSecondHttps(env, tls, saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     warnings,

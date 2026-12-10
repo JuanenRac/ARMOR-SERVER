@@ -73,6 +73,9 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/admin/system/${action}` | administrator, fresh proof of identity | `routes/maintenance.ts` |
 | GET | `/api/v1/admin/system/auto-updates` | administrator | `routes/maintenance.ts` |
 | PUT | `/api/v1/admin/system/auto-updates` | administrator | `routes/maintenance.ts` |
+| GET | `/api/v1/admin/update-bundle` | administrator | `routes/update_bundle.ts` |
+| POST | `/api/v1/admin/update-bundle/install` | administrator, fresh proof of identity | `routes/update_bundle.ts` |
+| POST | `/api/v1/admin/update-bundle/upload` | administrator, fresh proof of identity | `routes/update_bundle.ts` |
 | GET | `/api/v1/admin/updates` | administrator | `routes/maintenance.ts` |
 | POST | `/api/v1/admin/updates` | administrator, fresh proof of identity | `routes/maintenance.ts` |
 | POST | `/api/v1/admin/updates/:id/rollback` | administrator, fresh proof of identity | `routes/maintenance.ts` |
