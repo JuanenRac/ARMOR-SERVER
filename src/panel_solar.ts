@@ -19,7 +19,7 @@ export const PANEL_HISTORY_MINUTES = 43_200;
 const BATTERY_SUMMARY = ["kind", "model", "state", "alarm", "protecting", "modules", "soc_percent", "voltage_v", "current_a", "power_w", "capacity_ah", "full_capacity_ah", "energy_kwh",
   "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "balancing", "modules_absent", "manufacturer", "manufacturer_source", "bms_system", "mix_notes"] as const;
 // The list carries what the view of the system draws (load, panels by input, grid and battery, each with W, V, A and Hz when the inverter tells them), so it never waits for the detail.
-const INVERTER_SUMMARY = ["kind", "mode", "reported_mode", "grid_v", "grid_hz", "grid_a", "grid_w", "out_w", "out_v", "out_hz", "out_a", "load_percent", "battery_v", "battery_a", "battery_w", "battery_percent",
+const INVERTER_SUMMARY = ["kind", "mode", "reported_mode", "grid_v", "grid_hz", "grid_a", "grid_w", "grid_direction", "out_w", "out_v", "out_hz", "out_a", "load_percent", "battery_v", "battery_a", "battery_w", "battery_percent",
   "pv_w", "pv_v", "pv_a", "pv_a_source", "pv2_v", "pv2_a", "pv2_w", "pv3_v", "pv3_a", "pv3_w", "heatsink_c", "warnings", "manufacturer", "manufacturer_source", "energy", "pv_energy_total_wh", "not_reported"] as const;
 // What one device adds to its figures of the list when it is asked on its own.
 const BATTERY_DETAIL = [...BATTERY_SUMMARY, "cycles", "health_percent", "charge_mos", "discharge_mos"] as const;

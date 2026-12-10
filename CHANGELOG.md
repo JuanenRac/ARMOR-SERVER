@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Which way the power flows at the grid:** the solar message of an inverter may carry `grid_direction` (`import`, `export` or `idle`), told by the node from its grid power with the idle threshold of its port, and the list and the detail of a wall screen pass it on next to `grid_w`, so a screen shows the direction without working it out. Optional: a node that does not send it keeps working as before. The contract copies follow the common contract.
 - **A wall screen no longer has to type the port and the serial number of a battery:** the solar message of a battery keeps the console port of the node each module answers on (`console_port`), and a screen whose account may order a battery is given that port and the serial number of each module of the stack it shows, so the screen fills both in by itself and only asks for a confirmation and the PIN. Other screens still get no serial number unless the setting for serial numbers says so.
 - **A wall screen may also clear the errors of a battery** (`fault_clear`, after the screen has read it again several times) under the same two options, the panel account and its PIN at every step, audited like the counters; firmware and battery settings stay in Studio. The list of the panel says in `battery_ops.missing` what is missing when the account may not order (the two options, the panel account, its PIN).
 

@@ -69,6 +69,23 @@ test("labelled temperatures and the hardware of a module reach a wall screen; th
   for (const key of ["out_v", "out_hz", "out_a", "grid_hz", "grid_w", "pv_v", "pv_a", "pv2_v", "pv2_w"]) assert.ok(key in listed, key);
 });
 
+test("the direction of the grid power the node tells reaches the list and the detail of a wall screen; a node that does not tell it still works", () => {
+  for (const [grid_w, grid_direction] of [[2300, "import"], [-950, "export"], [12, "idle"]] as const) {
+    const reading = parseSolarInverter(inverter({ grid_w, grid_direction }));
+    assert.equal(reading.grid_direction, grid_direction);
+    const view: SolarDeviceView = { node_id: "solar-1", device: "axpert-1", kind: "inverter", reading, received_at: "2030-01-01T00:00:00.000Z", stale: false, example: false };
+    assert.equal(panelDevices([view], () => undefined).devices[0].reading.grid_direction, grid_direction);
+    assert.equal(panelDevice(view, undefined).reading.grid_direction, grid_direction);
+  }
+  assert.throws(() => parseSolarInverter(inverter({ grid_w: 2300, grid_direction: "in" })));
+  assert.throws(() => parseSolarInverter(inverter({ grid_w: 2300, grid_direction: 1 })));
+  const older = parseSolarInverter(inverter({ grid_w: 300 }));   // a node from before the field
+  const view: SolarDeviceView = { node_id: "solar-1", device: "axpert-1", kind: "inverter", reading: older, received_at: "2030-01-01T00:00:00.000Z", stale: false, example: false };
+  const listed = panelDevices([view], () => undefined).devices[0].reading;
+  assert.equal(listed.grid_w, 300);
+  assert.ok(!("grid_direction" in listed));
+});
+
 test("a long history is averaged over equal steps, never picked one point in many", () => {
   const now = 30 * 86_400_000;
   const samples: Sample[] = Array.from({ length: 8640 }, (_, i) => ({ t: now - 30 * 86_400_000 + i * 300_000, out_w: i % 2 === 0 ? 0 : 1000, mode: "line" }));

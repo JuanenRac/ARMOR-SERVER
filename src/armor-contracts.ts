@@ -126,6 +126,7 @@ export type SolarInverter = {
   out_a?: number;
   grid_a?: number;
   grid_w?: number;
+  grid_direction?: "import" | "export" | "idle";
   battery_w?: number;
   pv_a_source?: "reported" | "calculated";
   pv3_v?: number;
