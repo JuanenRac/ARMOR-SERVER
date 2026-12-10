@@ -278,6 +278,9 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/solar/battery-campaigns/:id/execute` | administrator | `routes/battery_ops.ts` |
 | POST | `/api/v1/solar/battery-campaigns/:id/finish` | administrator | `routes/battery_ops.ts` |
 | POST | `/api/v1/solar/battery-campaigns/:id/retry` | administrator | `routes/battery_ops.ts` |
+| GET | `/api/v1/solar/battery-history` | operator | `routes/battery_history.ts` |
+| POST | `/api/v1/solar/battery-history` | operator | `routes/battery_history.ts` |
+| GET | `/api/v1/solar/battery-history/:id` | operator | `routes/battery_history.ts` |
 | GET | `/api/v1/solar/battery-notices` | operator | `routes/solar.ts` |
 | PUT | `/api/v1/solar/battery-notices` | operator | `routes/solar.ts` |
 | POST | `/api/v1/solar/battery-notices/silence` | operator | `routes/solar.ts` |

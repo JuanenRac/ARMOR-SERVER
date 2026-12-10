@@ -30,8 +30,10 @@ import { registerIngestRoutes } from "./routes/ingest.js";
 import { registerSolarRoutes } from "./routes/solar.js";
 import { registerElectricalRoutes } from "./routes/electrical.js";
 import { registerBatteryOpsRoutes } from "./routes/battery_ops.js";
+import { registerBatteryHistoryRoutes } from "./routes/battery_history.js";
 import { registerPanelSolarRoutes } from "./routes/panel_solar.js";
 import { batteryTopic, parseBatteryResult } from "./battery_ops.js";
+import { historyTopic, parseHistoryResult } from "./battery_history_reads.js";
 import { registerNetworkRoutes } from "./routes/network.js";
 import { registerAlarmDesignRoutes } from "./routes/alarm_design.js";
 import { registerSolarDesignRoutes } from "./routes/solar_design.js";
@@ -220,6 +222,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerSolarRoutes(app, context);
   registerElectricalRoutes(app, context);
   registerBatteryOpsRoutes(app, context);
+  registerBatteryHistoryRoutes(app, context);
   registerPanelSolarRoutes(app, context);
   registerAlarmNodeRoutes(app, context);
   registerPushRoutes(app, context);
@@ -405,6 +408,9 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       // What a gateway node answers to an order to write to a battery: armor/solar/{node}/maintenance/result.
       { subscribe: ["armor/solar/+/maintenance/result"], named: (topic: string) => batteryTopic(topic, "result"), parse: parseBatteryResult, fallback: "invalid battery result",
         matches: (message: ReturnType<typeof parseBatteryResult>, named: string) => message.node_id === named, apply: (message, named) => context.batteryWrite.handleResult(message, named) },
+      // What a gateway node answers to a request for the history a battery keeps itself, in pieces: armor/solar/{node}/history/result.
+      { subscribe: ["armor/solar/+/history/result"], named: (topic: string) => historyTopic(topic, "result"), parse: parseHistoryResult, fallback: "invalid battery history",
+        matches: (message: ReturnType<typeof parseHistoryResult>, named: string) => message.node_id === named, apply: (message, named) => context.batteryHistoryReads.handleResult(message, named) },
       // What a node answers to an order of remote control (restart, pause, standby ...): armor/control/{node}/result. The orders themselves are published only by this server (the broker's
       // access list allows no one else), and an answer of `all` is no answer.
       { subscribe: ["armor/control/+/result"], named: (topic: string) => controlTopic(topic, "result"), parse: parseControlResult, fallback: "invalid control result",
@@ -460,7 +466,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   let sweepFailing = false;
   const sweeper = setInterval(() => {
     try {
-      context.escalator.tick(); context.automations.tick(); context.alarmZoneFeed.tick(); context.store.sweep(); context.devices.sweep(); context.solar.sweep(); context.electricalNodes.sweep(); context.electricalSwitching.sweep(); context.batteryWrite.sweep(); context.nodeControl.sweep(); context.diagnosticTokens.sweep(); context.alarmNodes.sweep(); context.alarmCommands.sweep(); context.armingModes.tick(); context.reportSilentNodes(); context.networkNodes.sweep();
+      context.escalator.tick(); context.automations.tick(); context.alarmZoneFeed.tick(); context.store.sweep(); context.devices.sweep(); context.solar.sweep(); context.electricalNodes.sweep(); context.electricalSwitching.sweep(); context.batteryWrite.sweep(); context.batteryHistoryReads.sweep(); context.nodeControl.sweep(); context.diagnosticTokens.sweep(); context.alarmNodes.sweep(); context.alarmCommands.sweep(); context.armingModes.tick(); context.reportSilentNodes(); context.networkNodes.sweep();
       void context.solarDongle.sync();   // the port for an inverter's Wi-Fi dongle follows its option too
       void panelOrigin?.sync();   // the second origin of the panels follows its option: open while it is on, closed when it is off
       context.studioSessions.sweep(); context.operatorSessions.sweep(); context.connections.registry.tick(); context.nodeLife.flush();
