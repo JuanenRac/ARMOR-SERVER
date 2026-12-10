@@ -47,6 +47,12 @@ test("one device carries its modules and cells, and the biggest stack fits the r
   assert.equal((told.reading.stack as Array<Record<string, unknown>>)[0].serial, "PRIVATE-SERIAL-0001");
   assert.deepEqual(told.registration, { model: "us5000", connection: "rs232" });
   assert.ok(JSON.stringify(told).length < 60_000);
+  // a screen that may order a battery is given the serial number of each module only (not of the stack or of an inverter), so that nobody types it
+  const withPort = view(1);
+  (withPort.reading as SolarBattery).stack[0].console_port = 3;   // the console port of the node the module answers on
+  const ordering = panelDevice(withPort, undefined, { moduleSerials: true });
+  assert.equal((ordering.reading.stack as Array<Record<string, unknown>>)[0].console_port, 3);
+  assert.equal((ordering.reading.stack as Array<Record<string, unknown>>)[0].serial, "PRIVATE-SERIAL-0001");
   assert.ok(count(told) < 4_000);
   assert.ok(JSON.stringify(one).length < 60_000);
   assert.ok(count(one) < 4_000);

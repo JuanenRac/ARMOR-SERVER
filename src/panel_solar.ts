@@ -27,7 +27,7 @@ const INVERTER_DETAIL = [...INVERTER_SUMMARY, "out_va", "bus_v", "total_out_w", 
   "total_charging_a", "ac_charging", "pv_charging", "load_on", "warnings_known", "firmware", "ratings", "defaults", "options_on", "options_off", "charge_current_options_a",
   "ac_charge_current_options_a", "bms", "clamped"] as const;
 // A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is private and is added only on purpose.
-const MODULE_FIELDS = ["n", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
+const MODULE_FIELDS = ["n", "console_port", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
   "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "board_version", "main_soft_version", "soft_version",
   "board", "chip", "specification", "boot_version", "comm_version", "release_date", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal",
   "last_event", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware"] as const;
@@ -57,7 +57,7 @@ export function panelDevices(views: readonly SolarDeviceView[], nameOf: (node: s
   return { devices, omitted: Math.max(0, views.length - PANEL_MAX_DEVICES) };
 }
 
-export type PanelDeviceOptions = { serials?: boolean; registration?: { model: string; connection: string; protocol?: string } };
+export type PanelDeviceOptions = { serials?: boolean; moduleSerials?: boolean; registration?: { model: string; connection: string; protocol?: string } };
 
 /** One device with everything it tells: a battery with its modules, cells and versions, an inverter with all its figures. Serial numbers only when asked for (panel.solar_serials). */
 export function panelDevice(view: SolarDeviceView, name: string | undefined, options: PanelDeviceOptions = {}): PanelSolarDevice {
@@ -74,7 +74,8 @@ export function panelDevice(view: SolarDeviceView, name: string | undefined, opt
     return { ...entry(view, reading, name), ...registration };
   }
   const stack = view.reading.stack.slice(0, 16).map(module => {
-    const out = serialOf(module, pick(module, MODULE_FIELDS));
+    // a screen that may order a battery is given the serial number of each module, so that it does not have to be typed (moduleSerials)
+    const out = options.moduleSerials && !options.serials ? (() => { const kept = pick(module, MODULE_FIELDS); const serial = (module as Record<string, unknown>).serial; if (serial !== undefined) kept.serial = serial; return kept; })() : serialOf(module, pick(module, MODULE_FIELDS));
     if (module.flags) out.flags = module.flags.slice(0, PANEL_MAX_FLAGS);
     return out;
   });

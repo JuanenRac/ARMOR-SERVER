@@ -254,6 +254,7 @@ export type SolarModule = {
   serial?: string;
   board?: string;
   chip?: "older" | "newer" | "unknown" | "tm4c123";
+  console_port?: number;
   hardware?: SolarModuleHardware;
   specification?: string;
   boot_version?: string;

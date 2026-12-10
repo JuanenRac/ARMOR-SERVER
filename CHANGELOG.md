@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A wall screen no longer has to type the port and the serial number of a battery:** the solar message of a battery keeps the console port of the node each module answers on (`console_port`), and a screen whose account may order a battery is given that port and the serial number of each module of the stack it shows, so the screen fills both in by itself and only asks for a confirmation and the PIN. Other screens still get no serial number unless the setting for serial numbers says so.
 - **A wall screen may also clear the errors of a battery** (`fault_clear`, after the screen has read it again several times) under the same two options, the panel account and its PIN at every step, audited like the counters; firmware and battery settings stay in Studio. The list of the panel says in `battery_ops.missing` what is missing when the account may not order (the two options, the panel account, its PIN).
 
 - **The exact chip of a battery module:** the copies of the contract take the `part` of a module's hardware (the STM32F107VCT6 of a US5000 with C2 in its serial number), and the chip `older` also names that US5000.
