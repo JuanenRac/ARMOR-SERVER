@@ -91,7 +91,7 @@ function previousVerdict(policy: RemotePolicy, method: string, rawPath: string):
   const gated = gatePath(rawPath);
   const reads = method === "GET" || method === "HEAD" || method === "OPTIONS" || (method === "POST" && /^\/api\/v1\/admin\/node-panels\/[^/]+\/ticket$/.test(gated));   // asking for the ticket of a node panel is looking at it
   const own = /^\/api\/v1\/(studio\/(session|sessions|elevate|totp)|push\/(un)?register)/.test(gated) || (method === "POST" && /^\/api\/v1\/cameras\/[^/]+\/(stream|preview)-ticket$/.test(gated));
-  const admin = /^\/api\/v1\/(admin|users|installation|system\/ingest|preferences|solar\/battery-ops|solar\/port-settings|diagnostics\/tokens|nodes\/control|nodes\/[^/]+\/(panel|control|diagnostics))(\/|$)/.test(gated);
+  const admin = /^\/api\/v1\/(admin|users|installation|system\/ingest|preferences|solar\/battery-ops|solar\/port-settings|solar\/service|solar\/batteries|diagnostics\/tokens|nodes\/control|nodes\/[^/]+\/(panel|control|diagnostics))(\/|$)/.test(gated);
   if (reads && !(admin && policy === "view")) return true;
   return own || (policy === "operate" && !admin);
 }

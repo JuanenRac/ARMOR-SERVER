@@ -42,6 +42,8 @@ import { registerAlarmModeRoutes } from "./routes/alarm_modes.js";
 import { registerNodeHealthRoutes } from "./routes/node_health.js";
 import { registerNodeControlRoutes } from "./routes/node_control.js";
 import { registerPortSettingsRoutes } from "./routes/port_settings.js";
+import { registerBatteryServiceRoutes } from "./routes/battery_service.js";
+import { parseServiceResult, parseServiceState, serviceTopic } from "./battery_service.js";
 import { parsePortSettingsResult, portSettingsTopic } from "./port_settings.js";
 import { registerDiagnosticsRoutes } from "./routes/diagnostics.js";
 import { parseRadarEvent, radarEventTopic } from "./radar_events.js";
@@ -238,6 +240,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerNodeHealthRoutes(app, context);
   registerNodeControlRoutes(app, context);
   registerPortSettingsRoutes(app, context);
+  registerBatteryServiceRoutes(app, context);
   registerDiagnosticsRoutes(app, context);
   registerMaintenanceRoutes(app, context);
   registerMachineUpdateRoutes(app, context);
@@ -418,6 +421,11 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       // What a gateway node answers to a request for the history a battery keeps itself, in pieces: armor/solar/{node}/history/result.
       { subscribe: ["armor/solar/+/history/result"], named: (topic: string) => historyTopic(topic, "result"), parse: parseHistoryResult, fallback: "invalid battery history",
         matches: (message: ReturnType<typeof parseHistoryResult>, named: string) => message.node_id === named, apply: (message, named) => context.batteryHistoryReads.handleResult(message, named) },
+      // What a gateway node answers to an order of the battery service mode, and the state of a session: armor/solar/{node}/service/result and .../session.
+      { subscribe: ["armor/solar/+/service/result"], named: (topic: string) => serviceTopic(topic, "result"), parse: parseServiceResult, fallback: "invalid service result",
+        matches: (message: ReturnType<typeof parseServiceResult>, named: string) => message.node_id === named, apply: (message, named) => context.batteryService.handleResult(message, named) },
+      { subscribe: ["armor/solar/+/service/session"], named: (topic: string) => serviceTopic(topic, "session"), parse: parseServiceState, fallback: "invalid service state",
+        matches: (message: ReturnType<typeof parseServiceState>, named: string) => message.node_id === named, apply: (message, named) => context.batteryService.handleState(message, named) },
       // What a gateway node answers to a change of the settings of a battery port: armor/solar/{node}/settings/result.
       { subscribe: ["armor/solar/+/settings/result"], named: portSettingsTopic, parse: parsePortSettingsResult, fallback: "invalid port settings result",
         matches: (message: ReturnType<typeof parsePortSettingsResult>, named: string) => message.node_id === named, apply: (message, named) => context.portSettings.handleResult(message, named) },

@@ -1,0 +1,223 @@
+/** The battery service mode: off by default, checked before it is sent, followed with a simulated node, and the book of batteries by serial number. */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test as it } from "node:test";
+
+import { BatteryService, SERVICE_TRANSITIONS, fileBookStore, parseServiceResult, parseServiceState, serviceTopic, type BookEntry } from "../src/battery_service.js";
+
+const SESSION = "c3c3c3c312345678";
+const OLD = "PPTBH01234567";
+const NEW = "PPTBH09999999";
+
+function make(enabled = true, store?: { load(): BookEntry[]; save(entries: BookEntry[]): void }) {
+  const sent: { topic: string; payload: string }[] = [];
+  let now = 1_000_000;
+  const service = new BatteryService({
+    enabled: () => enabled, known: (node, device) => node === "solar-1" && ["battery-1", "battery-2"].includes(device),
+    publish: (topic, payload) => { sent.push({ topic, payload }); }, audit: { record: () => undefined }, now: () => now, ...(store ? { store } : {}),
+  });
+  const last = () => JSON.parse(sent[sent.length - 1].payload) as Record<string, unknown>;
+  return { service, sent, last, later: (ms: number) => { now += ms; } };
+}
+const start = { node: "solar-1", device: "battery-1", op: "start", session_id: SESSION, case: "short", expected_minutes: 90, battery: { serial: OLD, brand: "pylontech" }, position: 4 };
+const code = (run: () => unknown): string => { try { run(); } catch (error) { return (error as { code: string }).code; } return "none"; };
+
+/** What the simulated node says about the session, at the phase asked. */
+function state(change: Record<string, unknown> = {}) {
+  return parseServiceState(Object.fromEntries(Object.entries({ kind: "solar_service_state", node_id: "solar-1", timestamp_ms: 5, session_id: SESSION, device: "battery-1", case: "short", phase: "preparing", group_data: "reading", elapsed_s: 1,
+    overdue: false, question: "none", by: "owner", battery: { serial: OLD, brand: "pylontech" }, position: 4, ...change }).filter(([, value]) => value !== undefined)));
+}
+function accepted(service: BatteryService, order: { id: string; op: string; device?: string }, session = SESSION) {
+  service.handleResult(parseServiceResult({ kind: "solar_service_result", node_id: "solar-1", timestamp_ms: 6, command_id: order.id, session_id: session, device: "battery-1", op: order.op, accepted: true, refusal: "none" }), "solar-1");
+}
+const say = (service: BatteryService, change: Record<string, unknown>) => service.handleState(state(change), "solar-1");
+
+it("sends nothing while the option is off", () => {
+  const { service, sent } = make(false);
+  assert.equal(code(() => service.send("admin", start)), "service_disabled");
+  assert.equal(sent.length, 0);
+});
+
+it("publishes the order on the service topic, signed or not, and follows the answer", () => {
+  const { service, sent, last } = make();
+  const order = service.send("admin", start);
+  assert.equal(sent[0].topic, "armor/solar/solar-1/service/command");
+  assert.deepEqual([last().kind, last().op, last().case, last().session_id, last().by], ["solar_service_command", "start", "short", SESSION, "admin"]);
+  assert.equal(code(() => service.send("admin", { ...start, session_id: "d4d4d4d412345678" })), "busy");   // the first one is still waiting
+  accepted(service, order);
+  assert.deepEqual([service.orders()[0].state, service.orders()[0].op], ["accepted", "start"]);
+});
+
+it("makes the session id of a start when none is given, and refuses a wrong one", () => {
+  const { service, last } = make();
+  const { session_id: _gone, ...without } = start;
+  const order = service.send("admin", without);
+  assert.match(order.session_id, /^[0-9a-f]{16}$/);
+  assert.equal(last().session_id, order.session_id);
+  assert.equal(code(() => make().service.send("admin", { ...start, session_id: "nope" })), "invalid_request");
+});
+
+it("refuses what the op does not carry, what it lacks, and a group that does not report", () => {
+  const { service, sent } = make();
+  assert.equal(code(() => service.send("admin", { ...start, expected_minutes: undefined })), "invalid_request");
+  assert.equal(code(() => service.send("admin", { ...start, case: "add" })), "invalid_request");             // adding takes no battery
+  assert.equal(code(() => service.send("admin", { ...start, case: "swap", battery: undefined })), "invalid_request");
+  assert.equal(code(() => service.send("admin", { ...start, to: "removed" })), "invalid_request");            // a step field in a start
+  assert.equal(code(() => service.send("admin", { ...start, op: "format" })), "invalid_request");
+  assert.equal(code(() => service.send("admin", { ...start, expected_minutes: 0 })), "invalid_request");
+  assert.equal(code(() => service.send("admin", { ...start, device: "other" })), "unknown_device");
+  assert.equal(code(() => service.send("admin", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery" })), "invalid_request");   // a serial goes with it
+  assert.equal(sent.length, 0);
+});
+
+it("lets only one session at a time in a group, and says who opened it", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", start));
+  say(service, { phase: "preparing", by: "alice" });
+  const error = (() => { try { service.send("bob", { ...start, session_id: "d4d4d4d412345678" }); } catch (caught) { return caught as { code: string; busy_by?: string }; } throw new Error("no refusal"); })();
+  assert.deepEqual([error.code, error.busy_by], ["busy", "alice"]);
+  service.send("bob", { ...start, device: "battery-2", session_id: "d4d4d4d412345678" });   // another group is free
+});
+
+it("follows the order of the phases and refuses a step out of order or for another session", () => {
+  const { service } = make();
+  accepted(service, service.send("admin", start));
+  say(service, { phase: "preparing" });
+  const step = (to: string, session = SESSION) => service.send("admin", { node: "solar-1", device: "battery-1", op: "step", session_id: session, to });
+  assert.equal(code(() => step("removed")), "wrong_phase");   // the group is switched off first
+  assert.equal(code(() => step("group_off", "e5e5e5e512345678")), "no_session");
+  accepted(service, step("group_off"));
+  say(service, { phase: "group_off", group_data: "none" });
+  accepted(service, step("removed"));
+  assert.equal(code(() => service.send("admin", { node: "solar-1", device: "battery-1", op: "close", session_id: "e5e5e5e512345678" })), "no_session");
+});
+
+it("keeps the same table of phases as the contract (when the repository is next to this one)", () => {
+  const file = path.resolve(import.meta.dirname, "../../ARMOR-COMMON/src/armor_common/service_phases.json");
+  if (!fs.existsSync(file)) return;
+  const table = JSON.parse(fs.readFileSync(file, "utf8")) as { transitions: Record<string, string[]> };
+  assert.deepEqual(SERVICE_TRANSITIONS, table.transitions);
+});
+
+it("a short stop of a module ends with the same module back and the book remembers it", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", start));
+  say(service, { phase: "preparing", by: "alice" });
+  assert.deepEqual(service.book().map(entry => [entry.serial, entry.status]), [[OLD, "in_service"]]);
+  say(service, { phase: "removed", group_data: "partial", blind_from: 4, elapsed_s: 600 });
+  say(service, { phase: "verifying", elapsed_s: 5000 });
+  say(service, { phase: "closed", outcome: "reinstated", elapsed_s: 5100, timestamp_ms: 9 });
+  const entry = service.book()[0];
+  assert.equal(entry.status, "installed");
+  assert.deepEqual(entry.events.map(event => event.kind), ["service_start", "reinstated", "service_end"]);
+  assert.equal(service.sessions()[0].phase, "closed");
+});
+
+it("takes a module away for good: it is retired with its reason and keeps its history", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", { ...start, case: "long" }));
+  say(service, { case: "long", phase: "preparing" });
+  say(service, { case: "long", phase: "closed", outcome: "retired", reason: "weak cells", timestamp_ms: 9 });
+  const entry = service.book()[0];
+  assert.equal(entry.status, "retired");
+  assert.equal(entry.events.at(-2)?.reason, "weak cells");
+  assert.deepEqual(entry.events.map(event => event.kind), ["service_start", "retired", "service_end"]);
+});
+
+it("a swap registers the new module only with the serial the owner confirmed, never by itself", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", { ...start, case: "swap" }));
+  say(service, { case: "swap", phase: "preparing" });
+  say(service, { case: "swap", phase: "awaiting_answer", question: "serial_new", modules_seen: [{ n: 4, serial: NEW }] });
+  assert.equal(service.book().some(entry => entry.serial === NEW), false);   // seen, not registered
+  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW });
+  accepted(service, answer);
+  say(service, { case: "swap", phase: "closed", outcome: "replaced", reason: "worn out", timestamp_ms: 9 });
+  const book = Object.fromEntries(service.book().map(entry => [entry.serial, entry]));
+  assert.equal(book[OLD].status, "retired");
+  assert.equal(book[NEW].status, "installed");
+  assert.equal(book[OLD].events.find(event => event.kind === "replaced_by")?.other_serial, NEW);
+  assert.equal(book[NEW].events.find(event => event.kind === "installed")?.other_serial, OLD);
+  assert.equal(book[NEW].position, 4);
+});
+
+it("an answer the node refused is not remembered, and a closed swap without an answer registers no new module", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", { ...start, case: "swap" }));
+  say(service, { case: "swap", phase: "preparing" });
+  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW });
+  service.handleResult(parseServiceResult({ kind: "solar_service_result", node_id: "solar-1", timestamp_ms: 6, command_id: answer.id, session_id: SESSION, device: "battery-1", op: "answer", accepted: false, refusal: "wrong_phase" }), "solar-1");
+  assert.deepEqual([service.orders()[0].state, service.orders()[0].refusal], ["refused", "wrong_phase"]);
+  say(service, { case: "swap", phase: "closed", outcome: "replaced", timestamp_ms: 9 });
+  assert.equal(service.book().some(entry => entry.serial === NEW), false);
+});
+
+it("adding a module registers it only when the owner said which", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", { ...start, case: "add", battery: undefined, position: 9 }));
+  say(service, { case: "add", phase: "preparing", battery: undefined, position: 9 });
+  accepted(service, service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW }));
+  say(service, { case: "add", phase: "closed", outcome: "added", battery: undefined, position: 9, timestamp_ms: 9 });
+  assert.deepEqual(service.book().map(entry => [entry.serial, entry.status, entry.position]), [[NEW, "installed", 9]]);
+});
+
+it("a cancelled session leaves the module installed and nothing else changes", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", start));
+  say(service, { phase: "preparing" });
+  say(service, { phase: "cancelled", timestamp_ms: 9 });
+  assert.equal(service.book()[0].status, "installed");
+  assert.equal(service.book()[0].events.at(-1)?.reason, "cancelled");
+  assert.equal(service.sessions()[0].phase, "cancelled");
+});
+
+it("takes the state of a session opened on the node's own screen and ignores a state that came late", () => {
+  const { service } = make();
+  say(service, { phase: "removed", group_data: "none", timestamp_ms: 20, elapsed_s: 100 });
+  say(service, { phase: "group_off", group_data: "none", timestamp_ms: 10, elapsed_s: 50 });
+  assert.equal(service.sessions()[0].phase, "removed");
+});
+
+it("keeps what the node asked and the overdue flag", () => {
+  const { service } = make();
+  say(service, { phase: "removed", group_data: "none", overdue: true, question: "overdue" });
+  const session = service.sessions()[0];
+  assert.deepEqual([session.overdue, session.question, session.group_data], [true, "overdue", "none"]);
+});
+
+it("reads only its own topics and coherent messages", () => {
+  assert.equal(serviceTopic("armor/solar/solar-1/service/result", "result"), "solar-1");
+  assert.equal(serviceTopic("armor/solar/solar-1/service/session", "session"), "solar-1");
+  assert.equal(serviceTopic("armor/solar/solar-1/service/command", "result"), undefined);
+  assert.equal(serviceTopic("armor/solar/solar-1/service/state", "session"), undefined);   // the state of a device named service
+  assert.throws(() => parseServiceResult({ kind: "solar_service_result", node_id: "solar-1", timestamp_ms: 1, command_id: "a1a1a1a112345678", session_id: SESSION, device: "battery-1", op: "start", accepted: true, refusal: "busy" }));
+  assert.throws(() => state({ phase: "awaiting_answer" }));        // waits for an answer and asks nothing
+  assert.throws(() => state({ phase: "closed" }));                 // closed without an outcome
+  assert.throws(() => state({ group_data: "partial" }));           // partly read without where
+  assert.throws(() => state({ phase: "group_off", group_data: "reading" }));
+});
+
+it("keeps the book in a file that a new server reads again", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "armor-book-"));
+  try {
+    const file = path.join(dir, "battery-book.json");
+    const first = make(true, fileBookStore(file));
+    accepted(first.service, first.service.send("alice", { ...start, case: "long" }));
+    say(first.service, { case: "long", phase: "preparing" });
+    say(first.service, { case: "long", phase: "closed", outcome: "retired", reason: "gone", timestamp_ms: 9 });
+    const second = make(true, fileBookStore(file));
+    assert.deepEqual(second.service.book().map(entry => [entry.serial, entry.status]), [[OLD, "retired"]]);
+    fs.writeFileSync(file, "{ not json");
+    assert.deepEqual(make(true, fileBookStore(file)).service.book(), []);   // a damaged file is put aside, not used
+    assert.equal(fs.existsSync(`${file}.damaged`), true);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+it("gives up on a node that does not answer", () => {
+  const { service, later } = make();
+  service.send("admin", start);
+  later(31_000);
+  assert.equal(service.orders()[0].state, "no_answer");
+});

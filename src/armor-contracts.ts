@@ -575,6 +575,79 @@ export type SolarPortSettingsResult = {
   restart_needed?: boolean;
 };
 
+export type SolarServiceBattery = {
+  serial: string;
+  brand?: string;
+};
+
+export type SolarServiceCommand = {
+  kind: "solar_service_command";
+  node_id: string;
+  timestamp_ms: number;
+  command_id: string;
+  session_id: string;
+  device: string;
+  op: "start" | "step" | "answer" | "extend" | "close" | "cancel";
+  by?: string;
+  origin?: "screen" | "studio" | "phone" | "server";
+  case?: "short" | "long" | "swap" | "add";
+  expected_minutes?: number;
+  battery?: SolarServiceBattery;
+  position?: number;
+  bridge?: boolean;
+  to?: "group_off" | "removed" | "rewired" | "group_on" | "verifying";
+  answer?: "keep_waiting" | "leave_retired" | "new_battery" | "missing_battery" | "accept_voltage" | "check_cable";
+  serial?: string;
+  add_minutes?: number;
+  reason?: string;
+};
+
+export type SolarServiceResult = {
+  kind: "solar_service_result";
+  node_id: string;
+  timestamp_ms: number;
+  command_id: string;
+  session_id: string;
+  device: string;
+  op: "start" | "step" | "answer" | "extend" | "close" | "cancel";
+  accepted: boolean;
+  refusal: "none" | "disabled" | "unknown_port" | "invalid" | "busy" | "no_session" | "wrong_phase" | "not_ready" | "storage";
+  busy_by?: string;
+};
+
+export type SolarServiceSeen = {
+  n: number;
+  serial: string;
+};
+
+export type SolarServiceState = {
+  kind: "solar_service_state";
+  node_id: string;
+  timestamp_ms: number;
+  session_id: string;
+  device: string;
+  case: "short" | "long" | "swap" | "add";
+  phase: "preparing" | "group_off" | "removed" | "rewired" | "group_on" | "verifying" | "awaiting_answer" | "closed" | "cancelled";
+  origin?: "screen" | "studio" | "phone" | "server";
+  by?: string;
+  group_data: "reading" | "partial" | "none";
+  blind_from?: number;
+  elapsed_s: number;
+  expected_s?: number;
+  overdue: boolean;
+  question: "none" | "overdue" | "serial_new" | "serial_missing" | "count_mismatch" | "voltage_mismatch" | "cable_check";
+  battery?: SolarServiceBattery;
+  position?: number;
+  master_involved?: boolean;
+  bridge?: boolean;
+  modules_expected?: string[];
+  modules_seen?: SolarServiceSeen[];
+  voltage_delta_mv?: number;
+  warnings?: string[];
+  outcome?: "reinstated" | "retired" | "replaced" | "added";
+  reason?: string;
+};
+
 export type SolarHistoryCommand = {
   kind: "solar_history_command";
   node_id: string;

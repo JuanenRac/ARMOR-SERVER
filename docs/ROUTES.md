@@ -278,6 +278,7 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/solar` | none here | `routes/solar.ts` |
 | GET | `/api/v1/solar/alarms` | operator | `routes/solar.ts` |
 | PUT | `/api/v1/solar/alarms` | operator | `routes/solar.ts` |
+| GET | `/api/v1/solar/batteries` | administrator | `routes/battery_service.ts` |
 | GET | `/api/v1/solar/battery-campaigns` | administrator | `routes/battery_ops.ts` |
 | POST | `/api/v1/solar/battery-campaigns` | administrator | `routes/battery_ops.ts` |
 | POST | `/api/v1/solar/battery-campaigns/:id/cancel` | administrator | `routes/battery_ops.ts` |
@@ -317,6 +318,8 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/solar/history` | operator | `routes/solar.ts` |
 | GET | `/api/v1/solar/port-settings` | administrator | `routes/port_settings.ts` |
 | POST | `/api/v1/solar/port-settings` | administrator | `routes/port_settings.ts` |
+| GET | `/api/v1/solar/service` | administrator | `routes/battery_service.ts` |
+| POST | `/api/v1/solar/service` | administrator | `routes/battery_service.ts` |
 | GET | `/api/v1/status` | operator | `routes/ingest.ts` |
 | POST | `/api/v1/studio/elevate` | signed-in user | `routes/sessions.ts` |
 | DELETE | `/api/v1/studio/session` | none here | `routes/sessions.ts` |
