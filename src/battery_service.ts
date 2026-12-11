@@ -44,7 +44,20 @@ export interface ServiceSession {
   node: string; device: string; session_id: string; case: SolarServiceState["case"]; phase: SolarServiceState["phase"];
   group_data: SolarServiceState["group_data"]; blind_from?: number; elapsed_s: number; expected_s?: number; overdue: boolean; question: SolarServiceState["question"];
   outcome?: SolarServiceState["outcome"]; by?: string; at_ms: number;
+  /** Where it was opened (the screen of the node when nobody here asked for it). */
+  origin?: SolarServiceState["origin"];
+  /** The difference of voltage the node measured between the module and the group, and whether it is over the threshold (service.max_voltage_delta_mv): it only warns. */
+  voltage_delta_mv?: number; voltage_over?: boolean;
+  /** Seconds past the time the owner gave. The reminder every hour is for the screens: this server raises no alarm and sends no notification for it. */
+  overdue_s?: number;
+  /** The session was opened and perhaps ended on the node without this server (a screen with no network): what the node said when it was heard again is in the book. */
+  reconciled?: boolean;
+  /** The serial of the module the session is about and where its history is: the link to the book of batteries (`GET /api/v1/solar/batteries?serial=`). */
+  battery?: string; book?: string;
 }
+
+/** Who gives the order: an operator may open and close the sessions that take nothing away for good; to retire a battery (the cases long and swap) an administrator is needed. */
+export type ServiceRole = "admin" | "operator";
 
 export interface BookEvent {
   kind: "installed" | "service_start" | "service_end" | "replaced_by" | "replaces" | "retired" | "reinstated" | "moved" | "note";
@@ -84,6 +97,8 @@ export interface BatteryServiceOptions {
   audit: AuditLog;
   now?: () => number;
   store?: BookStore;
+  /** service.max_voltage_delta_mv: above this difference of voltage the session is marked (500 by default); it only warns. */
+  maxVoltageDeltaMv?: number;
 }
 
 const NAME = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -126,7 +141,7 @@ export function parseServiceState(value: unknown): SolarServiceState {
 const OP_FIELDS: Record<Op, { need: string[]; may: string[] }> = {
   start: { need: ["case", "expected_minutes"], may: ["origin", "battery", "position", "bridge"] },
   step: { need: ["to"], may: [] },
-  answer: { need: ["answer"], may: ["serial"] },
+  answer: { need: ["answer"], may: ["serial", "serial_source"] },
   extend: { need: ["add_minutes"], may: [] },
   close: { need: [], may: ["reason"] },
   cancel: { need: [], may: ["reason"] },
@@ -163,7 +178,16 @@ export class BatteryService {
     return session && session.phase !== "closed" && session.phase !== "cancelled" ? session : undefined;
   }
 
-  send(actor: string, input: Record<string, unknown>): ServiceOrder {
+  /** The open session of a group, if there is one. While it is, nothing is written to the batteries of the group and the faults it seems to have are not raised. */
+  openSession(node: string, device: string): ServiceSession | undefined { const open = this.#open(node, device); return open ? { ...open } : undefined; }
+  /** The groups of a node that have an open session (only while the mode is on). */
+  openDevices(node: string): string[] {
+    if (!this.enabled) return [];
+    return [...this.#sessions.values()].filter(item => item.node === node && item.phase !== "closed" && item.phase !== "cancelled").map(item => item.device);
+  }
+  get maxVoltageDeltaMv(): number { return this.options.maxVoltageDeltaMv ?? 500; }
+
+  send(actor: string, input: Record<string, unknown>, role: ServiceRole = "admin"): ServiceOrder {
     const { node, device, op } = input;
     const denied = (code: string, message: string, status: number, extra?: { busy_by?: string }): BatteryServiceError => {
       this.options.audit.record({ action: "battery_service.request", outcome: "denied", actor, target: `${String(node).slice(0, 64)}/${String(device).slice(0, 64)}`, detail: `${String(op).slice(0, 16)} ${code}` });
@@ -179,12 +203,21 @@ export class BatteryService {
     if (op === "start" && input.case === "add" && input.battery !== undefined) throw denied("invalid_request", "adding a battery takes none: the start carries no battery", 400);
     if (op === "start" && input.case !== "add" && input.battery === undefined) throw denied("invalid_request", `the case ${String(input.case)} needs the battery that is taken`, 400);
     if (op === "answer" && (input.answer === "new_battery") !== (input.serial !== undefined)) throw denied("invalid_request", "the serial goes with the answer new_battery and with no other", 400);
+    if (op === "answer" && input.answer === "new_battery" && input.serial_source !== "qr") throw denied("qr_required", "the new battery is registered only from its code read with a camera", 422);
+    if (op === "answer" && input.answer !== "new_battery" && input.serial_source !== undefined) throw denied("invalid_request", "the source of the serial goes only with the answer new_battery", 400);
     let sessionId = input.session_id;
     if (op === "start") sessionId = sessionId ?? randomBytes(8).toString("hex");
     if (typeof sessionId !== "string" || !HEX16.test(sessionId)) throw denied("invalid_request", "the session is 16 hexadecimal digits", 400);
     if (!this.options.known(node, device)) throw denied("unknown_device", "no battery group of that name is reporting", 404);
     this.#expire();
     const open = this.#open(node, device);
+    // Taking a battery out for good is the administrator's: an operator opens and closes the stops that bring the same battery back, and the addition of one.
+    const retires = (value: unknown): boolean => value === "long" || value === "swap";
+    if (role !== "admin") {
+      if (op === "start" && retires(input.case)) throw denied("administrator_needed", "retiring a battery is for an administrator", 403);
+      if (op !== "start" && open && retires(open.case)) throw denied("administrator_needed", "a session that retires a battery is for an administrator", 403);
+      if (op === "answer" && input.answer === "leave_retired") throw denied("administrator_needed", "retiring a battery is for an administrator", 403);
+    }
     if (op === "start") {
       if (open) throw denied("busy", "that group already has an open session", 409, { busy_by: open.by ?? "" });
     } else {
@@ -233,11 +266,22 @@ export class BatteryService {
     const now = this.#now();
     const session: ServiceSession = {
       node, device: state.device, session_id: state.session_id, case: state.case, phase: state.phase, group_data: state.group_data, elapsed_s: state.elapsed_s, overdue: state.overdue, question: state.question, at_ms: now,
+      ...(state.origin === undefined ? {} : { origin: state.origin }),
+      ...(state.voltage_delta_mv === undefined ? {} : { voltage_delta_mv: state.voltage_delta_mv, voltage_over: Math.abs(state.voltage_delta_mv) > this.maxVoltageDeltaMv }),
+      ...(state.overdue && state.expected_s !== undefined && state.elapsed_s > state.expected_s ? { overdue_s: state.elapsed_s - state.expected_s } : {}),
+      ...(!before && !this.#expected.has(state.session_id) ? { reconciled: true } : {}),
       ...(state.blind_from === undefined ? {} : { blind_from: state.blind_from }), ...(state.expected_s === undefined ? {} : { expected_s: state.expected_s }),
       ...(state.outcome === undefined ? {} : { outcome: state.outcome }), ...(state.by === undefined ? {} : { by: state.by }),
     };
     this.#sessions.set(key, session);
     const wanted = this.#expected.get(state.session_id) ?? { battery: state.battery?.serial, position: state.position, case: state.case };
+    if (wanted.battery) { session.battery = wanted.battery; session.book = `/api/v1/solar/batteries?serial=${encodeURIComponent(wanted.battery)}`; }
+    // A session that was ended on the node without this server (the screen has its own switch, service.local): the module that came in is the only serial seen that was not expected.
+    if (!wanted.confirmed && (state.outcome === "replaced" || state.outcome === "added") && state.modules_seen) {
+      const known = new Set(state.modules_expected ?? []);
+      const fresh = state.modules_seen.map(item => item.serial).filter(serial => !known.has(serial) && serial !== wanted.battery);
+      if (fresh.length === 1) wanted.confirmed = fresh[0];
+    }
     if (state.battery?.serial && wanted.battery === undefined) wanted.battery = state.battery.serial;
     this.#expected.set(state.session_id, wanted);
     const isNew = !before || before.session_id !== state.session_id;

@@ -25,6 +25,8 @@ export interface PortSettingsOptions {
   enabled: () => boolean;
   /** Whether a battery of that name of that node is reporting. */
   known: (node: string, device: string) => boolean;
+  /** Whether the group has a service session open (the battery service mode): its settings are not changed meanwhile. */
+  blocked?: (node: string, device: string) => boolean;
   publish: (topic: string, payload: string) => void;
   /** The payload to publish, signed when node orders are signed. */
   sign?: (command: Record<string, unknown>) => string;
@@ -78,6 +80,7 @@ export class PortSettingsService {
     const limits = command.cell_limits;
     if (limits && !(limits.low_alarm_mv <= limits.low_warn_mv && limits.low_warn_mv < limits.high_warn_mv && limits.high_warn_mv <= limits.high_alarm_mv)) throw denied("invalid_request", "the cell limits are out of order", 400);
     if (!this.options.known(node, device)) throw denied("unknown_device", "no battery of that name is reporting", 404);
+    if (this.options.blocked?.(node, device)) throw denied("service_session_open", "that group is in service: its settings are not changed meanwhile", 409);
     this.#expire();
     if (this.#orders.some(order => order.state === "waiting" && order.node === node && order.device === device)) throw denied("busy", "a change of that port is still waiting for its answer", 409);
     const plain = command as unknown as Record<string, unknown>;

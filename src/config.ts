@@ -120,6 +120,8 @@ export type ArmorConfig = {
   firmwareUnsignedUploads: boolean;
   /** The store of firmware packages (see firmware_store.ts): ARMOR_FIRMWARE_STORE=1 turns it on (off by default), ARMOR_FIRMWARE_STORE_DIR is where it keeps them (default: firmware-store in the data folder), ARMOR_FIRMWARE_STORE_INBOX the folder of this machine that is read when an administrator asks (default: inbox inside the store) and ARMOR_FIRMWARE_STORE_KEEP how many versions of each type and board stay before the older ones go to the archive (3; 1 to 20). */
   firmwareStore: { enabled: boolean; dir: string; inbox: string; keep: number };
+  /** ARMOR_SERVICE_MAX_VOLTAGE_DELTA_MV: the difference of voltage between a battery that comes back and its group above which the service mode marks the session; it only warns (50 to 5000; 500). */
+  serviceMaxVoltageDeltaMv: number;
   /** ARMOR_PANEL_ORIGIN: the address people open that second origin at when it is not the one the request came to (a proxy in front, another name for the same machine); null when not set. */
   panelOrigin: string | null;
   dataDir: string;
@@ -604,6 +606,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
       inbox: path.resolve(env.ARMOR_FIRMWARE_STORE_INBOX?.trim() || path.join(env.ARMOR_FIRMWARE_STORE_DIR?.trim() || path.join(dataDir, "firmware-store"), "inbox")),
       keep: integer(env, "ARMOR_FIRMWARE_STORE_KEEP", 3, 1, 20),
     },
+    serviceMaxVoltageDeltaMv: integer(env, "ARMOR_SERVICE_MAX_VOLTAGE_DELTA_MV", 500, 50, 5000),
     dataDir,
     ffmpegPath: env.ARMOR_FFMPEG_PATH?.trim() ?? "",
     maxMjpegRelays: integer(env, "ARMOR_MAX_MJPEG_RELAYS", 8, 1, 64),

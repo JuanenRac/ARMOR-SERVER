@@ -43,6 +43,8 @@ export type BatteryWriteOptions = {
    * only the tests of the transfer itself do. Keeping and checking an image stays possible (it is preparation, nothing is sent).
    */
   allowFirmwareSend?: boolean;
+  /** Whether a battery group of the node that answers on this console port has a service session open (the battery service mode): nothing is written to it meanwhile. */
+  serviceBlocks?: (node: string, port: number) => boolean;
   /** Publish to the broker; throws when it is not connected. */
   publish: (topic: string, payload: string) => void;
   audit: AuditLog;
@@ -67,7 +69,7 @@ type Kept = { bytes: Buffer; info: ImageInfo; atMs: number };
 const CHUNK = BATTERY_CATALOG.limits.chunk_bytes;
 
 export class BatteryWriteService {
-  readonly #o: Required<Omit<BatteryWriteOptions, "file" | "sign">> & { file?: string; sign?: BatteryWriteOptions["sign"] };
+  readonly #o: Required<Omit<BatteryWriteOptions, "file" | "sign" | "serviceBlocks">> & { file?: string; sign?: BatteryWriteOptions["sign"]; serviceBlocks?: BatteryWriteOptions["serviceBlocks"] };
   readonly #records = new Map<string, BatteryOperation>();
   readonly #private = new Map<string, Private>();
   readonly #pending = new Map<string, Pending>();
@@ -164,6 +166,7 @@ export class BatteryWriteService {
     // battery before is enough, and the node itself checks what answers on the console.
     const quiet = op === "firmware_update" || op === "write_barcode";
     if (!this.#o.solar.list().some(view => view.node_id === node && view.kind === "battery" && (quiet || !view.stale) && !view.example)) return denied("unknown_node", "no battery of that node is reporting", 404);
+    if (this.#o.serviceBlocks?.(node, port)) return denied("service_session_open", "that battery group is in service: nothing is written to it meanwhile", 409);
     this.#sweepNow();
     for (const record of this.#records.values()) {
       if (record.node !== node || record.port !== port) continue;
@@ -252,6 +255,7 @@ export class BatteryWriteService {
     };
     if (record?.op === "firmware_update" && !this.firmwareSend) return denied("disabled", "sending firmware to a battery is blocked");
     if (!record) return denied("unknown_operation", "no such operation", 404);
+    if (this.#o.serviceBlocks?.(record.node, record.port)) return denied("service_session_open", "that battery group is in service: nothing is written to it meanwhile");
     this.#sweepNow();
     const secret = this.#private.get(id);
     if (record.stage === "expired") return denied("expired", "the operation was armed too long ago: arm it again");

@@ -132,7 +132,7 @@ it("a swap registers the new module only with the serial the owner confirmed, ne
   say(service, { case: "swap", phase: "preparing" });
   say(service, { case: "swap", phase: "awaiting_answer", question: "serial_new", modules_seen: [{ n: 4, serial: NEW }] });
   assert.equal(service.book().some(entry => entry.serial === NEW), false);   // seen, not registered
-  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW });
+  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW, serial_source: "qr" });
   accepted(service, answer);
   say(service, { case: "swap", phase: "closed", outcome: "replaced", reason: "worn out", timestamp_ms: 9 });
   const book = Object.fromEntries(service.book().map(entry => [entry.serial, entry]));
@@ -147,7 +147,7 @@ it("an answer the node refused is not remembered, and a closed swap without an a
   const { service } = make();
   accepted(service, service.send("alice", { ...start, case: "swap" }));
   say(service, { case: "swap", phase: "preparing" });
-  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW });
+  const answer = service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW, serial_source: "qr" });
   service.handleResult(parseServiceResult({ kind: "solar_service_result", node_id: "solar-1", timestamp_ms: 6, command_id: answer.id, session_id: SESSION, device: "battery-1", op: "answer", accepted: false, refusal: "wrong_phase" }), "solar-1");
   assert.deepEqual([service.orders()[0].state, service.orders()[0].refusal], ["refused", "wrong_phase"]);
   say(service, { case: "swap", phase: "closed", outcome: "replaced", timestamp_ms: 9 });
@@ -158,7 +158,7 @@ it("adding a module registers it only when the owner said which", () => {
   const { service } = make();
   accepted(service, service.send("alice", { ...start, case: "add", battery: undefined, position: 9 }));
   say(service, { case: "add", phase: "preparing", battery: undefined, position: 9 });
-  accepted(service, service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW }));
+  accepted(service, service.send("alice", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW, serial_source: "qr" }));
   say(service, { case: "add", phase: "closed", outcome: "added", battery: undefined, position: 9, timestamp_ms: 9 });
   assert.deepEqual(service.book().map(entry => [entry.serial, entry.status, entry.position]), [[NEW, "installed", 9]]);
 });
@@ -220,4 +220,80 @@ it("gives up on a node that does not answer", () => {
   service.send("admin", start);
   later(31_000);
   assert.equal(service.orders()[0].state, "no_answer");
+});
+
+it("an operator opens and closes the stops that bring the same battery back, and only an administrator retires one", () => {
+  const { service } = make();
+  assert.equal(code(() => service.send("olga", { ...start, case: "long" }, "operator")), "administrator_needed");
+  assert.equal(code(() => service.send("olga", { ...start, case: "swap" }, "operator")), "administrator_needed");
+  accepted(service, service.send("olga", start, "operator"));
+  say(service, { phase: "removed", group_data: "none", by: "olga" });
+  accepted(service, service.send("olga", { node: "solar-1", device: "battery-1", op: "step", session_id: SESSION, to: "group_on" }, "operator"));
+  accepted(service, service.send("olga", { node: "solar-1", device: "battery-1", op: "close", session_id: SESSION }, "operator"));
+  assert.equal(code(() => service.send("olga", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "leave_retired" }, "operator")), "administrator_needed");
+  assert.doesNotThrow(() => service.send("admin", { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "leave_retired" }, "admin"));
+});
+
+it("an operator cannot move along a session that retires a battery", () => {
+  const { service, later } = make();
+  accepted(service, service.send("admin", { ...start, case: "swap" }));
+  say(service, { case: "swap", phase: "removed", group_data: "none" });
+  later(1000);
+  assert.equal(code(() => service.send("olga", { node: "solar-1", device: "battery-1", op: "extend", session_id: SESSION, add_minutes: 30 }, "operator")), "administrator_needed");
+  assert.doesNotThrow(() => service.send("admin", { node: "solar-1", device: "battery-1", op: "extend", session_id: SESSION, add_minutes: 30 }));
+});
+
+it("the new battery is registered only from its code read with a camera", () => {
+  const { service, last } = make();
+  accepted(service, service.send("alice", { ...start, case: "swap" }));
+  say(service, { case: "swap", phase: "awaiting_answer", question: "serial_new", modules_seen: [{ n: 4, serial: NEW }] });
+  const typed = { node: "solar-1", device: "battery-1", op: "answer", session_id: SESSION, answer: "new_battery", serial: NEW };
+  assert.equal(code(() => service.send("alice", typed)), "qr_required");
+  assert.equal(code(() => service.send("alice", { ...typed, serial_source: "typed" })), "qr_required");
+  assert.equal(code(() => service.send("alice", { ...typed, answer: "missing_battery", serial: undefined, serial_source: "qr" })), "invalid_request");
+  service.send("alice", { ...typed, serial_source: "qr" });
+  assert.equal(last().serial_source, "qr");
+});
+
+it("a difference of voltage over 500 mV is marked and only warns; the time past is told for the screens", () => {
+  const { service } = make();
+  assert.equal(service.maxVoltageDeltaMv, 500);
+  say(service, { phase: "awaiting_answer", question: "voltage_mismatch", voltage_delta_mv: 620, overdue: true, expected_s: 600, elapsed_s: 4200 });
+  const session = service.sessions()[0];
+  assert.deepEqual([session.voltage_over, session.overdue_s], [true, 3600]);
+  say(service, { phase: "awaiting_answer", question: "voltage_mismatch", voltage_delta_mv: 120, timestamp_ms: 9 });
+  assert.equal(service.sessions()[0].voltage_over, false);
+});
+
+it("the voltage threshold comes from the settings", () => {
+  const service = new BatteryService({ enabled: () => true, known: () => true, publish: () => undefined, audit: { record: () => undefined }, maxVoltageDeltaMv: 300 });
+  service.handleState(state({ voltage_delta_mv: 350, question: "voltage_mismatch", phase: "awaiting_answer" }), "solar-1");
+  assert.equal(service.sessions()[0].voltage_over, true);
+});
+
+it("a session of the screen with no network is taken when the node speaks again, with the new module it saw, and is marked as reconciled", () => {
+  const { service } = make();
+  say(service, { case: "swap", phase: "closed", outcome: "replaced", origin: "screen", group_data: "reading", modules_expected: [OLD], modules_seen: [{ n: 4, serial: NEW }], reason: "worn" });
+  const [session] = service.sessions();
+  assert.deepEqual([session.reconciled, session.origin, session.outcome], [true, "screen", "replaced"]);
+  assert.equal(service.book().find(entry => entry.serial === OLD)?.status, "retired");
+  assert.equal(service.book().find(entry => entry.serial === NEW)?.status, "installed");
+});
+
+it("knows which groups of a node have a session open, only while the mode is on", () => {
+  const { service } = make();
+  say(service, { phase: "removed", group_data: "none" });
+  assert.deepEqual(service.openDevices("solar-1"), ["battery-1"]);
+  assert.deepEqual(service.openDevices("solar-2"), []);
+  assert.notEqual(service.openSession("solar-1", "battery-1"), undefined);
+  say(service, { phase: "closed", outcome: "reinstated", timestamp_ms: 9 });
+  assert.deepEqual(service.openDevices("solar-1"), []);
+  assert.deepEqual(make(false).service.openDevices("solar-1"), []);
+});
+
+it("a session says which module it is about and where its history is", () => {
+  const { service } = make();
+  accepted(service, service.send("alice", start));
+  say(service, { phase: "removed", group_data: "none" });
+  assert.deepEqual([service.sessions()[0].battery, service.sessions()[0].book], [OLD, `/api/v1/solar/batteries?serial=${OLD}`]);
 });

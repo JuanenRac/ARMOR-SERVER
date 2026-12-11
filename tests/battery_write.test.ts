@@ -75,7 +75,7 @@ test("the values of an operation are checked against the table", () => {
 
 const battery = (node = "solar-1", device = "pack", stale = false): SolarBattery => ({ kind: "battery", node_id: node, device, timestamp_ms: 1, modules: 1, voltage_v: 51, current_a: 0, stack: [{ n: 1, present: true }] }) as SolarBattery & { stale?: boolean };
 
-function bench(options: { enabled?: boolean; allowFirmwareSend?: boolean; publishFails?: boolean; file?: string; pieceWaitMs?: number } = {}) {
+function bench(options: { enabled?: boolean; allowFirmwareSend?: boolean; publishFails?: boolean; file?: string; pieceWaitMs?: number; serviceBlocks?: (node: string, port: number) => boolean } = {}) {
   let clock = 1_000_000;
   const sent: Array<{ topic: string; payload: Record<string, unknown> }> = [];
   const audit: AuditEvent[] = [];
@@ -84,6 +84,7 @@ function bench(options: { enabled?: boolean; allowFirmwareSend?: boolean; publis
   solar.ingest(battery());
   let counter = 0;
   const service = new BatteryWriteService({
+    ...(options.serviceBlocks ? { serviceBlocks: options.serviceBlocks } : {}),
     enabled: options.enabled ?? true, allowFirmwareSend: options.allowFirmwareSend ?? true, solar, audit: log, now: () => clock, random: () => `c${String(++counter).padStart(15, "0")}`, pieceWaitMs: options.pieceWaitMs ?? 5000, file: options.file,
     publish: (topic, payload) => { if (options.publishFails) throw new Error("down"); sent.push({ topic, payload: JSON.parse(payload) as Record<string, unknown> }); },
   });
@@ -581,4 +582,15 @@ test("a campaign goes module by module: wrong module, a failure that stops it, t
   assert.equal(only(b).state, "return_cable");
   assert.equal(b.campaigns.finish("ana", started.id).state, "done");
   assert.ok(b.audit.some(event => event.action === "battery.campaign" && event.outcome === "failed"));
+});
+
+test("nothing is armed or executed on a battery group that is in service", () => {
+  let inService = false;
+  const b = bench({ serviceBlocks: (node, port) => inService && node === "solar-1" && port === 2 });
+  const record = b.service.arm("ana", outputOff);
+  b.armed();
+  inService = true;
+  assert.equal(code(() => b.service.arm("ana", outputOff)), "service_session_open");
+  assert.equal(code(() => b.service.execute("ana", record.id, outputOff.serial)), "service_session_open");
+  assert.equal(code(() => b.service.arm("ana", { ...outputOff, port: 3 })), undefined, "another port is not touched");
 });

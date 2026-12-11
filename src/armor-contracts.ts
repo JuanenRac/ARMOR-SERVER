@@ -598,6 +598,7 @@ export type SolarServiceCommand = {
   to?: "group_off" | "removed" | "rewired" | "group_on" | "verifying";
   answer?: "keep_waiting" | "leave_retired" | "new_battery" | "missing_battery" | "accept_voltage" | "check_cable";
   serial?: string;
+  serial_source?: "qr";
   add_minutes?: number;
   reason?: string;
 };

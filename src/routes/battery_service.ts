@@ -9,7 +9,7 @@ import type { AppContext } from "../context.js";
 import { BatteryServiceError } from "../battery_service.js";
 
 export function registerBatteryServiceRoutes(app: Express, context: AppContext): void {
-  const { batteryService, requireAdmin, studioSessions, audit, studioUser } = context;
+  const { batteryService, requireOperator, studioSessions, audit, studioUser } = context;
   const orderLimit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many orders to nodes", code: "rate_limited" } });
   const requireFreshProof: RequestHandler = (request, response, next) => {
     if (studioSessions.elevated(request)) return next();
@@ -18,15 +18,18 @@ export function registerBatteryServiceRoutes(app: Express, context: AppContext):
   };
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null && !Buffer.isBuffer(request.body) ? request.body as Record<string, unknown> : {});
 
-  app.get("/api/v1/solar/service", requireAdmin, (_request, response) => response.json({ enabled: batteryService.enabled, sessions: batteryService.sessions(), orders: batteryService.orders() }));
+  app.get("/api/v1/solar/service", requireOperator, (_request, response) => response.json({ enabled: batteryService.enabled, settings: { max_voltage_delta_mv: batteryService.maxVoltageDeltaMv, reminder_minutes: 60, reminder_on: "screen" }, sessions: batteryService.sessions(), orders: batteryService.orders() }));
 
-  app.post("/api/v1/solar/service", requireAdmin, requireFreshProof, orderLimit, (request, response) => {
-    try { return response.status(202).json(batteryService.send(studioUser(request)?.username ?? "administrator", body(request))); }
+  app.post("/api/v1/solar/service", requireOperator, requireFreshProof, orderLimit, (request, response) => {
+    try { return response.status(202).json(batteryService.send(studioUser(request)?.username ?? "operator", body(request), studioUser(request)?.role === "admin" ? "admin" : "operator")); }
     catch (error) {
       if (error instanceof BatteryServiceError) return response.status(error.status).json({ error: error.message, code: error.code, ...(error.busy_by === undefined ? {} : { busy_by: error.busy_by }) });
       return response.status(500).json({ error: "internal error" });
     }
   });
 
-  app.get("/api/v1/solar/batteries", requireAdmin, (_request, response) => response.json({ batteries: batteryService.book() }));
+  app.get("/api/v1/solar/batteries", requireOperator, (request, response) => {
+    const serial = typeof request.query.serial === "string" ? request.query.serial : undefined;
+    return response.json({ batteries: batteryService.book().filter(entry => serial === undefined || entry.serial === serial) });
+  });
 }

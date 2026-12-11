@@ -569,16 +569,30 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     else if (view.family === "solar") for (const item of solar.list()) { if (item.node_id === node) alarmRules.handleSolarStale(node, item.device, true); }
     else if (store.snapshot().nodes[node] || store.wallPanels().some(panel => panel.id === node)) alarmRules.handleEvent({ type: "node", node_id: node, from: "online", to: "offline" });
   };
+  // The service mode (a group of batteries in maintenance) is built a little below; what it says is read when something happens, never before.
+  const serviceHolder: { service?: BatteryService } = {};
+  const inService = (node: string, device: string): boolean => serviceHolder.service?.openSession(node, device) !== undefined && serviceHolder.service.enabled;
+  /** The console ports of the modules of the battery groups of a node that have a service session open: with one open, nothing is written to those batteries. */
+  const serviceBlocksPort = (node: string, port: number): boolean => (serviceHolder.service?.openDevices(node) ?? []).some(device => {
+    const view = solar.list().find(item => item.node_id === node && item.device === device && item.kind === "battery");
+    const ports = view?.reading.kind === "battery" ? (view.reading.stack ?? []).flatMap(module => (module.console_port === undefined ? [] : [module.console_port])) : [];
+    return ports.length > 0 ? ports.includes(port) : new RegExp(`(^|[^0-9])${port}$`).test(device);
+  });
   const portSettings = new PortSettingsService({
+    blocked: inService,
     enabled: () => securitySettings.get("solar.port_settings"), sign: signNodeOrder, audit, now: overrides.now,
     known: (node, device) => solar.list().some(item => item.node_id === node && item.device === device && item.kind === "battery" && !item.example),
     publish: (topic, payload) => { if (!controlLink.publish) throw new Error("the MQTT broker is not connected"); controlLink.publish(topic, payload); },
   });
   const batteryService = new BatteryService({
+    maxVoltageDeltaMv: config.serviceMaxVoltageDeltaMv,
     enabled: () => securitySettings.get("solar.service"), sign: signNodeOrder, audit, now: overrides.now, store: fileBookStore(path.join(config.dataDir, "battery-book.json")),
     known: (node, device) => solar.list().some(item => item.node_id === node && item.device === device && item.kind === "battery" && !item.example),
     publish: (topic, payload) => { if (!controlLink.publish) throw new Error("the MQTT broker is not connected"); controlLink.publish(topic, payload); },
   });
+  serviceHolder.service = batteryService;
+  alarmRules.serviceOpen = inService;
+  batteryNotices.serving = alarm => alarm.source.type === "solar" && alarm.source.id.includes("/") && inService(alarm.source.id.slice(0, alarm.source.id.indexOf("/")), alarm.source.id.slice(alarm.source.id.indexOf("/") + 1));
   const nodeControl = new NodeControlService({
     sign: signNodeOrder,
     publish: (topic, payload) => { if (!controlLink.publish) throw new Error("the MQTT broker is not connected"); controlLink.publish(topic, payload); },
@@ -647,6 +661,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     },
   });
   const batteryWrite = new BatteryWriteService({
+    serviceBlocks: serviceBlocksPort,
     sign: signNodeOrder,
     enabled: () => securitySettings.get("solar.battery_write"), solar, audit, now: overrides.now, file: path.join(config.dataDir, "battery_ops.json"),
     publish: (topic, payload) => { if (!batteryLink.publish) throw new Error("the MQTT broker is not connected"); batteryLink.publish(topic, payload); },

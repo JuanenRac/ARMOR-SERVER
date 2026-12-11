@@ -4,11 +4,11 @@ import { test as it } from "node:test";
 
 import { PortSettingsService, parsePortSettingsResult, portSettingsTopic } from "../src/port_settings.js";
 
-function make(enabled = true) {
+function make(enabled = true, blocked?: () => boolean) {
   const sent: { topic: string; payload: string }[] = [];
   let now = 1_000_000;
   const service = new PortSettingsService({
-    enabled: () => enabled, known: (node, device) => node === "solar-1" && device === "battery-1",
+    ...(blocked ? { blocked } : {}), enabled: () => enabled, known: (node, device) => node === "solar-1" && device === "battery-1",
     publish: (topic, payload) => { sent.push({ topic, payload }); }, audit: { record: () => undefined }, now: () => now,
   });
   return { service, sent, later: (ms: number) => { now += ms; } };
@@ -51,3 +51,12 @@ const code = (run: () => unknown): string => { try { run(); } catch (error) { re
     assert.equal(portSettingsTopic("armor/solar/solar-1/settings/command"), undefined);
     assert.throws(() => parsePortSettingsResult({ kind: "solar_port_settings_result", node_id: "solar-1", timestamp_ms: 1, command_id: "a1a1a1a112345678", device: "battery-1", accepted: true, refusal: "invalid" }));
   });
+
+it("does not change the settings of a group that is in service", () => {
+  let inService = true;
+  const { service, sent } = make(true, () => inService);
+  assert.throws(() => service.send("admin", good), (error: { code?: string }) => error.code === "service_session_open");
+  assert.equal(sent.length, 0);
+  inService = false;
+  assert.doesNotThrow(() => service.send("admin", good));
+});
