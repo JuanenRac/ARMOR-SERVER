@@ -7,6 +7,8 @@ Every route the code registers, with who may call it and the file that registers
 | PATCH | `/api/v1/account` | none here | `routes/users.ts` |
 | PUT | `/api/v1/account/panic-phrase` | none here | `routes/users.ts` |
 | PUT | `/api/v1/account/pin` | none here | `routes/users.ts` |
+| DELETE | `/api/v1/admin/apps/:app` | administrator, fresh proof of identity | `routes/app_updates.ts` |
+| POST | `/api/v1/admin/apps/upload` | administrator, fresh proof of identity | `routes/app_updates.ts` |
 | GET | `/api/v1/admin/backup` | administrator | `routes/backup.ts` |
 | PUT | `/api/v1/admin/backup` | administrator, fresh proof of identity | `routes/backup.ts` |
 | POST | `/api/v1/admin/backup/run` | administrator, fresh proof of identity | `routes/backup.ts` |
@@ -116,6 +118,8 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/alarms/:id/acknowledge` | operator | `routes/alarms.ts` |
 | POST | `/api/v1/alarms/:id/false-alarm` | operator | `routes/alarms.ts` |
 | POST | `/api/v1/alarms/acknowledge` | operator | `routes/alarms.ts` |
+| GET | `/api/v1/apps` | operator | `routes/app_updates.ts` |
+| GET | `/api/v1/apps/:app/apk` | operator | `routes/app_updates.ts` |
 | GET | `/api/v1/audit` | administrator | `routes/system.ts` |
 | GET | `/api/v1/automations` | operator | `routes/alarms.ts` |
 | POST | `/api/v1/automations` | operator | `routes/alarms.ts` |

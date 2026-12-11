@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The Android apps can be updated from the machine, without GitHub (off by default):** an administrator uploads the APK of the phone app or of the watch app (or it arrives inside a signed update file), the server reads its version and signing certificate from the file, and a signed-in app can ask what is held (`GET /api/v1/apps`) and download it. An upload is refused when it is not one of these apps, does not match the SHA-256 given with it, is not newer than the one held or is signed with another certificate. Option `admin.app_updates` (`ARMOR_APP_UPDATES=1`).
 - **The further readings of a solar node are accepted, kept and given to a wall screen:** the chemistry, nominal voltage and cell limits of a battery port, a maker written in the port settings, the manufacture date, own clock and charge per cell of a module, and the three phases of an inverter. Update the server before a node that sends them.
 - The catalogue of protocols has the Pylontech system commands and PACE, and says what proof each protocol has.
 

@@ -176,6 +176,14 @@ export type ArmorConfig = {
   updateBundle: boolean;
   /** The largest such file this server receives, in MB (ARMOR_UPDATE_BUNDLE_MAX_MB, 1 to 2048; 300). */
   updateBundleMaxMb: number;
+  /** Whether this machine offers the Android apps it holds to the apps on the local network, and an administrator may upload an APK. Off unless ARMOR_APP_UPDATES=1. */
+  appUpdates: boolean;
+  /** The largest APK this server receives, in MB (ARMOR_APP_UPDATES_MAX_MB, 1 to 1024; 200). */
+  appUpdateMaxMb: number;
+  /** Where the maintenance helper leaves the apps of a signed update file (ARMOR_APP_RELEASES_DIR; the folder app-releases next to the data directory). This server only reads it. */
+  appBundleDir: string;
+  /** The SHA-256 of the signing certificates an app may carry (ARMOR_APP_CERT_SHA256, comma separated); empty: any, as long as phone and watch apps share one and it does not change. */
+  appCertSha256: string[];
   /** Whether this server may arm and disarm the panel of an alarm node. Off unless ARMOR_ALARM_COMMANDS=1; even then the node and the broker have to allow it too. */
   alarmCommands: boolean;
   /** ARMOR_DISARM_PIN=required: disarming from Studio, the phone or the wall panel needs the PIN of the signed-in user, and a user without a PIN cannot disarm. Otherwise a PIN is asked only of users who have one. */
@@ -483,6 +491,10 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const cm5Update = env.ARMOR_CM5_UPDATE === "1";
   const updateBundle = env.ARMOR_UPDATE_BUNDLE === "1";
   const updateBundleMaxMb = integer(env, "ARMOR_UPDATE_BUNDLE_MAX_MB", 300, 1, 2048);
+  const appUpdates = env.ARMOR_APP_UPDATES === "1";
+  const appUpdateMaxMb = integer(env, "ARMOR_APP_UPDATES_MAX_MB", 200, 1, 1024);
+  const appCertSha256 = (env.ARMOR_APP_CERT_SHA256 ?? "").split(",").map(one => one.replaceAll(":", "").trim().toLowerCase()).filter(Boolean);
+  if (appCertSha256.some(one => !/^[0-9a-f]{64}$/.test(one))) throw new Error("ARMOR_APP_CERT_SHA256 must be SHA-256 fingerprints of 64 hexadecimal characters, comma separated");
   const alarmCommands = env.ARMOR_ALARM_COMMANDS === "1";
   const disarmPinRequired = env.ARMOR_DISARM_PIN?.trim() === "required";
   const disarmPinEnv = disarmPinRequired ? "always" : env.ARMOR_DISARM_PIN?.trim() ? "if_set" : undefined;
@@ -510,6 +522,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   if (alarmCommands) warnings.push("ARMOR_ALARM_COMMANDS=1: this server may arm and disarm the panels of alarm nodes, and a disarm from here carries no PIN; keep the broker's access list and the nodes' own setting as strict as you want this to be.");
   if (cm5Update) warnings.push("ARMOR_CM5_UPDATE=1: an administrator may ask, from Studio or the phone, to update this machine's programs through the maintenance agent (a preview first, then the project typed again, a second proof of identity and a signed release are all required)");
   if (updateBundle) warnings.push("ARMOR_UPDATE_BUNDLE=1: an administrator may upload from Studio a signed file that updates this machine's programs without GitHub (it is checked first, and a service that is not well afterwards takes everything back)");
+  if (appUpdates) warnings.push("ARMOR_APP_UPDATES=1: this server offers the Android apps it holds to the apps on the local network, and an administrator may upload an APK (a phone only installs one signed with the certificate of the app it has, with a higher version code, when its person asks)");
   if (batteryWrite) warnings.push("ARMOR_BATTERY_WRITE=1: this server may order a gateway node to change what a Pylontech battery keeps (clock, counters, limits, outputs, serial number; sending firmware is blocked); some of it cannot be undone and can void the maker's warranty, and only an administrator who has just proved themselves again, with the battery's serial number typed, can do it");
   if (electricalSwitching) warnings.push("ARMOR_ELECTRICAL_SWITCHING=1: this server may send commands to the switches of electrical nodes; that is only for a bench, a lamp and a person present, until the installation has its own protections");
 
@@ -603,7 +616,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     alertMinTargets: integer(env, "ARMOR_ALERT_MIN_TARGETS", 1, 1, 20),
     cameraCheckS: integer(env, "ARMOR_CAMERA_CHECK_S", 20, 0, 3600),
     strictRoutes: env.ARMOR_STRICT_ROUTES === "1",
-    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, updateBundle, updateBundleMaxMb, alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
+    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, updateBundle, updateBundleMaxMb, appUpdates, appUpdateMaxMb, appCertSha256, appBundleDir: path.resolve(env.ARMOR_APP_RELEASES_DIR?.trim() || path.join(dataDir, "..", "app-releases")), alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
     tls,
     https: readSecondHttps(env, tls, saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     warnings,

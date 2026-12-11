@@ -47,6 +47,7 @@ import { controlTopic, maintenanceTopic, parseControlResult, parseMaintenance, r
 import { registerMaintenanceRoutes } from "./routes/maintenance.js";
 import { registerMachineUpdateRoutes } from "./routes/machine_update.js";
 import { registerUpdateBundleRoutes } from "./routes/update_bundle.js";
+import { registerAppUpdateRoutes } from "./routes/app_updates.js";
 import { networkTopic, parseNetworkMessage } from "./network.js";
 import { electricalTopic, parseElectricalMessage, parseElectricalResult } from "./electrical.js";
 import { alarmTopic, parseAlarmMessage, parseAlarmResult } from "./alarm.js";
@@ -238,6 +239,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerMaintenanceRoutes(app, context);
   registerMachineUpdateRoutes(app, context);
   registerUpdateBundleRoutes(app, context);
+  registerAppUpdateRoutes(app, context);
   registerAlarmRoutes(app, context);
   registerPanicGestureRoutes(app, context);
   registerEnrolmentRoutes(app, context);

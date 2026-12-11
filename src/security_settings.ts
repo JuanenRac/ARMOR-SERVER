@@ -15,6 +15,7 @@
  *   nodes.ingest_strict          on | off                  the shared ingest token is no longer taken by the routes the nodes speak to: each node has to hold its own token (derived from the shared one; an administrator reads it to provision a board). Off, the default, so the boards already in the field keep working; the settings answer lists the nodes that still spoke with the shared token (ARMOR_INGEST_STRICT=1 is where it starts)
  *   solar.battery_write          on | off                  this server may order a gateway node to write to a Pylontech battery (clock, counters, limits, outputs, serial number, firmware); off, the default: the routes answer 403 battery_write_disabled (ARMOR_BATTERY_WRITE=1 is where it starts; the node and the broker have to allow it too)
  *   admin.update_bundle          on | off                  an administrator may upload one signed file that updates this machine's programs without GitHub (it is checked first and nothing is installed until asked; a service that is not well afterwards takes everything back); off, the default: the routes answer 403 update_bundle_disabled (ARMOR_UPDATE_BUNDLE=1 is where it starts; the maintenance agent has its own switch)
+ *   admin.app_updates            on | off                  this server offers the Android apps it holds (phone and watch) to the apps on the local network, and an administrator may upload an APK; off, the default: no app is offered and the routes answer 403 app_updates_disabled (ARMOR_APP_UPDATES=1 is where it starts)
  *   admin.cm5_update             on | off                  Studio and the phone may ask the maintenance agent to update this machine's programs (a preview, then the project typed again and a signed release); off, the default: the routes answer 403 machine_update_disabled (ARMOR_CM5_UPDATE=1 is where it starts)
  *   commands.sign_node_orders   on | off                 the orders to the node itself (node_control_command), the battery orders (solar_battery_command) and the policy of the alarm panels (alarm_policy) are published with a nonce and an HMAC-SHA256 signature made with the key of the node, like the critical commands; a node that holds its key and has its own switch on reads only those. Off by default: a node without a key reads them unsigned, as before
  *   commands.require_sig        on | off                 the critical commands (alarm_command, electrical_command) are published with a nonce and an HMAC-SHA256 signature of this installation, so that neither the broker nor another identity on it can forge or replay one (off, the default: unsigned, as before; the nodes verify it once their firmware holds the key)
@@ -170,6 +171,7 @@ export type SecuritySettingsValues = {
   "solar.battery_write": boolean;
   "admin.cm5_update": boolean;
   "admin.update_bundle": boolean;
+  "admin.app_updates": boolean;
   "alarm.siren_fault_notice": boolean;
   "server.zone_feed": boolean;
   "server.zone_feed_signature": boolean;
@@ -272,6 +274,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "solar.battery_write": false,
   "admin.cm5_update": false,
   "admin.update_bundle": false,
+  "admin.app_updates": false,
   "alarm.siren_fault_notice": true,
   "server.zone_feed": true,
   "server.zone_feed_signature": true,
@@ -363,7 +366,7 @@ const NUMBER_RANGES: Partial<Record<keyof SecuritySettingsValues, { min: number;
   "media.retention_snapshot_days": MEDIA_RETENTION_DAYS, "media.retention_recording_days": MEDIA_RETENTION_DAYS, "reports.timeout_s": REPORT_TIMEOUT_S, "reports.queue_max": REPORT_QUEUE_MAX, "reports.requests_per_minute": REPORT_REQUESTS_PER_MINUTE };
 
 /** The options that start from the environment of the server (where they start) and are written to the file only once someone sets them in Studio, so the environment still decides the others. */
-const ENVIRONMENT_START_KEYS: readonly string[] = ["nodes.ingest_strict", "solar.battery_write", "admin.cm5_update", "admin.update_bundle"];
+const ENVIRONMENT_START_KEYS: readonly string[] = ["nodes.ingest_strict", "solar.battery_write", "admin.cm5_update", "admin.update_bundle", "admin.app_updates"];
 
 /** The features of the second phase of the vision service that read personal data: each has a switch and an acknowledgement of its privacy notice. */
 export const VISION_PERSONAL_FEATURES = ["semantic_search", "plates", "faces"] as const;
@@ -506,6 +509,7 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "vision.semantic_search_ack" || key === "vision.plates_ack" || key === "vision.faces_ack") return false;   // reading a notice is not a loss of protection
   if (key === "summary.daily" || key === "vision.heatmap" || key === "metrics.prometheus" || key === "ingest.recording") return from === false && to === true;   // a report about what happens in the house is a way in for whoever may ask: turning it on is the loss
   if (key === "vision.activity_events") return from === true && to === false;   // on by default: a source of alarms that is taken away defends less
+  if (key === "admin.app_updates") return from === false && to === true;   // a way to hand an app to the phones of the house: turning it on is the loss
   if (key === "admin.update_bundle") return from === false && to === true;   // a way to put programs on this machine from Studio: turning it on is the loss
   if (key === "solar.battery_write" || key === "admin.cm5_update") return from === false && to === true;   // a way to write to batteries or to update the machine from Studio: turning it on is the loss
   if (key === "nodes.ingest_strict") return from === true && to === false;   // the shared token taken again: the loss
