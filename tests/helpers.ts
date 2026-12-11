@@ -17,8 +17,18 @@ export const SECRETS = {
   ARMOR_STUDIO_PASSWORD: "correct-horse-battery",
 };
 
+// Every test file runs in its own process: what it made is removed when that process ends.
+const made: string[] = [];
+process.on("exit", () => {
+  for (const dir of made) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* a file still open: the system cleans it later */ }
+  }
+});
+
 export function tempDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "armor-test-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "armor-test-"));
+  made.push(dir);
+  return dir;
 }
 
 export function testConfig(extra: Record<string, string> = {}): ArmorConfig {
