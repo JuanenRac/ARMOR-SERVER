@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { readApk } from "../src/apk_info.js";
+import { RELEASE_APP_CERT_SHA256 } from "../src/config.js";
 import { startServer, studioCookie, tempDir, type Running } from "./helpers.js";
 
 // ---- an APK made here: a zip with a compiled manifest and an APK signing block ---------------------------------------------------------------------
@@ -54,7 +55,8 @@ export function makeApk(options: Made = {}): Buffer {
 
 const sha = (data: Buffer | string) => crypto.createHash("sha256").update(data).digest("hex");
 const CERT = sha("the certificate of the maintainer");
-const ON = () => ({ ARMOR_APP_UPDATES: "1", ARMOR_APP_RELEASES_DIR: tempDir() });
+// The APKs made here carry their own certificate, so the one of the releases is not asked for.
+const ON = () => ({ ARMOR_APP_UPDATES: "1", ARMOR_APP_RELEASES_DIR: tempDir(), ARMOR_APP_CERT_SHA256: "" });
 
 const answer = async (response: Response) => {
   const text = await response.text();
@@ -165,6 +167,15 @@ test("an upload that must not be offered is refused and nothing is left", async 
 
 test("only the certificates that were named are taken, when they were named", async () => {
   await withServer({ ...ON(), ARMOR_APP_CERT_SHA256: sha("another certificate") }, async (running, cookie) => {
+    const sent = await upload(running, cookie, makeApk());
+    assert.deepEqual([sent.status, sent.body.error], [409, "other_certificate"]);
+  });
+});
+
+test("without a list of certificates, only the one of the releases is taken", async () => {
+  const { ARMOR_APP_CERT_SHA256: _, ...env } = ON();
+  await withServer(env, async (running, cookie) => {
+    assert.deepEqual(running.config.appCertSha256, [RELEASE_APP_CERT_SHA256]);
     const sent = await upload(running, cookie, makeApk());
     assert.deepEqual([sent.status, sent.body.error], [409, "other_certificate"]);
   });

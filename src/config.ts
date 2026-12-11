@@ -15,6 +15,9 @@ import { DEFAULT_SENSOR_FIELDS } from "./daily_log.js";
 import { parseVisionServiceUrl } from "./security_settings.js";
 import { parseHeartbeatUrl } from "./heartbeat.js";
 
+/** The signing certificate of the published phone and watch apps: public, it is inside every APK. */
+export const RELEASE_APP_CERT_SHA256 = "bd3b69f941dbe251dd782ab38d9eff4fe2bf3f737cc851f9786936d071910873";
+
 export const MIN_SECRET_LENGTH = 24;
 
 export type ArmorConfig = {
@@ -182,7 +185,7 @@ export type ArmorConfig = {
   appUpdateMaxMb: number;
   /** Where the maintenance helper leaves the apps of a signed update file (ARMOR_APP_RELEASES_DIR; the folder app-releases next to the data directory). This server only reads it. */
   appBundleDir: string;
-  /** The SHA-256 of the signing certificates an app may carry (ARMOR_APP_CERT_SHA256, comma separated); empty: any, as long as phone and watch apps share one and it does not change. */
+  /** The SHA-256 of the signing certificates an app may carry (ARMOR_APP_CERT_SHA256, comma separated). Not set: only the certificate of the A.R.M.O.R. releases. Set and empty: any, as long as phone and watch apps share one and it does not change. */
   appCertSha256: string[];
   /** Whether this server may arm and disarm the panel of an alarm node. Off unless ARMOR_ALARM_COMMANDS=1; even then the node and the broker have to allow it too. */
   alarmCommands: boolean;
@@ -493,7 +496,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const updateBundleMaxMb = integer(env, "ARMOR_UPDATE_BUNDLE_MAX_MB", 300, 1, 2048);
   const appUpdates = env.ARMOR_APP_UPDATES === "1";
   const appUpdateMaxMb = integer(env, "ARMOR_APP_UPDATES_MAX_MB", 200, 1, 1024);
-  const appCertSha256 = (env.ARMOR_APP_CERT_SHA256 ?? "").split(",").map(one => one.replaceAll(":", "").trim().toLowerCase()).filter(Boolean);
+  const appCertSha256 = (env.ARMOR_APP_CERT_SHA256 ?? RELEASE_APP_CERT_SHA256).split(",").map(one => one.replaceAll(":", "").trim().toLowerCase()).filter(Boolean);
   if (appCertSha256.some(one => !/^[0-9a-f]{64}$/.test(one))) throw new Error("ARMOR_APP_CERT_SHA256 must be SHA-256 fingerprints of 64 hexadecimal characters, comma separated");
   const alarmCommands = env.ARMOR_ALARM_COMMANDS === "1";
   const disarmPinRequired = env.ARMOR_DISARM_PIN?.trim() === "required";
