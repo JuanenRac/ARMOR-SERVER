@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.4.1] - Update from a signed file, careful defaults from outside and a fuller solar system
+
 - **From outside the house the defaults are careful ones:** `ARMOR_REMOTE_POLICY` is `operate` (no administering from outside) and `ARMOR_TOTP_REQUIRED` is `remote`. An installation that relied on the earlier ones sets `full` and `off`.
 - **The panels of the nodes have an origin of their own by default** (`panel.separate_origin`), so a script of a node no longer runs with the administrator's session. Its port is the server's plus two (18082), as the next one is Studio's.
 - **An order to a battery given inside a node's panel passes the server's locks:** the switch for writing to batteries, a proof of identity a moment ago, the limit per minute and the record.
@@ -23,22 +25,17 @@ All notable changes to this project are documented here.
 - **Which way the power flows at the grid:** the solar message of an inverter may carry `grid_direction` (`import`, `export` or `idle`), told by the node from its grid power with the idle threshold of its port, and the list and the detail of a wall screen pass it on next to `grid_w`, so a screen shows the direction without working it out. Optional: a node that does not send it keeps working as before. The contract copies follow the common contract.
 - **A wall screen no longer has to type the port and the serial number of a battery:** the solar message of a battery keeps the console port of the node each module answers on (`console_port`), and a screen whose account may order a battery is given that port and the serial number of each module of the stack it shows, so the screen fills both in by itself and only asks for a confirmation and the PIN. Other screens still get no serial number unless the setting for serial numbers says so.
 - **A wall screen may also clear the errors of a battery** (`fault_clear`, after the screen has read it again several times) under the same two options, the panel account and its PIN at every step, audited like the counters; firmware and battery settings stay in Studio. The list of the panel says in `battery_ops.missing` what is missing when the account may not order (the two options, the panel account, its PIN).
-
 - **The exact chip of a battery module:** the copies of the contract take the `part` of a module's hardware (the STM32F107VCT6 of a US5000 with C2 in its serial number), and the chip `older` also names that US5000.
-
 - **The summary of every solar node is heard:** the server subscribes to `armor/solar/{node}/system` (the totals and the alerts a solar node raises on its own, strictly read against the contract) and `GET /api/v1/solar` gives the newest summary of each node in `systems`, with whether it is stale.
 - **What an inverter does not report is never a 0:** the fields named in `not_reported` stay out of the totals, the energy of the day and the curves; the grid power an inverter measures itself is summed in `totals.grid_w` (null when none reports it, never an estimate) and its battery power is taken when it reports it.
 - **More curves of an inverter:** the history keeps the voltage, frequency and current of the output and of the grid, the panel voltage and current, the second and third panel inputs, the load in percent, the battery power and the heat-sink temperature; a battery stack keeps its lowest temperature and its power too.
 - **Seven days and a month on a wall screen:** `GET /api/v1/panel/solar/history` takes up to 43200 minutes and answers at most 192 points; past 96 points of a day every point is the mean of an equal step of the window (`step_s`) instead of one sample out of many, so peaks and dips are not lost, and the steps grow when the answer would pass what a screen reads. `GET /api/v1/solar/history` takes `points` for the same averaging.
 - **A wall screen gets the view of the system in the list:** each inverter brings the voltage, frequency and current of the output and of the grid, the grid power, the panels by input and the battery power; a module brings its labelled temperature sensors, its lowest and highest temperature and the hardware told from its serial number; a stack brings what is wrong with its mix of modules.
 - **The contract of ARMOR-COMMON with the new optional fields** (grid power and current, battery power, third panel input, where the panel current comes from, values not reported, labelled temperatures, hardware of a module, mix of a stack, what a battery on CAN allows): the copies of the generated readers and types.
-
 - **A battery module may report the TM4C123 chip:** the contract copies accept `chip: "tm4c123"` (the TM4C123BH6PZI7 of the US2000B, US2000 Plus and US3000A). A campaign still sends nothing to those models (`unsupported_model`), nor to a module whose chip and model disagree (`chip_unknown`); tested.
 - A push that carries a notice is marked as changeable for the iPhone (`mutable-content`), so the app can hide its text when the person turned that on. Android ignores the mark. Tested on a computer.
 - Two optional fields of an inverter message are accepted, stored and given to the panels: `reported_mode` (the finer mode the unit says) and `out_a`; the Wi-Fi dongle reading sends `reported_mode` too. Display only.
-
 - **Two more equipment protocols in the shared catalogue:** `modbus-growatt` (Growatt, input registers only) and `seplos-rs485` (Seplos 2.0 telemetry), both verified with the simulator only. No message or schema changes.
-
 - The history of an inverter with two panel inputs keeps the power of the second one (`pv2_w`), so a screen can draw each input apart. Tested on a computer.
 
 ## [0.8.4.0] - Battery firmware sending blocked, optional HTTPS, fuller example inverter
