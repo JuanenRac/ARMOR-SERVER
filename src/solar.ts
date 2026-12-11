@@ -47,7 +47,7 @@ export type SolarMessage = SolarInverter | SolarBattery;
 const deviceName = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const INVERTER_KEYS = ["kind", "node_id", "device", "timestamp_ms", "mode", "grid_v", "grid_hz", "out_v", "out_hz", "out_va", "out_w", "load_percent", "battery_v", "battery_a", "battery_percent",
   "pv_v", "pv_a", "pv_w", "heatsink_c", "ac_charging", "pv_charging", "load_on", "warnings"] as const;
-const INVERTER_OPTIONAL_KEYS = ["warnings_known", "bus_v", "pv2_v", "pv2_a", "pv2_w", "total_out_w", "total_out_va", "total_load_percent", "total_charging_a", "units", "serial", "firmware", "pv_energy_total_wh", "ratings", "clamped", "manufacturer", "manufacturer_source", "energy", "options_on", "options_off", "defaults", "charge_current_options_a", "ac_charge_current_options_a", "bms", "reported_mode", "out_a", "grid_a", "grid_w", "grid_direction", "battery_w", "pv_a_source", "pv3_v", "pv3_a", "pv3_w", "not_reported"] as const;
+const INVERTER_OPTIONAL_KEYS = ["phases", "warnings_known", "bus_v", "pv2_v", "pv2_a", "pv2_w", "total_out_w", "total_out_va", "total_load_percent", "total_charging_a", "units", "serial", "firmware", "pv_energy_total_wh", "ratings", "clamped", "manufacturer", "manufacturer_source", "energy", "options_on", "options_off", "defaults", "charge_current_options_a", "ac_charge_current_options_a", "bms", "reported_mode", "out_a", "grid_a", "grid_w", "grid_direction", "battery_w", "pv_a_source", "pv3_v", "pv3_a", "pv3_w", "not_reported"] as const;
 const ENERGY_KEYS = ["day", "pv_today_wh", "pv_month_wh", "pv_year_wh", "load_today_wh", "load_month_wh", "load_year_wh", "load_total_wh"] as const;
 const INVERTER_BMS_KEYS = ["connected", "soc_percent", "force_charge", "stop_discharge", "stop_charge", "bulk_v", "float_v", "cutoff_v", "max_charge_a", "max_discharge_a"] as const;
 const BMS_SYSTEM_KEYS = ["modules_total", "modules_present", "modules_sleep", "soc_percent", "health_percent", "remaining_ah", "full_capacity_ah", "charge_voltage_v", "discharge_voltage_v", "charge_current_a", "discharge_current_a", "charge_allowed", "discharge_allowed", "force_charge"] as const;
@@ -73,20 +73,22 @@ export function parseSolarInverter(value: unknown): SolarInverter {
   onlyKnownIn(body.defaults, [...Object.keys(RATINGS_RANGES), ...Object.keys(RATINGS_CHOICES)], "defaults");
   onlyKnownIn(body.energy, ENERGY_KEYS, "energy");
   onlyKnownIn(body.bms, INVERTER_BMS_KEYS, "bms");
+  if (Array.isArray(body.phases)) body.phases.forEach((phase, index) => onlyKnownIn(phase, ["n", "voltage_v", "current_a", "va"], `phase ${index}`));
   if (Array.isArray(body.units)) body.units.forEach((unit, index) => onlyKnownIn(unit, UNIT_KEYS, `unit ${index}`));
   checkAgainstContract("solar_inverter", body);
   return body as unknown as SolarInverter;
 }
 
 const MODULE_KEYS = ["n", "console_port", "present", "voltage_v", "current_a", "temperature_c", "soc_percent", "state", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles", "health_percent", "counters", "model", "board_version", "main_soft_version", "soft_version", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal", "last_event", "serial", "board", "chip", "specification", "boot_version", "comm_version", "release_date",
-  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware"];
+  "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "temperature_low_c", "temperature_high_c", "temperature_sensors", "cells_coulomb_percent", "hardware", "manufacture_date", "battery_time", "cells_capacity_mah"];
 const SENSOR_KEYS = ["kind", "label", "c", "state"] as const;
 const HARDWARE_KEYS = ["source", "year", "plant", "revision", "board", "cells_series", "family", "part"] as const;
 
 export function parseSolarBattery(value: unknown): SolarBattery {
   const body = record(value, "battery");
-  onlyKnown(body, ["kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "modules_absent", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system", "mix_notes"], "battery");
+  onlyKnown(body, ["chemistry", "nominal_v", "cell_limits", "kind", "node_id", "device", "timestamp_ms", "modules", "stack", "state", "voltage_v", "current_a", "temperature_min_c", "temperature_max_c", "cell_min_v", "cell_max_v", "soc_percent", "alarm", "model", "capacity_ah", "full_capacity_ah", "energy_kwh", "cycles", "health_percent", "power_w", "balancing", "protecting", "modules_absent", "charge_mos", "discharge_mos", "manufacturer", "manufacturer_source", "bms_system", "mix_notes"], "battery");
   onlyKnownIn(body.bms_system, BMS_SYSTEM_KEYS, "bms_system");
+  onlyKnownIn(body.cell_limits, ["low_alarm_v", "low_warn_v", "high_warn_v", "high_alarm_v"], "cell_limits");
   if (Array.isArray(body.stack)) body.stack.forEach((module, index) => {
     onlyKnownIn(module, MODULE_KEYS, `module ${index}`);
     const flags = (module as Record<string, unknown> | null)?.flags;

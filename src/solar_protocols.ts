@@ -46,7 +46,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "ASCII with CRC-16/XMODEM; covers the PI30 HS/MS/MSX, MAX and PIP-GK/MK variants (modes C, Y and E, and the fault code digits among the warning flags)."
+   "note": "ASCII with CRC-16/XMODEM; covers the PI30 HS/MS/MSX, MAX and PIP-GK/MK variants (modes C, Y and E, and the fault code digits among the warning flags).",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi00",
@@ -84,7 +88,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "The questions carry no CRC; answers are taken with or without one, in the PI30, PI00 or PI16 arrangement. An answer without CRC has no integrity check."
+   "note": "The questions carry no CRC; answers are taken with or without one, in the PI30, PI00 or PI16 arrangement. An answer without CRC has no integrity check.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi17",
@@ -120,7 +128,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "partial",
-   "note": "Questions without CRC, answers with it. Only phase R and the totals of a three-phase unit are told; the makers' templates and field lists do not agree everywhere."
+   "note": "Questions without CRC, answers with it. Only phase R and the totals of a three-phase unit are told; the makers' templates and field lists do not agree everywhere.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi30-revo",
@@ -154,7 +166,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "No warning list."
+   "note": "No warning list.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi18",
@@ -189,7 +205,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": ""
+   "note": "",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi41",
@@ -224,7 +244,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "partial",
-   "note": "First phase only; the warning flags are not named (warnings_known false); QPIGS2 (second phase) is not read."
+   "note": "First phase only; the warning flags are not named (warnings_known false); QPIGS2 (second phase) is not read.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pi34",
@@ -247,7 +271,11 @@ export const SOLAR_PROTOCOLS = {
     "heatsink_c"
    ],
    "status": "partial",
-   "note": "A charger: the AC fields of the message are zero; no mode and no warnings."
+   "note": "A charger: the AC fields of the message are zero; no mode and no warnings.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "modbus-smg2",
@@ -282,7 +310,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "Slave address 1."
+   "note": "Slave address 1.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "modbus-srne-hybrid",
@@ -317,7 +349,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "partial",
-   "note": "Register map read from a hard to follow table; needs a capture."
+   "note": "Register map read from a hard to follow table; needs a capture.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "modbus-srne-mppt",
@@ -343,7 +379,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "partial",
-   "note": "A charger: the AC fields are zero; the DC load is not published."
+   "note": "A charger: the AC fields are zero; the DC load is not published.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "modbus-srne-mppt-table",
@@ -366,7 +406,11 @@ export const SOLAR_PROTOCOLS = {
     "pv_w"
    ],
    "status": "partial",
-   "note": "Off unless the port is set to this variant. A charger: the AC fields are zero."
+   "note": "Off unless the port is set to this variant. A charger: the AC fields are zero.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "vedirect-mppt",
@@ -388,7 +432,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "Text mode, listen only. A charger: the AC fields are zero."
+   "note": "Text mode, listen only. A charger: the AC fields are zero.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "vedirect-inverter",
@@ -409,7 +457,11 @@ export const SOLAR_PROTOCOLS = {
     "warnings"
    ],
    "status": "decoded",
-   "note": "Text mode, listen only. The inverter tells its apparent power only: it is given as the watts too."
+   "note": "Text mode, listen only. The inverter tells its apparent power only: it is given as the watts too.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "vedirect-monitor",
@@ -428,7 +480,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": "Text mode, listen only."
+   "note": "Text mode, listen only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "vedirect-monitor-hex",
@@ -456,7 +512,11 @@ export const SOLAR_PROTOCOLS = {
     "cycles"
    ],
    "status": "decoded",
-   "note": "The node asks for each value: its transmit line must be wired. Reading only."
+   "note": "The node asks for each value: its transmit line must be wired. Reading only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "pylontech-console",
@@ -483,7 +543,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": ""
+   "note": "",
+   "evidence": {
+    "level": "hardware",
+    "capture": "ARMOR-NODE-SOLAR tests/pylontech_us2000_real.hpp"
+   }
   },
   {
    "id": "pylontech-rs485",
@@ -506,7 +570,44 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "partial",
-   "note": "Off unless the port is set to this variant (the default is the console). Read only. 9600 baud with DIP 1 on. No capture of a real battery yet."
+   "note": "Off unless the port is set to this variant (the default is the console). Read only. 9600 baud with DIP 1 on. No capture of a real battery yet.",
+   "evidence": {
+    "level": "published_capture",
+    "capture": "ARMOR-NODE-SOLAR tests/pylontech_rs485_real.hpp"
+   }
+  },
+  {
+   "id": "pylontech-rs485-system",
+   "label": "Pylontech battery system, RS485 protocol V3.5 (US5000, Force)",
+   "message": "battery",
+   "port_kind": "pylontech",
+   "dialect": "rs485-system",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "0x61 system analogue values",
+    "0x62 system alarms and protections",
+    "0x63 charge and discharge management"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "cycles",
+    "health_percent",
+    "cells_v",
+    "temperatures_c",
+    "temperature_sensors",
+    "flags",
+    "bms_system"
+   ],
+   "status": "partial",
+   "note": "Figures of the whole system, asked at the host address; the two cells listed are the lowest and the highest. Read only. Verified with frames made from the public layout only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "ant-bms",
@@ -528,7 +629,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": ""
+   "note": "",
+   "evidence": {
+    "level": "published_capture",
+    "capture": "ARMOR-NODE-SOLAR tests/ant_frames.hpp"
+   }
   },
   {
    "id": "daly-uart",
@@ -558,7 +663,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": "Failure bits only raise the alarm flag."
+   "note": "Failure bits are told by name. Verified with frames made from the maker's document only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "jbd",
@@ -582,7 +691,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": ""
+   "note": "",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "jk-rs485",
@@ -604,7 +717,11 @@ export const SOLAR_PROTOCOLS = {
     "temperatures_c"
    ],
    "status": "decoded",
-   "note": "Needs a hardware serial port."
+   "note": "Needs a hardware serial port.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "modbus-growatt",
@@ -617,7 +734,9 @@ export const SOLAR_PROTOCOLS = {
    "physical": "rs485",
    "commands": [
     "input registers 0-41 (function 04)",
-    "input registers 91-93 (function 04)"
+    "input registers 42-64 (function 04)",
+    "input registers 91-93 (function 04)",
+    "input registers 105-107 (function 04)"
    ],
    "fields": [
     "mode",
@@ -632,10 +751,17 @@ export const SOLAR_PROTOCOLS = {
     "pv2_a",
     "pv2_w",
     "pv_energy_total_wh",
-    "heatsink_c"
+    "heatsink_c",
+    "energy",
+    "phases",
+    "warnings"
    ],
    "status": "partial",
-   "note": "Read only, first group of input registers; not TL-X / TL-XH (MIN), SPA or SPF. Verified with the simulator only."
+   "note": "Read only, first group of input registers; not TL-X / TL-XH (MIN), SPA or SPF. Verified with the simulator only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   },
   {
    "id": "seplos-rs485",
@@ -647,7 +773,8 @@ export const SOLAR_PROTOCOLS = {
    "framing": "8N1",
    "physical": "rs485",
    "commands": [
-    "0x42"
+    "0x42 telemetry",
+    "0x44 alarms"
    ],
    "fields": [
     "voltage_v",
@@ -659,10 +786,52 @@ export const SOLAR_PROTOCOLS = {
     "health_percent",
     "cells_v",
     "temperatures_c",
+    "temperature_sensors",
+    "flags",
     "manufacturer"
    ],
    "status": "partial",
-   "note": "Telemetry of the battery at address 0; no alarms. Verified with the simulator only."
+   "note": "The pack at address 0 or the packs at the addresses of the port (1 to 15). Read only. Verified with a published capture of the telemetry and frames made for the rest.",
+   "evidence": {
+    "level": "published_capture",
+    "capture": "ARMOR-NODE-SOLAR tests/test_readonly.cpp"
+   }
+  },
+  {
+   "id": "pace-rs485",
+   "label": "PACE BMS (RS485, protocol 2.5)",
+   "message": "battery",
+   "port_kind": "pace",
+   "dialect": "",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "0x42 analogue values",
+    "0x44 status and alarms",
+    "0xC1 hardware version",
+    "0xC2 serial number"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent",
+    "cells_v",
+    "temperatures_c",
+    "temperature_sensors",
+    "flags",
+    "manufacturer"
+   ],
+   "status": "partial",
+   "note": "Read only. Verified with frames made from the public descriptions only; no PACE board has been read.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
   }
  ],
  "not_implemented": [
@@ -682,5 +851,10 @@ export const SOLAR_PROTOCOLS = {
    "id": "easun-smt3",
    "reason": "EASun SMT III (HOP, HBAT ...): only reverse-engineered notes with tentative fields and no documented checksum."
   }
- ]
+ ],
+ "evidence_levels": {
+  "hardware": "Read from real equipment by this project, with the capture the tests keep. Only this level may be shown as read on real equipment.",
+  "published_capture": "Decodes a capture of real equipment that somebody else published; this project has not connected that equipment.",
+  "simulator": "Written from public documents and tried with frames made for the tests only."
+ }
 } as const;

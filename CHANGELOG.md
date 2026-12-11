@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The further readings of a solar node are accepted, kept and given to a wall screen:** the chemistry, nominal voltage and cell limits of a battery port, a maker written in the port settings, the manufacture date, own clock and charge per cell of a module, and the three phases of an inverter. Update the server before a node that sends them.
+- The catalogue of protocols has the Pylontech system commands and PACE, and says what proof each protocol has.
+
 ## [0.8.4.1] - Update from a signed file, careful defaults from outside and a fuller solar system
 
 - **From outside the house the defaults are careful ones:** `ARMOR_REMOTE_POLICY` is `operate` (no administering from outside) and `ARMOR_TOTP_REQUIRED` is `remote`. An installation that relied on the earlier ones sets `full` and `off`.
