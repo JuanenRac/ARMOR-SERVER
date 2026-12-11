@@ -53,7 +53,7 @@ export function registerFirmwareRoutes(app: Express, context: AppContext): void 
     const input = body(request);
     const kind = kindOf(input.kind);
     if (!kind) return response.status(422).json({ error: "unknown_kind" });
-    const source = input.source === "github" || input.source === "upload" ? input.source : undefined;
+    const source = input.source === "github" || input.source === "upload" || input.source === "store" ? input.source : undefined;
     if (!source) return response.status(422).json({ error: "unknown_source" });
     const targets = Array.isArray(input.targets) ? input.targets as Array<{ address?: unknown; node_id?: unknown }> : [];
     if (targets.length < 1 || targets.length > 20 || !targets.every(item => allowedAddress(item?.address))) return response.status(422).json({ error: "invalid_address" });
@@ -61,7 +61,7 @@ export function registerFirmwareRoutes(app: Express, context: AppContext): void 
     if (!user || !password || user.length > 64 || password.length > 128) return response.status(422).json({ error: "no_panel_login" });
     try {
       const job = firmware.start({
-        kind, source, uploadId: typeof input.upload_id === "string" ? input.upload_id : undefined, allowDowngrade: input.allow_downgrade === true,
+        kind, source, uploadId: typeof input.upload_id === "string" ? input.upload_id : undefined, storeId: typeof input.store_id === "string" ? input.store_id.slice(0, 120) : undefined, allowDowngrade: input.allow_downgrade === true,
         targets: targets.map(item => ({ address: String(item.address), ...(typeof item.node_id === "string" && NODE_ID.test(item.node_id) ? { node_id: item.node_id } : {}) })),
         login: { user, password },
         onNode: (finished, target) => audit.record({ action: "admin.firmware.node", outcome: target.state === "done" ? "allowed" : "failed", actor: actor(request), target: target.node_id ?? target.address, detail: `${finished.kind} ${target.version_before ?? "?"} -> ${target.version_after ?? "?"}${target.error ? ` (${target.error})` : ""}` }),

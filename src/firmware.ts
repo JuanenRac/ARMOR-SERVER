@@ -81,7 +81,7 @@ export type TargetState = "waiting" | "checking" | "signing_in" | "uploading" | 
 /** `progress` is 0-100 for this node (the steps weigh what they take: the picture goes from 15 to 80, the restart from 80 to 98), `sent` and `total` are bytes of the picture, `waited_s` the seconds since the node was told to restart. */
 export type JobTarget = { address: string; node_id?: string; state: TargetState; version_before?: string; version_after?: string; error?: string; skipped?: boolean; rolled_back?: boolean; rollback_error?: string; progress?: number; sent?: number; total?: number; waited_s?: number };
 export type FirmwareJob = {
-  id: string; kind: NodeKind; source: "github" | "upload"; state: "preparing" | "running" | "done" | "failed";
+  id: string; kind: NodeKind; source: "github" | "upload" | "store"; state: "preparing" | "running" | "done" | "failed";
   version?: string; bytes?: number; sha256?: string; error?: string; targets: JobTarget[]; started: number; finished?: number;
   /** Only when the staged rollout was on for the job: the channel, the percent, the nodes left for a later job and whether a failure stopped the rest. */
   rollout?: { channel: RolloutChannel; percent: number; deferred: Array<{ address: string; node_id?: string }>; halted: boolean };
@@ -162,6 +162,12 @@ function progressOf(target: JobTarget): number {
   }
 }
 
+/** What a job needs of the store of firmware packages (firmware_store.ts): the image of a version, read and checked again, and a place to note how each node got on. */
+export type StoreLink = {
+  image(id: string): { entry: { type: string; board: string; version: string; sha256: string; signature: string }; bytes: Buffer };
+  recordAttempt(nodeId: string, attempt: { version_before?: string; version_after?: string; to_version?: string; ok: boolean; error?: string }): void;
+};
+
 export class FirmwareService {
   readonly #uploads = new Map<string, { info: UploadInfo; image: Image; at: number }>();
   readonly #jobs = new Map<string, FirmwareJob>();
@@ -178,6 +184,7 @@ export class FirmwareService {
   readonly #rollout: () => RolloutSettings | null;
   readonly #refuseDowngrade: () => boolean;
   readonly #unsignedUploads: boolean;
+  #store: StoreLink | undefined;
   readonly #pinned: (address: string) => PinnedTarget | undefined;
   #running = false;
   readonly #restartedAt = new WeakMap<JobTarget, number>();
@@ -206,6 +213,9 @@ export class FirmwareService {
     const project = imageProject(image.bytes), version = imageVersion(image.bytes);
     if (!project || !version || !manifestSignatureOk(this.#releaseKeyHex, project, image.board ?? DEFAULT_BOARDS[kind], version, image.sha256, image.signature)) throw new FirmwareError("upload_bad_signature");
   }
+
+  /** Lets jobs take their image from the store (source "store") and note the result of each node in it. Called when the store is on. */
+  attachStore(store: StoreLink): void { this.#store = store; }
 
   // ---- the images -------------------------------------------------------------------------------------------------------------------
 
@@ -416,10 +426,10 @@ export class FirmwareService {
   // ---- the jobs ---------------------------------------------------------------------------------------------------------------------
 
   /** Starts a job and returns at once; the nodes are updated one at a time in the background. The login is held only by that run. */
-  start(input: { kind: NodeKind; source: "github" | "upload"; uploadId?: string; allowDowngrade?: boolean; targets: Array<{ address: string; node_id?: string }>; login: { user: string; password: string }; onNode?: (job: FirmwareJob, target: JobTarget) => void }): FirmwareJob {
+  start(input: { kind: NodeKind; source: "github" | "upload" | "store"; uploadId?: string; storeId?: string; allowDowngrade?: boolean; targets: Array<{ address: string; node_id?: string }>; login: { user: string; password: string }; onNode?: (job: FirmwareJob, target: JobTarget) => void }): FirmwareJob {
     if (this.#running) throw new FirmwareError("job_running");
     if (input.targets.length < 1 || input.targets.length > MAX_TARGETS) throw new FirmwareError("bad_targets");
-    let upload: Image | undefined;
+    let upload: (Image & { version?: string }) | undefined;
     if (input.source === "upload") {
       this.#expireUploads();
       const kept = this.#uploads.get(input.uploadId ?? "");
@@ -429,6 +439,15 @@ export class FirmwareService {
       if (kept.info.project && !projectMatchesKind(kept.info.project, input.kind)) throw new FirmwareError("wrong_image_kind");
       if (upload.bytes.length > maxImageBytes(input.kind)) throw new FirmwareError("bad_size");
       this.#checkUploadSignature(upload, input.kind);
+    }
+    if (input.source === "store") {
+      // A version held in the store was checked when it came in and is checked again as it is read; it must be the image of this kind of node.
+      if (!this.#store) throw new FirmwareError("store_off");
+      try {
+        const { entry, bytes } = this.#store.image(input.storeId ?? "");
+        if (entry.type !== input.kind) throw new FirmwareError("wrong_image_kind");
+        upload = { bytes, sha256: entry.sha256, version: entry.version, board: entry.board, signature: entry.signature };
+      } catch (error) { throw error instanceof FirmwareError ? error : new FirmwareError(error instanceof Error && /^[a-z_]{3,40}$/.test(error.message) ? error.message : "store_image_failed"); }
     }
     const job: FirmwareJob = {
       id: crypto.randomUUID(), kind: input.kind, source: input.source, state: "preparing", started: this.#now(),
@@ -441,7 +460,7 @@ export class FirmwareService {
     return job;
   }
 
-  async #run(job: FirmwareJob, upload: Image | undefined, login: { user: string; password: string }, onNode?: (job: FirmwareJob, target: JobTarget) => void, allowDowngrade = false): Promise<void> {
+  async #run(job: FirmwareJob, upload: (Image & { version?: string }) | undefined, login: { user: string; password: string }, onNode?: (job: FirmwareJob, target: JobTarget) => void, allowDowngrade = false): Promise<void> {
     // Each node gets the image built for ITS board: a job that mixes boards (an Ethernet and a Wi-Fi node of one kind) fetches one image per board. An uploaded file is the
     // administrator's choice and goes to every node as it is.
     const rollout = job.source === "github" ? this.#rollout() : null;   // the staged rollout applies to the releases of GitHub, not to a file an administrator chose
@@ -477,6 +496,7 @@ export class FirmwareService {
       }
       if (target.state !== "failed") target.state = "done";
       onNode?.(job, target);
+      if (job.source === "store" && target.node_id) this.#store?.recordAttempt(target.node_id, { ...(target.version_before ? { version_before: target.version_before } : {}), ...(target.version_after ? { version_after: target.version_after } : {}), ...(job.version ? { to_version: job.version } : {}), ok: target.state !== "failed", ...(target.error ? { error: target.error } : {}) });
       if (target.state === "failed" && rollout?.halt_on_failure && job.rollout) {
         // the nodes still to come are left alone and listed as deferred
         const rest = job.targets.splice(index + 1);

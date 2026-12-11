@@ -31,6 +31,10 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/admin/firmware/releases/:kind` | administrator | `routes/firmware.ts` |
 | GET | `/api/v1/admin/firmware/rollout` | administrator | `routes/firmware.ts` |
 | PUT | `/api/v1/admin/firmware/rollout` | administrator, fresh proof of identity | `routes/firmware.ts` |
+| GET | `/api/v1/admin/firmware/store` | administrator | `routes/firmware_store.ts` |
+| POST | `/api/v1/admin/firmware/store/:id/${action}` | administrator | `routes/firmware_store.ts` |
+| POST | `/api/v1/admin/firmware/store/scan` | administrator | `routes/firmware_store.ts` |
+| POST | `/api/v1/admin/firmware/store/uploads` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/uploads` | administrator | `routes/firmware.ts` |
 | GET | `/api/v1/admin/incident` | administrator | `routes/media.ts` |
 | POST | `/api/v1/admin/incident/verify` | administrator | `routes/media.ts` |
@@ -195,6 +199,9 @@ Every route the code registers, with who may call it and the file that registers
 | PUT | `/api/v1/energy/topology` | operator | `routes/energy_topology.ts` |
 | GET | `/api/v1/energy/topology/check` | operator | `routes/energy_topology.ts` |
 | GET | `/api/v1/enrolment/:code` | none here | `routes/enrolment.ts` |
+| GET | `/api/v1/firmware/store/:id/image` | none here | `routes/firmware_store.ts` |
+| GET | `/api/v1/firmware/store/available` | none here | `routes/firmware_store.ts` |
+| GET | `/api/v1/firmware/store/check` | none here | `routes/firmware_store.ts` |
 | POST | `/api/v1/health` | none here | `routes/ingest.ts` |
 | DELETE | `/api/v1/history` | administrator | `routes/history.ts` |
 | GET | `/api/v1/history` | operator | `routes/history.ts` |

@@ -69,6 +69,9 @@ const UNGUARDED: readonly string[] = [
   "POST /api/v1/ai/vision-events",
   "POST /api/v1/ai/activity-events",
   "POST /api/v1/ai/ignore-proposals",
+  "GET /api/v1/firmware/store/check",
+  "GET /api/v1/firmware/store/available",
+  "GET /api/v1/firmware/store/:id/image",
   "GET /api/v1/cameras/:id/mjpeg",
   "GET /api/v1/cameras/:id/preview",
 ];

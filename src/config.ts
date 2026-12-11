@@ -118,6 +118,8 @@ export type ArmorConfig = {
   panelPort: number;
   /** ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1, for a bench: a firmware file uploaded to the server is sent to the nodes without the signature of a release. Off by default. */
   firmwareUnsignedUploads: boolean;
+  /** The store of firmware packages (see firmware_store.ts): ARMOR_FIRMWARE_STORE=1 turns it on (off by default), ARMOR_FIRMWARE_STORE_DIR is where it keeps them (default: firmware-store in the data folder), ARMOR_FIRMWARE_STORE_INBOX the folder of this machine that is read when an administrator asks (default: inbox inside the store) and ARMOR_FIRMWARE_STORE_KEEP how many versions of each type and board stay before the older ones go to the archive (3; 1 to 20). */
+  firmwareStore: { enabled: boolean; dir: string; inbox: string; keep: number };
   /** ARMOR_PANEL_ORIGIN: the address people open that second origin at when it is not the one the request came to (a proxy in front, another name for the same machine); null when not set. */
   panelOrigin: string | null;
   dataDir: string;
@@ -523,6 +525,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(haPrefix)) throw new ConfigError("ARMOR_HA_DISCOVERY_PREFIX is one word of letters, digits, - and _");
   const haDiscovery = env.ARMOR_HA_DISCOVERY === "1" ? { prefix: haPrefix } : null;
   if (alarmCommands) warnings.push("ARMOR_ALARM_COMMANDS=1: this server may arm and disarm the panels of alarm nodes, and a disarm from here carries no PIN; keep the broker's access list and the nodes' own setting as strict as you want this to be.");
+  if (env.ARMOR_FIRMWARE_STORE === "1") warnings.push("ARMOR_FIRMWARE_STORE=1: this server keeps signed firmware packages for the nodes and the solar screen and tells them, when asked, whether there is a newer version; only an administrator adds or archives packages, only an image signed with the key of the releases is taken, and nothing is installed by the nodes on their own");
   if (cm5Update) warnings.push("ARMOR_CM5_UPDATE=1: an administrator may ask, from Studio or the phone, to update this machine's programs through the maintenance agent (a preview first, then the project typed again, a second proof of identity and a signed release are all required)");
   if (updateBundle) warnings.push("ARMOR_UPDATE_BUNDLE=1: an administrator may upload from Studio a signed file that updates this machine's programs without GitHub (it is checked first, and a service that is not well afterwards takes everything back)");
   if (appUpdates) warnings.push("ARMOR_APP_UPDATES=1: this server offers the Android apps it holds to the apps on the local network, and an administrator may upload an APK (a phone only installs one signed with the certificate of the app it has, with a higher version code, when its person asks)");
@@ -595,6 +598,12 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     panelPort: panelPortOf(integer(env, "ARMOR_PANEL_PORT", 0, 0, 65535), saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     panelOrigin: panelOriginOf(env.ARMOR_PANEL_ORIGIN),
     firmwareUnsignedUploads: env.ARMOR_FIRMWARE_UNSIGNED_UPLOADS === "1",
+    firmwareStore: {
+      enabled: env.ARMOR_FIRMWARE_STORE === "1",
+      dir: path.resolve(env.ARMOR_FIRMWARE_STORE_DIR?.trim() || path.join(dataDir, "firmware-store")),
+      inbox: path.resolve(env.ARMOR_FIRMWARE_STORE_INBOX?.trim() || path.join(env.ARMOR_FIRMWARE_STORE_DIR?.trim() || path.join(dataDir, "firmware-store"), "inbox")),
+      keep: integer(env, "ARMOR_FIRMWARE_STORE_KEEP", 3, 1, 20),
+    },
     dataDir,
     ffmpegPath: env.ARMOR_FFMPEG_PATH?.trim() ?? "",
     maxMjpegRelays: integer(env, "ARMOR_MAX_MJPEG_RELAYS", 8, 1, 64),
