@@ -55,6 +55,8 @@ export class BatteryNotices {
   readonly #alarms = new Map<string, "new" | "known">();
   /** Alarms just raised whose first look at what they touch is still to come: that look is not a worsening. */
   readonly #unseen = new Set<string>();
+  /** Whether the group an alarm comes from is in service (the mode of maintenance): its alarms are listed but not announced. Set by the context. */
+  serving: ((alarm: Alarm) => boolean) | undefined;
   readonly #file?: JsonFile<File>;
   readonly #now: () => number;
 
@@ -141,6 +143,7 @@ export class BatteryNotices {
    * A fault of the battery management system is always announced.
    */
   unannounced(alarm: Alarm): "known" | "silenced" | undefined {
+    if (BATTERY_CODES.has(alarm.code) && this.serving?.(alarm) === true) return "silenced";
     if (alarm.code === "solar_battery_fault") return undefined;
     const quiet = this.view(alarm).quiet;
     return quiet === "known" || quiet === "silenced" ? quiet : undefined;
@@ -149,6 +152,7 @@ export class BatteryNotices {
   /** The alarm as a client reads it: a battery alarm says how discreet it is. */
   view(alarm: Alarm): Alarm & { quiet?: Quiet } {
     if (!BATTERY_CODES.has(alarm.code) || alarm.source.type !== "solar") return alarm;
+    if (this.serving?.(alarm) === true) return { ...alarm, quiet: "silenced" };
     const module = alarm.detail?.module;
     if (this.#silenced.some(item => item.id === alarm.source.id || (typeof module === "number" && item.id === `${alarm.source.id}/${module}`))) return { ...alarm, quiet: "silenced" };
     if (this.#settings.mode === "classic") return alarm;

@@ -82,3 +82,37 @@ test("SysError is a fault at once, and an alarm names the module, the column, th
   const unread = new UnreadCells();
   assert.deepEqual(unread.judge("a", { n: 1, present: true }, 1), []);
 });
+
+const chain = (at: number, gone: number[], total = 8): SolarBattery => message(at, {}, { modules: total, stack: Array.from({ length: total }, (_, index) => ({ n: index + 1, present: !gone.includes(index + 1), ...(gone.includes(index + 1) ? { absent: true } : { cells_v: cells() }) })) });
+
+test("modules gone from one position to the last are one cut in the chain at that position, not several broken batteries", () => {
+  const { rules, open } = rig();
+  rules.handleSolar(chain(1000, [5, 6, 7, 8]));
+  const [cut] = open("solar_chain_cut");
+  assert.deepEqual(cut?.detail, { module: 5, lost: 4 });
+  assert.equal(open("solar_battery_fault").length, 0);
+  rules.handleSolar(chain(2000, []));
+  assert.equal(open("solar_chain_cut").length, 0);
+  rules.handleSolar(chain(3000, [3]));   // a module in the middle that is gone and the ones after it that answer: not a cut at the end
+  assert.equal(open("solar_chain_cut").length, 0);
+});
+
+test("while the group is in service the cut and the faults are not raised, and its other battery alarms are silenced", () => {
+  const { rules, open, notices } = rig();
+  let serving = false;
+  rules.serviceOpen = () => serving;
+  notices.serving = alarm => serving && alarm.source.id === "solar-1/bank-1";
+  rules.handleSolar(chain(1000, [5, 6, 7, 8]));
+  assert.equal(open("solar_chain_cut").length, 1);
+  serving = true;
+  rules.handleSolar(chain(2000, [5, 6, 7, 8]));
+  assert.equal(open("solar_chain_cut").length, 0, "the cut is the work being done");
+  rules.handleSolar(message(3000, { cells_v: cells([3, 4, 5]), cells_unread: [3, 4, 5] }, { alarm: true }));
+  assert.equal(open("solar_battery_fault").length, 0);
+  const [protection] = open("solar_battery_alarm");
+  assert.equal(notices.view(protection!).quiet, "silenced");
+  assert.equal(notices.unannounced(protection!), "silenced");
+  serving = false;
+  rules.handleSolar(message(4000, { cells_v: cells([3, 4, 5]), cells_unread: [3, 4, 5] }, { alarm: true }));
+  assert.equal(open("solar_battery_fault").length, 1, "after the session the fault is told as it is");
+});

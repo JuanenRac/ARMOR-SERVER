@@ -326,6 +326,8 @@ export class AlarmRules {
   constructor(private readonly centre: AlarmCentre, private readonly mode: () => SecurityMode, private readonly energy: () => EnergyAlarmSettings = () => ENERGY_ALARM_DEFAULTS) {}
   /** Told what an open battery alarm touches now, so that a problem that gets worse is told again (see battery_notices.ts). Set by the context. */
   batteryWorse: ((key: string, openId: string | undefined, subjects: string[]) => void) | undefined;
+  /** Whether the battery group has a service session open (the mode of maintenance, see battery_service.ts): its faults and its cut are not raised while it has. Set by the context. */
+  serviceOpen: ((node: string, device: string) => boolean) | undefined;
   /** The plausible range of a cell voltage. Set by the context. */
   cellRange: () => Pick<BatteryNoticeSettings, "cell_min_plausible_v" | "cell_max_plausible_v"> = () => BATTERY_NOTICE_DEFAULTS;
   readonly #gaps = new GapGate();
@@ -502,11 +504,17 @@ export class AlarmRules {
       if (message.heatsink_c >= level.heatsink_high_c) this.centre.raise(`${base}:hot`, { source, severity: "warning", code: "solar_inverter_hot" });
       else if (message.heatsink_c < level.heatsink_high_c - 5) this.centre.clear(`${base}:hot`);
     } else if (message.modules > 0) {
-      // a fault of a module's electronics is its own alarm, named by module, cells (counted from 1) and the battery's word; it lasts as long as the module says it
+      const serving = this.serviceOpen?.(message.node_id, message.device) === true;
+      // the modules from one position to the last that stopped answering together are one cut of the chain (the cable or the module at that position), not several broken batteries
+      const gone = message.stack.filter(module => module.absent === true).sort((a, b) => a.n - b.n);
+      const cut = gone[0] && message.stack.every(module => module.n < gone[0]!.n || module.absent === true) ? gone[0].n : undefined;
+      if (cut !== undefined && !serving) this.centre.raise(`${base}:chain_cut`, { source, severity: "warning", code: "solar_chain_cut", detail: { module: cut, lost: gone.length } });
+      else this.centre.clear(`${base}:chain_cut`);
+      // a fault of a module's electronics is its own alarm, named by module, cells (counted from 1) and the battery's word; it lasts as long as the module says it; none while the group is in service
       for (const module of message.stack) {
         if (!module.present) continue;
         const key = `${base}:fault:${module.n}`;
-        const fault = moduleFault(module, this.#unread.judge(`${id}/${module.n}`, module, message.timestamp_ms));
+        const fault = serving ? undefined : moduleFault(module, this.#unread.judge(`${id}/${module.n}`, module, message.timestamp_ms));
         if (!fault) { this.centre.clear(key); continue; }
         const detail = { module: module.n, ...(fault.cells.length ? { cell: fault.cells.map(cell => cell + 1).join(", ") } : {}), bms_word: fault.word ?? "0 V" };
         this.centre.raise(key, { source, severity: "high", code: "solar_battery_fault", detail });
