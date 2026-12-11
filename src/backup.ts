@@ -15,7 +15,6 @@
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -30,6 +29,7 @@ export class BackupError extends Error {
 
 export const MAGIC = Buffer.from("ARMORBK1");
 export const FILE_NAME = /^armor-backup-\d{8}T\d{6}Z\.armorbk$/;
+const RETRY_AFTER_MS = [15 * 60_000, 60 * 60_000, 4 * 60 * 60_000];
 export const EVERY_H = { min: 1, max: 720, default: 24 } as const;
 export const KEEP = { min: 1, max: 60, default: 7 } as const;
 export const MAX_MB = { min: 1, max: 2048, default: 256 } as const;
@@ -141,6 +141,7 @@ export class BackupService {
   #last: BackupResult | null = null;
   #lastVerify: BackupResult | null = null;
   #running = false;
+  #failures = 0;   // backups that failed one after another since the last good one (or since the server started)
 
   constructor(options: BackupOptions) {
     this.#o = options;
@@ -226,9 +227,11 @@ export class BackupService {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) { if (!skipDirs.has(full)) await walk(full); continue; }
         if (!entry.isFile() || entry.name.endsWith(".tmp") || entry.name.endsWith(".armorbk") || (dir === root && entry.name === "backup-key.json")) continue;
+        const tooLarge = () => new BackupError("too_large", `the data is more than ${this.#settings.max_mb} MiB`, 422);
+        if (total + (await fs.promises.stat(full)).size > limit) throw tooLarge();   // looked at before it is read: a huge file is never loaded into memory
         const data = await fs.promises.readFile(full);
         total += data.length;
-        if (total > limit) throw new BackupError("too_large", `the data is more than ${this.#settings.max_mb} MiB`, 422);
+        if (total > limit) throw tooLarge();
         files.push({ path: path.relative(root, full).split(path.sep).join("/"), data });
       }
     };
@@ -265,11 +268,13 @@ export class BackupService {
       fs.writeFileSync(temporary, out, { mode: 0o600 });
       durableRename(temporary, path.join(dir, name));
       this.#prune(dir);
+      this.#failures = 0;
       this.#last = { ok: true, at: at.toISOString(), file: name, bytes: out.length, files: files.length };
       this.#saveSettings();
       this.#o.onEvent?.("backup_made", "allowed", `${name}${by ? ` by ${by}` : ""}`);
       return this.#last;
     } catch (error) {
+      this.#failures += 1;
       this.#last = { ok: false, at: at.toISOString(), error: error instanceof BackupError ? error.code : "failed" };
       try { this.#saveSettings(); } catch { /* the result is still returned */ }
       this.#o.onEvent?.("backup_made", "failed", this.#last.error ?? "failed");
@@ -283,8 +288,8 @@ export class BackupService {
   }
 
   /**
-   * Proves a backup: decrypts it (with the stored key, or with `passphrase` for one made under another), checks the manifest and every hash, and writes the files into a temporary folder
-   * that is removed at once. Without `name` the newest is used.
+   * Proves a backup: decrypts it (with the stored key, or with `passphrase` for one made under another), checks the manifest, every hash and that no path leaves the folder it would be
+   * restored into. All in memory: nothing is written (the temporary folder of the machine may itself be memory). Without `name` the newest is used.
    */
   async verify(name?: string, passphrase?: string): Promise<BackupResult> {
     const at = this.#now().toISOString();
@@ -296,16 +301,11 @@ export class BackupService {
       let raw: Buffer;
       try { raw = fs.readFileSync(path.join(dir, chosen)); } catch { throw new BackupError("no_backup", "no such backup", 404); }
       const files = await this.open(raw, passphrase);
-      const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "armor-restore-"));
-      try {
-        for (const file of files) {
-          const target = path.join(temporary, ...file.path.split("/"));
-          if (path.relative(temporary, target).startsWith("..")) throw new BackupError("corrupt", "a path in the backup leaves the folder", 422);
-          fs.mkdirSync(path.dirname(target), { recursive: true });
-          fs.writeFileSync(target, file.data);
-          if (sha(fs.readFileSync(target)) !== sha(file.data)) throw new BackupError("corrupt", "a file did not read back as it was written", 422);
-        }
-      } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
+      const root = path.resolve("restore-here");
+      for (const file of files) {
+        const relative = path.relative(root, path.resolve(root, ...file.path.split("/")));
+        if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) throw new BackupError("corrupt", "a path in the backup leaves the folder", 422);
+      }
       this.#lastVerify = { ok: true, at, file: chosen, bytes: raw.length, files: files.length };
       this.#o.onEvent?.("backup_restored", "allowed", `test of ${chosen}`);
     } catch (error) {
@@ -328,11 +328,16 @@ export class BackupService {
     return openWithKey(raw, key);
   }
 
-  /** Once a minute: makes the backup that is due. Never throws; the result is the last one. */
+  /**
+   * Once a minute: makes the backup that is due. Never throws; the result is the last one. A backup that failed (the drive was not there, it was full) is tried again after a quarter of
+   * an hour, then an hour, then every four hours, never later than the next one of the calendar.
+   */
   async tick(optionOn: boolean): Promise<boolean> {
     if (!optionOn || !this.#settings.schedule || this.#running || !this.#key) return false;
     const last = this.#last ? Date.parse(this.#last.at) : 0;
-    if (this.#now().getTime() - last < this.#settings.every_h * 3_600_000) return false;
+    const every = this.#settings.every_h * 3_600_000;
+    const wait = !this.#last || this.#last.ok ? every : Math.min(every, RETRY_AFTER_MS[Math.min(Math.max(this.#failures, 1), RETRY_AFTER_MS.length) - 1]!);
+    if (this.#now().getTime() - last < wait) return false;
     try { await this.run("schedule"); return true; } catch { return false; }
   }
 }

@@ -46,9 +46,9 @@ jobs:
       - name: Fetch the other repository it runs with
         run: |
           if [ "${GITHUB_REPOSITORY#*/}" = "ARMOR-STUDIO" ]; then
-            git clone --depth 1 https://github.com/JuanenRac/ARMOR-SERVER.git ../ARMOR-SERVER
+            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-SERVER.git" ../ARMOR-SERVER
           else
-            git clone --depth 1 https://github.com/JuanenRac/ARMOR-STUDIO.git ../ARMOR-STUDIO
+            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-STUDIO.git" ../ARMOR-STUDIO
           fi
 
       - name: Set up Node.js

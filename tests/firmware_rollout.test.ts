@@ -129,7 +129,7 @@ async function fakeGithub(bytes: Buffer) {
 }
 
 const service = (node: { port: number }, github: { api: string }, rollout: () => RolloutSettings | null) =>
-  new FirmwareService({ nodePort: () => node.port, releaseApi: () => github.api, requireSignature: false, settleMs: 20, pollMs: 20, restartWaitMs: 600, betweenMs: 10, retryMs: 10, rollout });
+  new FirmwareService({ nodePort: () => node.port, releaseApi: () => github.api, requireSignature: false, allowUnsignedUploads: true, settleMs: 20, pollMs: 20, restartWaitMs: 600, betweenMs: 10, retryMs: 10, rollout });
 
 async function runJob(firmware: FirmwareService, ids: string[]): Promise<FirmwareJob> {
   const started = firmware.start({ kind: "radar", source: "github", targets: ids.map(id => ({ address: "127.0.0.1", node_id: id })), login: LOGIN });

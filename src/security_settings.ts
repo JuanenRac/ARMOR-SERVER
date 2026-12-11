@@ -24,7 +24,7 @@
  *   server.alarm_state_signature on | off                  the server publishes a signed copy of each alarm state it hears, so a reader on the broker (the safety zones of a HYDRA-UMC cell) can tell who sent it (off, the default)
  *   devices.refuse_local_command_url  on | off          a device command URL that points at the machine of the server itself (localhost, 127.x) is refused when a device is made or changed (off, the default; URLs already saved are kept). 
  *   nodes.admin_only_changes     on | off                  forgetting a node (DELETE /api/v1/nodes/:id) and replacing the rules of the zones (PUT /api/v1/rules) ask for an administrator signed in to Studio, as the cameras do: an operator account and a service token are refused (off, the default: an operator may, as it always was)
- *   cameras.allow_public_hosts   on | off                  the server may open connections for a camera at any address (on, the default, as it always was; the audit trail notes a camera saved at an address outside the house). Off: only an address of the house (10/8, 172.16/12, 192.168/16, a unique local IPv6 address) is accepted for a camera and connected to, the host name checked on the address it resolves to; the loopback, the link-local range and public addresses are refused
+ *   cameras.allow_public_hosts   on | off                  the server may open connections for a camera at any address (on; the audit trail notes a camera saved at an address outside the house). Off, the default: only an address of the house (10/8, 172.16/12, 192.168/16, a unique local IPv6 address) is accepted for a camera and connected to, the host name checked on the address it resolves to; the loopback, the link-local range and public addresses are refused
  *   admin.firmware_refuse_downgrade  on | off              a firmware job from GitHub refuses to put on a node a version older than the one it runs, unless the job says it may (allow_downgrade, written in the audit trail); on, the default
  *   server.alarm_state_signature_node_only  on | off      with the signed copy on, only a state that reached the server over MQTT or over HTTP with the token of its own node is signed; a state said over HTTP with the shared ingest token (anyone who holds it could say it for any node) is kept and acted on but not signed (off, the default: every state is signed)
  *   media.rtsp_proxy             on | off                  FFmpeg reads the cameras through the local tunnel (off: the camera login goes in its command line, visible to every user of the machine)
@@ -95,7 +95,7 @@
  *   remote.console_second_factor on | off                  from outside the house, unlocking the root console asks for a code of the second factor besides the password, and an account without a second factor cannot unlock it there (on, the default; off: the password alone)
  *   remote.gate_by_route         on | off                  from outside the house, with the remote policy operate or view, every route that asks for an administrator is closed by the route itself and not by a list of paths (on, the default: only the few routes that operate the house stay open under operate, and a secret is not read; off: only the older list of paths closes administering from outside)
  *   panel.proxy_http             on | off                  the proxy of the node panels may open a panel registered over plain http (the HTML and the scripts of the node, and anything on the way, would run in the page of the server with the session of the administrator who opens it); off, the default: only an https panel with the fingerprint of its certificate trusted is opened, and a panel over plain http answers 403 panel_http_disabled
- *   panel.separate_origin        on | off                  the panels of the nodes are served from a second origin (another port, ARMOR_PANEL_PORT, or another name, ARMOR_PANEL_ORIGIN) and not from the origin of the API, entered with a ticket of one use that lasts seconds (POST /api/v1/admin/node-panels/{id}/ticket); the scripts of a node then run without the session of the administrator, and the route /api/v1/nodes/{id}/panel/ of the API answers 403 panel_origin_required; off, the default: the panels are served from the origin of the API as they always were
+ *   panel.separate_origin        on | off                  the panels of the nodes are served from a second origin (another port, ARMOR_PANEL_PORT, or another name, ARMOR_PANEL_ORIGIN) and not from the origin of the API, entered with a ticket of one use that lasts seconds (POST /api/v1/admin/node-panels/{id}/ticket); the scripts of a node then run without the session of the administrator, and the route /api/v1/nodes/{id}/panel/ of the API answers 403 panel_origin_required (on, the default); off: the panels are served from the origin of the API, where a script of a node runs with the session of the administrator who opens it
  *   network.login_secure_only    on | off                 a stored device login is handed to a network node only when its request came over TLS or from this machine (off, the default: any request of the node)
  *
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
@@ -278,14 +278,14 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "server.alarm_state_signature": false,
   "server.alarm_state_signature_node_only": false,
   "media.rtsp_proxy": true,
-  "cameras.allow_public_hosts": true,
+  "cameras.allow_public_hosts": false,
   "devices.refuse_local_command_url": false,
   "nodes.admin_only_changes": false,
   "network.login_secure_only": false,
   "remote.console_second_factor": true,
   "remote.gate_by_route": true,
   "panel.proxy_http": false,
-  "panel.separate_origin": false,
+  "panel.separate_origin": true,
   "network.lan_ca": false,
   "session.rotate_id": false,
   "network.public_access": false,

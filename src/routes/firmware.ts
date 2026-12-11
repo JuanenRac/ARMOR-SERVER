@@ -28,8 +28,9 @@ export function registerFirmwareRoutes(app: Express, context: AppContext): void 
   app.post("/api/v1/admin/firmware/uploads", requireAdmin, express.raw({ type: "application/octet-stream", limit: MAX_IMAGE_BYTES + 1024 }), (request, response) => {
     if (!Buffer.isBuffer(request.body)) return response.status(415).json({ error: "send_the_bin_as_octet_stream" });
     try {
-      const info = firmware.addUpload(request.body, String(request.header("x-firmware-name") ?? ""));
-      audit.record({ action: "admin.firmware.upload", outcome: "allowed", actor: actor(request), target: info.name, detail: `${info.bytes} bytes` });
+      const signature = String(request.header("x-firmware-signature") ?? "").slice(0, 200);
+      const info = firmware.addUpload(request.body, String(request.header("x-firmware-name") ?? ""), signature);
+      audit.record({ action: "admin.firmware.upload", outcome: "allowed", actor: actor(request), target: info.name, detail: `${info.bytes} bytes, ${signature ? "with a signature" : "without a signature"}${context.config.firmwareUnsignedUploads ? ", unsigned images allowed (bench)" : ""}` });
       return response.status(201).json(info);
     } catch (error) { const { status, error: code } = fail(error); return response.status(status).json({ error: code }); }
   });

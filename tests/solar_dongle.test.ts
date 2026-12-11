@@ -9,7 +9,9 @@ import test from "node:test";
 import { lowers, SECURITY_DEFAULTS } from "../src/security_settings.js";
 import { parseSolarInverter } from "../src/solar.js";
 import { DONGLE_FILE, isHouseAddress, parseDongleConfig, SolarDongle } from "../src/solar_dongle.js";
-import { crcBytes, dongleFrame, parseFws, parseGs, parseQpigs, parseQpiri, parseQpiws, QUESTION_NAMES, questionBytes, questionFrame, readHeader, replyText, type Question } from "../src/solar_dongle_protocol.js";
+import * as protocol from "../src/solar_dongle_protocol.js";
+import { dongleFrame } from "./dongle_frame.js";
+import { crcBytes, parseFws, parseGs, parseQpigs, parseQpiri, parseQpiws, QUESTION_NAMES, questionBytes, questionFrame, readHeader, replyText, type Question } from "../src/solar_dongle_protocol.js";
 
 // ---- the replies of an invented inverter ----------------------------------------------------------------------------------------------------
 
@@ -286,4 +288,13 @@ test("the finer mode a unit says is told apart from the mode", async () => {
   const { parseMod18, parseQmod, reportedMod18, reportedQmod } = await import("../src/solar_dongle_protocol.js");
   assert.deepEqual([parseQmod("Y"), reportedQmod("Y"), reportedQmod("C"), reportedQmod("E"), reportedQmod("L")], ["line", "bypass", "charging", "eco", undefined]);
   assert.deepEqual([parseMod18("02"), reportedMod18("02"), reportedMod18("05"), reportedMod18("03")], ["line", "bypass", "hybrid", undefined]);
+});
+
+test("the server cannot build anything but a reading: no function that takes a command, and every question asks", () => {
+  for (const name of ["dongleFrame", "frame"]) assert.equal(name in protocol, false, name);
+  for (const question of QUESTION_NAMES) {
+    const text = questionBytes(question).toString("latin1");
+    assert.match(text, /^(Q|\^P)/, question);
+  }
+  assert.throws(() => questionBytes("POP02" as Question));
 });

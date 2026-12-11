@@ -30,6 +30,17 @@ const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "DELETE"]);
 /** What a session from outside the house may not touch unless the policy of the installation is "full": the things that change the node itself. */
 const DANGEROUS = /^api\/v1\/(ota|factory-reset|reboot|users|account|ble-pin|setup|config)(\/|$)/;
 
+/** The most orders to batteries one person may give through the panels in a minute: the same as through the server's own routes. */
+const BATTERY_ORDERS_PER_MINUTE = 20;
+
+/** Whether a request to a panel gives an order to a battery: any change under api/v1/battery, except calling one off. */
+export function isBatteryWrite(method: string, relative: string): boolean {
+  if (method === "GET" || method === "HEAD") return false;
+  let decoded: string;
+  try { decoded = decodeURIComponent(relative); } catch { return true; }
+  return /^api\/v1\/battery(\/|$)/i.test(decoded) && !/^api\/v1\/battery\/cancel\/?$/i.test(decoded);
+}
+
 /** 64 hexadecimal digits (with or without colons, in any case) written the one way. */
 export function normaliseFingerprint(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -51,6 +62,12 @@ export function cleanPanelPath(rest: string): { path: string; query: string } | 
     if (decoded === ".." || decoded === "." || /[\\/\0-\x1f\x7f]/.test(decoded)) return undefined;
   }
   return { path: target, query };
+}
+
+/** The pinned HTTPS door of the node at an address: the panel an administrator registered over https and whose certificate they trusted. Read each time, so a change counts at once. */
+export function pinnedPanelOf(dataDir: string, address: string, allowLoopback = false): { host: string; port: number; fingerprint: string } | undefined {
+  const entry = new PanelRegistry(path.join(dataDir, "node_panels.json"), allowLoopback).list().find(item => item.address === address && item.scheme === "https" && item.fingerprint !== undefined);
+  return entry ? { host: entry.address, port: entry.port, fingerprint: entry.fingerprint! } : undefined;
 }
 
 /** The list of the nodes whose panel may be opened, kept by an administrator. */
@@ -141,6 +158,16 @@ export function registerNodePanelRoutes(app: Express, context: AppContext): Pane
   const registry = new PanelRegistry(path.join(config.dataDir, "node_panels.json"), testPort() > 0);
   const jars = new Map<string, Jar>();
   const busyWrites = new Set<string>();
+  const batteryOrders = new Map<string, number[]>();
+  /** An order to a battery given in the node's own panel passes the locks of one given through the server: the switch, a proof of identity a moment ago, the limit and the record. */
+  const batteryRefusal = (handle: string | undefined): { status: number; code: string; error: string } | undefined => {
+    if (!context.batteryWrite.enabled) return { status: 403, code: "battery_write_disabled", error: "writing to batteries is not turned on in this server" };
+    if (!handle || !studioSessions.elevatedHandle(handle)) return { status: 403, code: "elevation_required", error: "this needs the password or the code again" };
+    const now = Date.now(), recent = (batteryOrders.get(handle) ?? []).filter(at => now - at < 60_000);
+    if (recent.length >= BATTERY_ORDERS_PER_MINUTE) return { status: 429, code: "rate_limited", error: "too many orders to batteries" };
+    batteryOrders.set(handle, [...recent, now]);
+    return undefined;
+  };
   const actor = (request: Request) => studioUser(request)?.username;
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null && !Buffer.isBuffer(request.body) ? request.body as Record<string, unknown> : {});
   const elevatedOrNot = (request: Request, response: Response): boolean => { let ok = false; requireElevated(request, response, () => { ok = true; }); return ok; };
@@ -211,6 +238,12 @@ export function registerNodePanelRoutes(app: Express, context: AppContext): Pane
     if (marker) headers["X-Requested-With"] = marker.slice(0, 40);
     const language = request.header("accept-language");
     if (language) headers["Accept-Language"] = language.slice(0, 80);
+    // What a node asks for besides its cookie before it changes its firmware or hands out its settings: the password again and the signature of the image. Only over the pinned HTTPS.
+    if (entry.scheme === "https") {
+      const again = request.header("x-armor-password"), signature = request.header("x-armor-signature");
+      if (again && again.length <= 400) headers["X-Armor-Password"] = again;
+      if (signature && signature.length <= 400) headers["X-Armor-Signature"] = signature;
+    }
     const options: http.RequestOptions = { host: entry.address, port: entry.port, method: request.method, path: target.path + (target.query ? `?${target.query}` : ""), headers, timeout: timeoutMs };
     const start = (connection?: tls.TLSSocket) => {
       // The socket is already connected and checked: the request only writes on it (the check of the name and of the chain is the one made above, by fingerprint).
@@ -262,6 +295,11 @@ export function registerNodePanelRoutes(app: Express, context: AppContext): Pane
     sweep();
     const handleOf = access.handle;
     if (!handleOf) return response.status(401).json({ error: "sign in first" });
+    if (isBatteryWrite(request.method, relative)) {
+      const refusal = batteryRefusal(handleOf);
+      audit.record({ action: "node-panel.battery", outcome: refusal ? "denied" : "allowed", actor: who, target: id, detail: `${refusal ? `${refusal.code} ` : ""}${request.method} ${relative}` });
+      if (refusal) return response.status(refusal.status).json({ error: refusal.error, code: refusal.code });
+    }
     const key = `${handleOf}|${id}`;
     let jar = jars.get(key);
     // A new panel from outside the house asks for a new proof of identity; the open panel then goes on without asking again until it has sat unused.

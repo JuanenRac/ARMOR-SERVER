@@ -38,6 +38,7 @@ export const mediaKindFrom = (value: unknown): MediaKind | null => value === "sn
 export class EvidenceLibrary {
   readonly #options: EvidenceOptions;
   readonly #active = new Map<string, ActiveRecording>();
+  readonly #starting = new Map<string, Promise<{ cameraId: string; startedAt: string }>>();
   constructor(options: EvidenceOptions) { this.#options = options; this.recoverOrphans(); }
 
   /**
@@ -67,12 +68,12 @@ export class EvidenceLibrary {
 
   /** Closes every recording that is running, cleanly (the server is stopping). */
   async stopAll(): Promise<void> {
-    await Promise.allSettled([...this.#active.keys()].map(cameraId => this.stopRecording(cameraId)));
+    await Promise.allSettled([...new Set([...this.#active.keys(), ...this.#starting.keys()])].map(cameraId => this.stopRecording(cameraId)));
   }
 
   get root(): string { return this.#options.root; }
   get activeCameraIds(): string[] { return [...this.#active.keys()]; }
-  isRecording(cameraId: string): boolean { return this.#active.has(cameraId); }
+  isRecording(cameraId: string): boolean { return this.#active.has(cameraId) || this.#starting.has(cameraId); }
 
   directory(cameraId: string, kind: MediaKind): string {
     if (!CAMERA_ID.test(cameraId)) throw mediaError("invalid camera identifier");
@@ -229,9 +230,22 @@ export class EvidenceLibrary {
     return tunnel;
   }
 
-  async startRecording(camera: CameraConnection): Promise<{ cameraId: string; startedAt: string }> {
+  /**
+   * Starts recording a camera; one that is recording, or about to, is not started again. The camera is taken before the first wait: two orders at the same moment (a double click, two
+   * consoles, an alarm and a person) used to start two FFmpeg, and the first of them could no longer be stopped.
+   */
+  startRecording(camera: CameraConnection): Promise<{ cameraId: string; startedAt: string }> {
     const existing = this.#active.get(camera.id);
-    if (existing) return { cameraId: existing.cameraId, startedAt: existing.startedAt };
+    if (existing) return Promise.resolve({ cameraId: existing.cameraId, startedAt: existing.startedAt });
+    let pending = this.#starting.get(camera.id);
+    if (!pending) {
+      pending = this.#record(camera).finally(() => this.#starting.delete(camera.id));
+      this.#starting.set(camera.id, pending);
+    }
+    return pending;
+  }
+
+  async #record(camera: CameraConnection): Promise<{ cameraId: string; startedAt: string }> {
     if (!rtspUrl(camera)) throw mediaError("camera RTSP path and complete credentials are required");
     if (!this.#options.ffmpegPath) throw mediaError("FFmpeg is not configured");
     const tunnel = await this.#tunnel(camera);
@@ -254,13 +268,13 @@ export class EvidenceLibrary {
     this.#active.set(camera.id, active);
     child.once("error", () => {
       tunnel.close();
-      this.#active.delete(camera.id);
+      if (this.#active.get(camera.id) === active) this.#active.delete(camera.id);
       fs.rmSync(temporaryPath, { force: true });
       rejectSettled(mediaError("configured FFmpeg executable could not start"));
     });
     child.once("close", code => {
       tunnel.close();
-      this.#active.delete(camera.id);
+      if (this.#active.get(camera.id) === active) this.#active.delete(camera.id);
       try {
         // Some Windows FFmpeg builds exit non-zero after a deliberate stop even
         // with a valid MP4 trailer, so the finished file is the evidence. The same holds when
@@ -289,6 +303,7 @@ export class EvidenceLibrary {
 
   /** Stop a recording cleanly and resolve with the finished file. */
   async stopRecording(cameraId: string): Promise<MediaItem> {
+    await this.#starting.get(cameraId)?.catch(() => undefined);   // a stop that arrives while it is starting stops it once it has started
     const active = this.#active.get(cameraId);
     if (!active) throw mediaError("camera is not recording");
     active.stopRequested = true;

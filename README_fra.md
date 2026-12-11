@@ -197,7 +197,7 @@ Copiez `.env.example` en `.env` (ignoré par Git), ou laissez `run.bat` / `run.s
 | `ARMOR_ESCALATE_AFTER_MIN` | 0 = off (0-1440) | minutes avant d'escalader une alarme critique que personne ne voit |
 | `ARMOR_MEDIA_RETENTION_DAYS`  `ARMOR_MEDIA_MAX_BYTES` | 30 (0-3650)  20 GiB | preuves conservées par âge et taille, les plus anciennes d'abord ; les preuves protégées ne sont jamais supprimées |
 | `ARMOR_STUDIO_SESSION_TTL_MS`  `ARMOR_OPERATOR_SESSION_TTL_MS`  `ARMOR_REMOTE_SESSION_TTL_MS`  `ARMOR_REMOTE_IDLE_MS`  `ARMOR_ELEVATION_MS` | 7 d  8 h  12 h  30 min  5 min | durée des sessions et d'une nouvelle preuve d'identité |
-| `ARMOR_TOTP_REQUIRED`  `ARMOR_REMOTE_POLICY` | off  full | second facteur et ce qu'une session extérieure peut faire |
+| `ARMOR_TOTP_REQUIRED`  `ARMOR_REMOTE_POLICY` | remote  operate | second facteur et ce qu'une session extérieure peut faire |
 | `ARMOR_ALERT_LANGUAGE` | es | langue des alertes (l'une des huit) |
 | `ARMOR_NTFY_URL`  `ARMOR_TELEGRAM_BOT_TOKEN`  `ARMOR_HOMEASSISTANT_URL`  `ARMOR_ALERT_WEBHOOK_URL`  `ARMOR_FCM_SERVICE_ACCOUNT` | désactivé | où vont les alarmes (tout désactivé par défaut) |
 | `ARMOR_ALARM_COMMANDS`  `ARMOR_BATTERY_WRITE`  `ARMOR_ELECTRICAL_SWITCHING`  `ARMOR_INGEST_STRICT`  `ARMOR_CONTROL_DISARM` | 0 | écritures dangereuses et modes stricts, tout désactivé |

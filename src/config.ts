@@ -97,7 +97,7 @@ export type ArmorConfig = {
   /** Where a request comes from (see origin.ts): the house and its VPN are local, the rest is remote. */
   localNetworks: ReturnType<typeof parseRanges>;
   vpnNetworks: ReturnType<typeof parseRanges>;
-  /** When the second factor is asked: never unless the person turned it on, from outside the house, or always. */
+  /** When the second factor is asked: of who turned it on only (`off`), of everybody from outside the house (`remote`, the default), or always. */
   totpPolicy: "off" | "remote" | "always";
   /** A session that came from outside the house: how long it lives, how long it may sit unused, and how long a new proof of identity allows critical actions. */
   remoteSessionTtlMs: number;
@@ -107,12 +107,14 @@ export type ArmorConfig = {
   elevationMs: number;
   /** Tell the places the alarms go to when someone signs in from outside the house from a place that person had not signed in from before. */
   loginAlerts: boolean;
-  /** What a session from outside the house may do: everything (`full`, the critical things after a new proof), operate the alarm and look (`operate`) or only look (`view`). */
+  /** What a session from outside the house may do: everything (`full`, the critical things after a new proof), operate the alarm and look (`operate`, the default) or only look (`view`). */
   remotePolicy: "full" | "operate" | "view";
   studioOrigins: string[];
   cookieSecure: boolean;
-  /** ARMOR_PANEL_PORT: the port of the second origin that serves the panels of the nodes while the option panel.separate_origin is on (0, the default, is the port of the server plus one). */
+  /** ARMOR_PANEL_PORT: the port of the second origin that serves the panels of the nodes while the option panel.separate_origin is on (0, the default, is the port of the server plus two: the next one is Studio's). */
   panelPort: number;
+  /** ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1, for a bench: a firmware file uploaded to the server is sent to the nodes without the signature of a release. Off by default. */
+  firmwareUnsignedUploads: boolean;
   /** ARMOR_PANEL_ORIGIN: the address people open that second origin at when it is not the one the request came to (a proxy in front, another name for the same machine); null when not set. */
   panelOrigin: string | null;
   dataDir: string;
@@ -302,8 +304,8 @@ const secret = (env: Env, key: string): string => {
   return value;
 };
 
-/** The port of the origin of the panels: the one asked for, or (0) the one next to the port of the server. */
-const panelPortOf = (asked: number, serverPort: number): number => (asked > 0 ? asked : serverPort < 65535 ? serverPort + 1 : serverPort - 1);
+/** The port of the origin of the panels: the one asked for, or (0) two above the port of the server (the one in between is where Studio listens in an installation). */
+const panelPortOf = (asked: number, serverPort: number): number => (asked > 0 ? asked : serverPort < 65534 ? serverPort + 2 : serverPort - 2);
 
 const panelOriginOf = (raw: string | undefined): string | null => {
   const value = raw?.trim() ?? "";
@@ -565,17 +567,18 @@ export function readConfig(env: Env = process.env): ArmorConfig {
       dailySummaryAiDir: pathOf(env.ARMOR_DAILY_SUMMARY_AI_DIR), dailySummaryConfig: pathOf(env.ARMOR_DAILY_SUMMARY_CONFIG),
     },
     localNetworks: ranges(env, "ARMOR_LOCAL_NETWORKS", DEFAULT_LOCAL_NETWORKS), vpnNetworks: ranges(env, "ARMOR_VPN_NETWORKS", ""),
-    totpPolicy: oneOf(env, "ARMOR_TOTP_REQUIRED", ["off", "remote", "always"] as const, "off"),
+    totpPolicy: oneOf(env, "ARMOR_TOTP_REQUIRED", ["off", "remote", "always"] as const, "remote"),
     remoteSessionTtlMs: integer(env, "ARMOR_REMOTE_SESSION_TTL_MS", 12 * 3_600_000, 60_000, 30 * 86_400_000),
     remoteIdleMs: integer(env, "ARMOR_REMOTE_IDLE_MS", 30 * 60_000, 60_000, 7 * 86_400_000),
     publicLogin: { attempts: integer(env, "ARMOR_PUBLIC_LOGIN_ATTEMPTS", 5, 3, 20), windowS: integer(env, "ARMOR_PUBLIC_LOGIN_WINDOW_S", 900, 60, 86_400) },
     loginAlerts: env.ARMOR_LOGIN_ALERTS !== "0",
     elevationMs: integer(env, "ARMOR_ELEVATION_MS", 5 * 60_000, 30_000, 3_600_000),
-    remotePolicy: oneOf(env, "ARMOR_REMOTE_POLICY", ["full", "operate", "view"] as const, "full"),
+    remotePolicy: oneOf(env, "ARMOR_REMOTE_POLICY", ["full", "operate", "view"] as const, "operate"),
     studioOrigins: originsWithStudioPort([...origins], saved.studio_port),
     cookieSecure: env.ARMOR_COOKIE_SECURE === "1" || ((env.ARMOR_COOKIE_SECURE === undefined || env.ARMOR_COOKIE_SECURE.trim() === "") && (tls !== null || (env.ARMOR_PUBLIC_ORIGIN ?? "").trim().startsWith("https://"))),
     panelPort: panelPortOf(integer(env, "ARMOR_PANEL_PORT", 0, 0, 65535), saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     panelOrigin: panelOriginOf(env.ARMOR_PANEL_ORIGIN),
+    firmwareUnsignedUploads: env.ARMOR_FIRMWARE_UNSIGNED_UPLOADS === "1",
     dataDir,
     ffmpegPath: env.ARMOR_FFMPEG_PATH?.trim() ?? "",
     maxMjpegRelays: integer(env, "ARMOR_MAX_MJPEG_RELAYS", 8, 1, 64),

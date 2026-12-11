@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import zlib from "node:zlib";
-import { cleanPanelPath, normaliseFingerprint, PanelRegistry } from "../src/node_panel_proxy.js";
+import { cleanPanelPath, isBatteryWrite, normaliseFingerprint, PanelRegistry } from "../src/node_panel_proxy.js";
 import { SECRETS, startServer, studioCookie } from "./helpers.js";
 
 const json = { "Content-Type": "application/json" };
@@ -46,7 +46,8 @@ function rawGet(base: string, cookie: string, target: string): Promise<number> {
 
 /** Turns on the option that lets the proxy open a panel registered over plain http (off by default). */
 async function allowHttpPanels(base: string, cookie: string): Promise<void> {
-  const reply = await fetch(`${base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "panel.proxy_http": true }) });
+  // these tests open the panels through the API, as with panel.separate_origin off (the second origin has its own tests, panel_origin.test.ts)
+  const reply = await fetch(`${base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "panel.proxy_http": true, "panel.separate_origin": false }) });
   assert.equal(reply.status, 200);
 }
 
@@ -143,6 +144,31 @@ test("the panel of a node goes through the server, keeps the cookie of the node 
   } finally { delete process.env.ARMOR_ADMIN_NODE_PORT; await running.stop(); await node.close(); }
 });
 
+test("an order to a battery through the panel of a node passes the same locks as one given through the server", async () => {
+  for (const route of ["api/v1/battery/arm", "api/v1/battery/execute", "api/v1/battery/campaign", "api/v1/battery/image", "api/v1/%62attery/arm", "API/V1/BATTERY/arm"]) assert.equal(isBatteryWrite("POST", route), true, route);
+  for (const [method, route] of [["GET", "api/v1/battery/maintenance"], ["POST", "api/v1/battery/cancel"], ["POST", "api/v1/login"], ["POST", "api/v1/batteryx"]]) assert.equal(isBatteryWrite(method!, route!), false, route);
+  const node = await fakeNode();
+  process.env.ARMOR_ADMIN_NODE_PORT = String(node.port);
+  const running = await startServer();
+  try {
+    const cookie = await studioCookie(running.base);
+    await allowHttpPanels(running.base, cookie);
+    assert.equal((await fetch(`${running.base}/api/v1/admin/node-panels/solar-roof`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ address: "127.0.0.1", scheme: "http", port: node.port }) })).status, 200);
+    const order = async () => {
+      const reply = await viaServer(running.base, cookie, "POST", "/api/v1/nodes/solar-roof/panel/api/v1/battery/arm", "{\"op\":\"clear_stats\"}", json);
+      return [reply.status, ((await reply.json()) as { code?: string }).code];
+    };
+    assert.deepEqual(await order(), [403, "battery_write_disabled"]);   // writing to batteries is off in the server, also from the house
+    assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "solar.battery_write": true }) })).status, 200);
+    assert.deepEqual(await order(), [403, "elevation_required"]);       // on, but nobody proved who they are a moment ago
+    assert.equal(node.seen.filter(item => item.line.includes("/battery/")).length, 0, "none of it reached the node");
+    assert.equal((await fetch(`${running.base}/api/v1/studio/elevate`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ password: SECRETS.ARMOR_STUDIO_PASSWORD }) })).status, 200);
+    assert.equal((await viaServer(running.base, cookie, "POST", "/api/v1/nodes/solar-roof/panel/api/v1/battery/arm", "{}", json)).status, 200);
+    assert.equal(node.seen.filter(item => item.line === "POST /api/v1/battery/arm").length, 1);
+    assert.match(fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8"), /node-panel\.battery/);
+  } finally { delete process.env.ARMOR_ADMIN_NODE_PORT; await running.stop(); await node.close(); }
+});
+
 test("from outside a new panel asks for a new proof, a viewer cannot open one and the dangerous routes stay in the house", async () => {
   const node = await fakeNode();
   process.env.ARMOR_ADMIN_NODE_PORT = String(node.port);
@@ -180,7 +206,7 @@ test("from outside a new panel asks for a new proof, a viewer cannot open one an
   process.env.ARMOR_ADMIN_NODE_PORT = String(other.port);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "armor-test-"));
   fs.writeFileSync(path.join(dataDir, "node_panels.json"), JSON.stringify({ schema: 1, panels: [{ id: "radar-salon", address: "127.0.0.1", scheme: "http", port: other.port }] }));
-  fs.writeFileSync(path.join(dataDir, "security-settings.json"), JSON.stringify({ schema: 1, settings: { "panel.proxy_http": true } }));   // from outside under operate the settings cannot be changed, so they are set beforehand
+  fs.writeFileSync(path.join(dataDir, "security-settings.json"), JSON.stringify({ schema: 1, settings: { "panel.proxy_http": true, "panel.separate_origin": false } }));   // from outside under operate the settings cannot be changed, so they are set beforehand
   const limited = await startServer({ ARMOR_DATA_DIR: dataDir, ARMOR_LOCAL_NETWORKS: "10.99.0.0/16", ARMOR_REMOTE_POLICY: "operate" });
   try {
     const cookie = await studioCookie(limited.base);

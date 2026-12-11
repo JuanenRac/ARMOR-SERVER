@@ -7,10 +7,12 @@ The server can be reached from the Internet only through ONE door: a reverse pro
 | `ARMOR_TRUST_PROXY` | Which proxies in front of the server may say who the client is (a number of hops, addresses, subnets or `uniquelocal`). Without it every request looks like the proxy's own and everything counts as local | off |
 | `ARMOR_LOCAL_NETWORKS` | Address ranges that count as the house | the private ranges and the loopback |
 | `ARMOR_VPN_NETWORKS` | Ranges of the VPN, which count as the house too | none |
-| `ARMOR_TOTP_REQUIRED` | `off`: the second factor is asked of who turned it on; `remote`: also required from outside (a person without it must set it up from inside first); `always` | `off` |
+| `ARMOR_TOTP_REQUIRED` | `off`: the second factor is asked of who turned it on; `remote`: also required from outside (a person without it must set it up from inside first); `always` | `remote` |
 | `ARMOR_REMOTE_SESSION_TTL_MS` / `ARMOR_REMOTE_IDLE_MS` | Life of a session that came from outside, and how long it may sit unused | 12 h / 30 min |
 | `ARMOR_ELEVATION_MS` | How long a new proof of identity lets critical actions through | 5 min |
-| `ARMOR_REMOTE_POLICY` | `full`, `operate` (no administering from outside) or `view` (only looking) | `full` |
+| `ARMOR_REMOTE_POLICY` | `full`, `operate` (no administering from outside) or `view` (only looking) | `operate` |
+
+By default, from outside the house a session needs the second factor and can operate the alarm and look, not administer. An installation reached from outside that relied on the earlier defaults sets `ARMOR_REMOTE_POLICY=full` and `ARMOR_TOTP_REQUIRED=off`.
 
 ## What a session from outside gets
 

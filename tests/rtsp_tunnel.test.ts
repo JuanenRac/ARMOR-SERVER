@@ -110,11 +110,39 @@ test("the door lets in only the sessions it was opened for and is gone with the 
   const connect = () => new Promise<boolean>(resolve => { const socket = net.createConnection({ host: "127.0.0.1", port }); socket.once("connect", () => resolve(true)); socket.once("error", () => resolve(false)); socket.unref(); });
   const first = net.createConnection({ host: "127.0.0.1", port });
   await new Promise(resolve => first.once("connect", resolve));
+  first.write(`OPTIONS ${tunnel.url} RTSP/1.0\r\nCSeq: 1\r\n\r\n`);   // it says the word: now it holds the only place
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(await connect(), false, "the only session is taken: the port no longer answers");
   tunnel.close();
   first.destroy(); camera.close();
   assert.equal(await connect(), false);
+});
+
+test("a program that does not know the word sends nothing to the camera and takes no place", async () => {
+  let reached = 0;
+  const listener = net.createServer(socket => { reached += 1; socket.destroy(); });
+  await new Promise<void>(resolve => listener.listen(0, "127.0.0.1", () => resolve()));
+  const tunnel = (await openRtspTunnel(cameraAt((listener.address() as net.AddressInfo).port), { maxSessions: 1, wordTimeoutMs: 200 }))!;
+  const port = Number(new URL(tunnel.url).port);
+  const stranger = (bytes: Buffer | string) => new Promise<boolean>(resolve => {
+    const socket = net.createConnection({ host: "127.0.0.1", port }, () => { if (bytes.length) socket.write(bytes); });
+    socket.on("error", () => undefined);
+    const timer = setTimeout(() => { socket.destroy(); resolve(false); }, 2000);
+    socket.once("close", () => { clearTimeout(timer); resolve(true); });
+  });
+  try {
+    assert.equal(await stranger(Buffer.from([0x24, 0, 0, 4, 1, 2, 3, 4])), true, "a media frame first: shut");
+    assert.equal(await stranger("RTSP/1.0 200 OK\r\nCSeq: 1\r\n\r\n"), true, "an answer first: shut");
+    assert.equal(await stranger(""), true, "saying nothing: shut after a while");
+    assert.equal(reached, 0, "the camera was never connected to");
+    const real = net.createConnection({ host: "127.0.0.1", port });
+    real.on("error", () => undefined);
+    await new Promise(resolve => real.once("connect", resolve));
+    real.write(`OPTIONS ${tunnel.url} RTSP/1.0\r\nCSeq: 1\r\n\r\n`);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(reached, 1, "the one that knows the word still has its place");
+    real.destroy();
+  } finally { tunnel.close(); listener.close(); }
 });
 
 test("a camera without a stream path or a login has no tunnel", async () => {

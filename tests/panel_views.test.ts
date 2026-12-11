@@ -58,6 +58,8 @@ test("a wall panel reads a camera still only while panel.camera_view is on, at m
   try {
     const admin = await studioCookie(running.base);
     const adminHeaders = { ...json, cookie: admin };
+    // A camera on this machine is only taken while cameras.allow_public_hosts is on.
+    assert.equal((await setOption(running, admin, { "cameras.allow_public_hosts": true })).status, 200);
     running.app.context.vault.save({ id: "gate", name: "Gate", host: "127.0.0.1", snapshotUrl: `http://127.0.0.1:${port}/snap.jpg`, rtspPath: "", onvifPort: port, rtspPort: 554 });
     running.app.context.vault.save({ id: "blind", name: "Blind", host: "127.0.0.1", snapshotUrl: "", rtspPath: "", onvifPort: port, rtspPort: 554 });
     const panel = await wallPanel(running, admin);

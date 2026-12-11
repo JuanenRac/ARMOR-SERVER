@@ -105,6 +105,8 @@ test("an ONVIF address must stay on the configured camera host", () => {
   assert.equal(approvedCameraEndpoint(camera, "http://192.168.0.203/onvif/ptz"), "http://192.168.0.203/onvif/ptz");
   assert.throws(() => approvedCameraEndpoint(camera, "http://192.168.0.99/onvif/ptz"), /outside its configured host/);
   assert.throws(() => approvedCameraEndpoint(camera, "http://evil.example/x"), /outside/);
+  assert.equal(approvedCameraEndpoint({ host: "192.168.0.203", onvifPort: 8000 }, "http://192.168.0.203:8000/onvif/ptz"), "http://192.168.0.203:8000/onvif/ptz");
+  assert.throws(() => approvedCameraEndpoint({ host: "192.168.0.203", onvifPort: 8000 }, "http://192.168.0.203:22/x"), /host and port/);
   assert.throws(() => approvedCameraEndpoint(camera, "ftp://192.168.0.203/x"), /outside/);
   assert.throws(() => approvedCameraEndpoint(camera, "not a url"), /invalid ONVIF endpoint/);
 });

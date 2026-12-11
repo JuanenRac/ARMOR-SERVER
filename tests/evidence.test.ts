@@ -3,10 +3,18 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { EventEmitter } from "node:events";
 import { createAuditLog, scrub } from "../src/audit.js";
 import { EvidenceLibrary, mediaKindFrom } from "../src/media/evidence.js";
 import { StreamTickets } from "../src/media/relay.js";
 import { tempDir } from "./helpers.js";
+
+/** An FFmpeg that runs until it is told to stop (the "q" on its input). */
+class FakeRecorder extends EventEmitter {
+  readonly stderr = new EventEmitter();
+  readonly stdin = { writable: true, write: () => { setImmediate(() => this.emit("close", 0)); return true; } };
+  kill(): boolean { setImmediate(() => this.emit("close", 0)); return true; }
+}
 
 const library = (extra: Partial<ConstructorParameters<typeof EvidenceLibrary>[0]> = {}) =>
   new EvidenceLibrary({ root: path.join(tempDir(), "media"), ffmpegPath: "", maxBytes: 1024 ** 3, retentionMs: 0, ...extra });
@@ -152,3 +160,23 @@ test("recordings left behind by a stop that did not close them are kept when the
   assert.deepEqual(fs.readdirSync(folder).sort(), ["recording-a.mp4"]);
   assert.equal(((await library.list()) as Array<{ kind: string }>).filter(item => item.kind === "recording").length, 1, "and it is now in the catalogue");
 });
+
+test("two orders to record at the same moment start one FFmpeg, and stopping it stops everything", async () => {
+  const processes: FakeRecorder[] = [];
+  const lib = library({ ffmpegPath: "ffmpeg", spawn: (() => { const child = new FakeRecorder(); processes.push(child); return child; }) as never });
+  const camera = { id: "cam-1", name: "x", host: "127.0.0.1", snapshotUrl: "", rtspPath: "live", onvifPort: 80, rtspPort: 1, secrets: { username: "u", password: "p" } };
+  const [first, second] = await Promise.all([lib.startRecording(camera), lib.startRecording(camera)]);
+  assert.equal(processes.length, 1);
+  assert.deepEqual(second, first);
+  assert.deepEqual(lib.activeCameraIds, ["cam-1"]);
+  const stopped = lib.stopRecording("cam-1");
+  await assert.rejects(stopped, /finalized/);   // the fake writes no file
+  assert.equal(lib.isRecording("cam-1"), false);
+  // and a stop that arrives while the recording is still starting stops it too
+  const starting = lib.startRecording(camera);
+  await assert.rejects(lib.stopRecording("cam-1"), /finalized/);
+  await starting;
+  assert.equal(processes.length, 2);
+  assert.equal(lib.isRecording("cam-1"), false);
+});
+

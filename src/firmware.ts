@@ -7,6 +7,7 @@
  */
 import crypto from "node:crypto";
 import { splitWave, type RolloutChannel, type RolloutSettings } from "./firmware_rollout.js";
+import { PinMismatch, pinnedRequest, type PinnedTarget } from "./pinned_https.js";
 
 export type NodeKind = "radar" | "solar" | "electrical" | "alarm" | "hmi";
 export const NODE_KINDS: readonly NodeKind[] = ["radar", "solar", "electrical", "alarm", "hmi"];
@@ -64,6 +65,13 @@ export function imageProject(bytes: Buffer): string | undefined {
   const name = bytes.subarray(80, 112).toString("latin1").replace(/\0.*$/s, "");
   return /^[\w.-]{1,31}$/.test(name) ? name : undefined;
 }
+/** The version an ESP32 application image says it is (esp_app_desc_t), the one its release signature binds. */
+export function imageVersion(bytes: Buffer): string | undefined {
+  if (bytes.length < 80 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
+  const version = bytes.subarray(48, 80).toString("latin1").replace(/\0.*$/s, "");
+  return /^[\w.+-]{1,31}$/.test(version) ? version : undefined;
+}
+const SIGNATURE = /^[0-9a-fA-F]{128}$/;
 const MAX_UPLOADS = 6;
 const UPLOAD_TTL_MS = 60 * 60 * 1000;
 const MAX_JOBS = 20;
@@ -85,7 +93,7 @@ export class FirmwareError extends Error {
   constructor(readonly code: string) { super(code); }
 }
 
-type Image = { bytes: Buffer; sha256: string; version?: string; /** The board the file name says it was built for (`armor_<kind>-<board>.bin`), when it says one: an uploaded image carries no board inside, so this is the only thing that can tell it from another board's. */ board?: string };
+type Image = { bytes: Buffer; sha256: string; version?: string; /** The board the file name says it was built for (`armor_<kind>-<board>.bin`), when it says one: an uploaded image carries no board inside, so this is the only thing that can tell it from another board's. */ board?: string; /** The signature of its manifest (the .sig2 file of a release), sent along to the node. */ signature?: string };
 /** The board an image file name says (`armor_electrical-s3-wifi.bin` is for `s3-wifi`); undefined for a name that does not say one (the plain name, or one the person changed). */
 export function boardFromName(name: string): string | undefined {
   const found = /^armor_(?:radar|solar|electrical|alarm|hmi)-([a-z0-9][a-z0-9-]{0,30})\.bin$/i.exec(name);
@@ -97,6 +105,10 @@ export type FirmwareOptions = {
   /** The key a release must be signed with (default: the key of the A.R.M.O.R. releases) and whether a release without a valid signature is refused (default: yes; only a test turns it off). */
   releaseKeyHex?: string;
   requireSignature?: boolean;
+  /** For a bench: take an uploaded image without a signature (ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1). Off: an upload needs the signature a release has. */
+  allowUnsignedUploads?: boolean;
+  /** The pinned HTTPS door of a node, when an administrator trusted the certificate of its panel. */
+  pinned?: (address: string) => PinnedTarget | undefined;
   /** The port of a node's panel: 80, except in tests. */
   nodePort?: () => number;
   /** Where releases are read from (GitHub's API); a test points it at a stand-in. */
@@ -165,6 +177,8 @@ export class FirmwareService {
   readonly #retryMs: number;
   readonly #rollout: () => RolloutSettings | null;
   readonly #refuseDowngrade: () => boolean;
+  readonly #unsignedUploads: boolean;
+  readonly #pinned: (address: string) => PinnedTarget | undefined;
   #running = false;
   readonly #restartedAt = new WeakMap<JobTarget, number>();
 
@@ -181,12 +195,22 @@ export class FirmwareService {
     this.#retryMs = options.retryMs ?? 2_000;
     this.#rollout = options.rollout ?? (() => null);
     this.#refuseDowngrade = options.refuseDowngrade ?? (() => true);
+    this.#unsignedUploads = options.allowUnsignedUploads ?? false;
+    this.#pinned = options.pinned ?? (() => undefined);
+  }
+
+  /** An uploaded image carries the same signature a release does, checked for the board it goes to: without that anyone with an administrator's session could reprogram every node. */
+  #checkUploadSignature(image: Image, kind: NodeKind): void {
+    if (this.#unsignedUploads) return;
+    if (!image.signature) throw new FirmwareError("upload_no_signature");
+    const project = imageProject(image.bytes), version = imageVersion(image.bytes);
+    if (!project || !version || !manifestSignatureOk(this.#releaseKeyHex, project, image.board ?? DEFAULT_BOARDS[kind], version, image.sha256, image.signature)) throw new FirmwareError("upload_bad_signature");
   }
 
   // ---- the images -------------------------------------------------------------------------------------------------------------------
 
   /** Keeps an uploaded image for a job. Only what looks like an ESP32 application image of a sensible size is kept. */
-  addUpload(bytes: Buffer, name: string): UploadInfo {
+  addUpload(bytes: Buffer, name: string, signature = ""): UploadInfo {
     if (bytes.length < MIN_IMAGE_BYTES || bytes.length > MAX_IMAGE_BYTES) throw new FirmwareError("bad_size");
     if (bytes[0] !== 0xe9) throw new FirmwareError("not_firmware");   // the magic byte of an ESP32 image
     this.#expireUploads();
@@ -194,7 +218,8 @@ export class FirmwareService {
     const sha256 = sha256Of(bytes);
     const info: UploadInfo = { id: crypto.randomUUID(), name: name.replace(/[^\w.-]/g, "_").slice(0, 80) || "firmware.bin", bytes: bytes.length, sha256, ...(imageProject(bytes) ? { project: imageProject(bytes) } : {}) };
     const board = boardFromName(info.name);
-    this.#uploads.set(info.id, { info, image: { bytes, sha256, ...(board ? { board } : {}) }, at: this.#now() });
+    const signed = signature.trim();
+    this.#uploads.set(info.id, { info, image: { bytes, sha256, ...(board ? { board } : {}), ...(SIGNATURE.test(signed) ? { signature: signed } : {}) }, at: this.#now() });
     return info;
   }
 
@@ -238,15 +263,17 @@ export class FirmwareService {
     const bytes = Buffer.from(await imageReply.arrayBuffer());
     if (bytes.length < MIN_IMAGE_BYTES || bytes.length > maxImageBytes(kind)) throw new FirmwareError("bad_size");
     if (sha256Of(bytes) !== expected) throw new FirmwareError("checksum_mismatch");
+    let signature: string | undefined;
     if (this.#requireSignature) {
       // the board is the one in the name of the image taken; the plain name is the kind's default board
       const taken = /^armor_[a-z]+-(.+)\.bin$/.exec(name ?? "")?.[1] ?? DEFAULT_BOARDS[kind];
       const project = imageProject(bytes);
       // The signature binds the project the image says it is built for, so the image must be the one of the kind that was asked for (the way an uploaded file is checked).
       if (project && !projectMatchesKind(project, kind)) throw new FirmwareError("wrong_image_kind");
-      if (!project || !signatureReply || !manifestSignatureOk(this.#releaseKeyHex, project, taken, version, expected, await signatureReply.text())) throw new FirmwareError("bad_signature");
+      signature = signatureReply ? (await signatureReply.text()).trim() : undefined;
+      if (!project || !signature || !manifestSignatureOk(this.#releaseKeyHex, project, taken, version, expected, signature)) throw new FirmwareError("bad_signature");
     }
-    return { bytes, sha256: expected, version };
+    return { bytes, sha256: expected, version, ...(signature ? { signature } : {}) };
   }
 
   /** What the newest release of a kind of node is (it is downloaded and checked, which is how it is known to be usable). */
@@ -262,10 +289,27 @@ export class FirmwareService {
     return `http://${address}${port > 0 ? `:${port}` : ""}`;
   }
 
+  /**
+   * One request to a node: over HTTPS with the certificate pinned when an administrator trusted the one of its panel, else over plain HTTP, as before. The password goes again in a header
+   * (what the node asks for before it changes its firmware) only over the pinned connection, never in clear.
+   */
+  async #node(address: string, path: string, init: { method?: string; headers?: Record<string, string>; body?: string; timeoutMs: number }): Promise<Response> {
+    const pin = this.#pinned(address);
+    if (pin) {
+      try { return await pinnedRequest(pin, path, init); }
+      catch (error) { if (error instanceof PinMismatch) throw new FirmwareError("node_certificate_changed"); throw error; }
+    }
+    return fetch(`${this.#base(address)}${path}`, { method: init.method, headers: { Connection: "close", ...(init.headers ?? {}) }, body: init.body, signal: AbortSignal.timeout(init.timeoutMs) });
+  }
+
+  #again(address: string, password: string): Record<string, string> {
+    return this.#pinned(address) ? { "X-Armor-Password": encodeURIComponent(password) } : {};
+  }
+
   /** What a node says about itself without a login: its id, its version, its board and, from the firmware that says it, its kind (radar, solar, electrical, hmi). */
   async probe(address: string): Promise<{ address: string; reachable: boolean; node_id?: string; version?: string; board?: string; kind?: string }> {
     try {
-      const reply = await fetch(`${this.#base(address)}/api/v1/session`, { headers: { Connection: "close" }, signal: AbortSignal.timeout(4_000) });
+      const reply = await this.#node(address, "/api/v1/session", { timeoutMs: 4_000 });
       if (!reply.ok) return { address, reachable: false };
       const data = await reply.json() as { node_id?: string; version?: string; board?: string; kind?: string };
       return { address, reachable: true, node_id: data.node_id, version: data.version, board: data.board, ...(typeof data.kind === "string" ? { kind: data.kind } : {}) };
@@ -273,7 +317,6 @@ export class FirmwareService {
   }
 
   async #updateNode(target: JobTarget, kind: NodeKind, image: Image, login: { user: string; password: string }, skipSame = false, allowDowngrade = false): Promise<void> {
-    const base = this.#base(target.address);
     const set = (state: TargetState) => { target.state = state; };
     set("checking");
     // A node that was spoken to a long time ago (the first node of a job takes minutes) may not answer at the first try: a short node has few sockets and closes the idle ones.
@@ -293,7 +336,7 @@ export class FirmwareService {
     // Signing in and sending the image are tried twice when the node cannot be reached (a connection that dropped, a socket the node had closed): the second try starts from a new sign-in.
     let answer: { error?: string; version?: string; sha256?: string } = {};
     for (let attempt = 1; ; attempt += 1) {
-      try { answer = await this.#signInAndSend(target, base, image, login, set); break; }
+      try { answer = await this.#signInAndSend(target, image, login, set); break; }
       catch (error) {
         const again = error instanceof FirmwareError && (error.code === "node_not_reachable" || error.code === "upload_failed") && attempt < 2;
         if (!again) throw error;
@@ -315,9 +358,10 @@ export class FirmwareService {
     }
   }
 
-  async #signInAndSend(target: JobTarget, base: string, image: Image, login: { user: string; password: string }, set: (state: TargetState) => void): Promise<{ error?: string; version?: string; sha256?: string }> {
+  async #signInAndSend(target: JobTarget, image: Image, login: { user: string; password: string }, set: (state: TargetState) => void): Promise<{ error?: string; version?: string; sha256?: string }> {
     set("signing_in");
-    const signIn = await fetch(`${base}/api/v1/login`, { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "armor", Connection: "close" }, body: JSON.stringify(login), signal: AbortSignal.timeout(10_000) }).catch(() => undefined);
+    const signIn = await this.#node(target.address, "/api/v1/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "armor" }, body: JSON.stringify(login), timeoutMs: 10_000 })
+      .catch(error => { if (error instanceof FirmwareError) throw error; return undefined; });
     const cookie = signIn?.headers.get("set-cookie")?.split(";")[0];
     if (!signIn) throw new FirmwareError("node_not_reachable");
     if (signIn.status === 401) throw new FirmwareError("panel_login_refused");
@@ -336,10 +380,13 @@ export class FirmwareService {
         offset = end; target.sent = offset;
       },
     });
-    const sent = await fetch(`${base}/api/v1/ota`, {
-      method: "POST", headers: { Cookie: cookie, "X-Requested-With": "armor", "Content-Type": "application/octet-stream", "Content-Length": String(total), Connection: "close" },
-      body: stream, duplex: "half", signal: AbortSignal.timeout(240_000),
-    } as RequestInit & { duplex: "half" }).catch(() => undefined);
+    const headers: Record<string, string> = { Cookie: cookie, "X-Requested-With": "armor", "Content-Type": "application/octet-stream", ...(image.signature ? { "X-Armor-Signature": image.signature } : {}), ...this.#again(target.address, login.password) };
+    const pin = this.#pinned(target.address);
+    const sent = await (pin
+      ? pinnedRequest(pin, "/api/v1/ota", { method: "POST", headers, body: image.bytes, timeoutMs: 240_000, progress: done => { target.sent = done; } })
+      : fetch(`${this.#base(target.address)}/api/v1/ota`, {
+        method: "POST", headers: { ...headers, "Content-Length": String(total), Connection: "close" }, body: stream, duplex: "half", signal: AbortSignal.timeout(240_000),
+      } as RequestInit & { duplex: "half" })).catch(() => undefined);
     if (!sent) throw new FirmwareError("upload_failed");
     const answer = await sent.json().catch(() => ({})) as { error?: string; version?: string; sha256?: string };
     if (!sent.ok) throw new FirmwareError(answer.error ? `node_${answer.error}` : `node_http_${sent.status}`);
@@ -349,12 +396,11 @@ export class FirmwareService {
 
   /** Asks a node that took an image and did not come back with it to start from its previous slot (its own `ota/switch`), and waits for it to answer with the version it had. */
   async #rollBack(target: JobTarget, login: { user: string; password: string }): Promise<void> {
-    const base = this.#base(target.address);
     try {
-      const signIn = await fetch(`${base}/api/v1/login`, { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "armor", Connection: "close" }, body: JSON.stringify(login), signal: AbortSignal.timeout(10_000) }).catch(() => undefined);
+      const signIn = await this.#node(target.address, "/api/v1/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Requested-With": "armor" }, body: JSON.stringify(login), timeoutMs: 10_000 }).catch(() => undefined);
       const cookie = signIn?.headers.get("set-cookie")?.split(";")[0];
       if (!signIn?.ok || !cookie) throw new FirmwareError("rollback_login_failed");
-      const switched = await fetch(`${base}/api/v1/ota/switch`, { method: "POST", headers: { Cookie: cookie, "X-Requested-With": "armor", "Content-Type": "application/json", Connection: "close" }, body: "{}", signal: AbortSignal.timeout(20_000) }).catch(() => undefined);
+      const switched = await this.#node(target.address, "/api/v1/ota/switch", { method: "POST", headers: { Cookie: cookie, "X-Requested-With": "armor", "Content-Type": "application/json", ...this.#again(target.address, login.password) }, body: "{}", timeoutMs: 20_000 }).catch(() => undefined);
       if (!switched?.ok) throw new FirmwareError("rollback_refused");
       await sleep(this.#settleMs);
       const deadline = this.#now() + this.#restartWaitMs;
@@ -382,6 +428,7 @@ export class FirmwareService {
       // An image that says which project it is built for must be the one of this kind of node (a radar's image sent to an alarm panel would be taken for good and break it).
       if (kept.info.project && !projectMatchesKind(kept.info.project, input.kind)) throw new FirmwareError("wrong_image_kind");
       if (upload.bytes.length > maxImageBytes(input.kind)) throw new FirmwareError("bad_size");
+      this.#checkUploadSignature(upload, input.kind);
     }
     const job: FirmwareJob = {
       id: crypto.randomUUID(), kind: input.kind, source: input.source, state: "preparing", started: this.#now(),

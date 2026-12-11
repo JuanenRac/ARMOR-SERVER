@@ -64,9 +64,19 @@ export function registerSessionRoutes(app: Express, context: AppContext): void {
   const placeLimit = rateLimit({ windowMs: 15 * 60_000, limit: 60, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many Studio login attempts" }, keyGenerator: request => ipKeyGenerator(request.ip ?? "") });
 
   // And one limit for the whole server, whatever the place or the account: many accounts tried from many addresses at once (each below its own limit) still cannot make the server hash
-  // passwords without end. Only refused tries count, so the people who sign in correctly are never held back by it.
+  // passwords without end. Only refused tries count. It does not apply to the house and the VPN: anyone who reaches the sign-in from outside could otherwise fill it and keep the owner
+  // out in the middle of an alarm; from inside, the limits of each person and each place still hold. When it closes it is written down, once a minute at most.
+  let floodNoted = 0;
   const globalLimit = rateLimit({
     windowMs: 60_000, limit: 40, skipSuccessfulRequests: true, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many Studio login attempts" }, keyGenerator: () => "all",
+    skip: request => originOfRequest(request) === "local",
+    handler: (request, response, _next, options) => {
+      if (Date.now() - floodNoted > 60_000) {
+        floodNoted = Date.now();
+        audit.record({ action: "studio.login_flood", outcome: "denied", detail: `sign-ins from outside are closed for a minute; last from ${request.ip ?? ""}` });
+      }
+      response.status(options.statusCode).json(options.message);
+    },
   });
 
   // The sign-in routes of a server open to the Internet (network.public_access): an address that fails too often is closed for a while. app.ts says whether the request came from outside.

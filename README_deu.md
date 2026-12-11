@@ -197,7 +197,7 @@ Die Routentabelle (`docs/ROUTES.md`, aus dem Code erzeugt) listet jede Route mit
 | `ARMOR_ESCALATE_AFTER_MIN` | 0 = off (0-1440) | Minuten, bis ein unbeachteter kritischer Alarm eskaliert |
 | `ARMOR_MEDIA_RETENTION_DAYS`  `ARMOR_MEDIA_MAX_BYTES` | 30 (0-3650)  20 GiB | Beweise nach Alter und Größe, älteste zuerst; geschützte Beweise werden nie gelöscht |
 | `ARMOR_STUDIO_SESSION_TTL_MS`  `ARMOR_OPERATOR_SESSION_TTL_MS`  `ARMOR_REMOTE_SESSION_TTL_MS`  `ARMOR_REMOTE_IDLE_MS`  `ARMOR_ELEVATION_MS` | 7 d  8 h  12 h  30 min  5 min | Sitzungsdauer und Gültigkeit eines erneuten Nachweises |
-| `ARMOR_TOTP_REQUIRED`  `ARMOR_REMOTE_POLICY` | off  full | zweiter Faktor und was eine Sitzung von außen darf |
+| `ARMOR_TOTP_REQUIRED`  `ARMOR_REMOTE_POLICY` | remote  operate | zweiter Faktor und was eine Sitzung von außen darf |
 | `ARMOR_ALERT_LANGUAGE` | es | Sprache der Alarme (eine der acht) |
 | `ARMOR_NTFY_URL`  `ARMOR_TELEGRAM_BOT_TOKEN`  `ARMOR_HOMEASSISTANT_URL`  `ARMOR_ALERT_WEBHOOK_URL`  `ARMOR_FCM_SERVICE_ACCOUNT` | aus | wohin die Alarme gehen (alles standardmäßig aus) |
 | `ARMOR_ALARM_COMMANDS`  `ARMOR_BATTERY_WRITE`  `ARMOR_ELECTRICAL_SWITCHING`  `ARMOR_INGEST_STRICT`  `ARMOR_CONTROL_DISARM` | 0 | gefährliche Schreibzugriffe und strenge Modi, alles aus |

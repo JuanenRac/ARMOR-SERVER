@@ -6,6 +6,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { cameraTarget } from "./host_policy.js";
 import { answerChallenge } from "./digest.js";
 import { mediaError } from "./errors.js";
@@ -30,16 +31,18 @@ export const xmlUnescape = (value: string): string => value.replace(/&(?:amp|lt|
 
 /**
  * An ONVIF service address advertised by a camera is only accepted when it
- * stays on the configured host, so a compromised camera cannot steer this
- * server to another machine on the network.
+ * stays on the configured host (and on its ONVIF port, or the usual ports of
+ * the web), so a compromised camera cannot steer this server to another
+ * machine on the network or to another service of its own.
  */
-export function approvedCameraEndpoint(camera: Pick<CameraConnection, "host">, endpoint: string): string {
+export function approvedCameraEndpoint(camera: Pick<CameraConnection, "host"> & { onvifPort?: number }, endpoint: string): string {
   let url: URL;
   try { url = new URL(endpoint); } catch { throw mediaError("camera returned an invalid ONVIF endpoint"); }
   const normalize = (host: string) => host.toLowerCase().replace(/^\[|\]$/g, "");
   if ((url.protocol !== "http:" && url.protocol !== "https:") || normalize(url.hostname) !== normalize(camera.host)) {
     throw mediaError("camera returned an ONVIF endpoint outside its configured host");
   }
+  if (url.port !== "" && camera.onvifPort !== undefined && ![camera.onvifPort, 80, 443].includes(Number(url.port))) throw mediaError("camera returned an ONVIF endpoint outside its configured host and port");
   return url.toString();
 }
 
@@ -51,21 +54,38 @@ function onvifEnvelope(camera: CameraConnection, body: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?><s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"><s:Header><wsse:Security s:mustUnderstand="1"><wsse:UsernameToken><wsse:Username>${xmlEscape(camera.secrets.username)}</wsse:Username><wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">${digest}</wsse:Password><wsse:Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">${rawNonce.toString("base64")}</wsse:Nonce><wsu:Created>${created}</wsu:Created></wsse:UsernameToken></wsse:Security></s:Header><s:Body>${body}</s:Body></s:Envelope>`;
 }
 
-async function onvifPost(camera: CameraConnection, endpoint: string, action: string, body: string): Promise<string> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 7_000);
-  try {
-    const response = await fetch(approvedCameraEndpoint(camera, endpoint), {
-      method: "POST", signal: controller.signal, redirect: "error",
-      headers: { "Content-Type": "application/soap+xml; charset=utf-8", SOAPAction: action }, body: onvifEnvelope(camera, body),
+const MAX_SOAP_BYTES = 512 * 1024;
+
+/**
+ * One SOAP request to the camera. The connection is made through cameraTarget(), as every other one to a camera: with cameras.allow_public_hosts off a name that resolves to this
+ * machine or outside the house is refused at the moment of connecting, so the summary of the password is never sent there. A redirect is not followed.
+ */
+function onvifRequest(endpoint: URL, headers: Record<string, string>, body: string): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const secure = endpoint.protocol === "https:";
+    const host = endpoint.hostname.replace(/^\[|\]$/g, "");
+    const target = cameraTarget(host, Number(endpoint.port || (secure ? 443 : 80)));
+    const request = (secure ? httpsRequest : httpRequest)({ ...target, method: "POST", path: `${endpoint.pathname}${endpoint.search}`, headers: { ...headers, Host: endpoint.host, "Content-Length": String(Buffer.byteLength(body)) }, signal: AbortSignal.timeout(7_000) }, response => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      response.on("data", (chunk: Buffer) => { size += chunk.length; if (size > MAX_SOAP_BYTES) request.destroy(new Error("answer too long")); else chunks.push(chunk); });
+      response.on("end", () => resolve({ status: response.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+      response.on("error", reject);
     });
-    const xml = await response.text();
-    if (!response.ok || /<(?:\w+:)?Fault\b/i.test(xml)) throw mediaError("camera rejected the ONVIF operation");
-    return xml;
+    request.once("error", reject);
+    request.end(body);
+  });
+}
+
+async function onvifPost(camera: CameraConnection, endpoint: string, action: string, body: string): Promise<string> {
+  try {
+    const response = await onvifRequest(new URL(approvedCameraEndpoint(camera, endpoint)), { "Content-Type": "application/soap+xml; charset=utf-8", SOAPAction: action }, onvifEnvelope(camera, body));
+    if (response.status < 200 || response.status >= 300 || /<(?:\w+:)?Fault\b/i.test(response.body)) throw mediaError("camera rejected the ONVIF operation");
+    return response.body;
   } catch (error) {
     if (error instanceof Error && error.name === "MediaError") throw error;
     throw mediaError("camera ONVIF service is unavailable");
-  } finally { clearTimeout(timeout); }
+  }
 }
 
 export function onvifTag(xml: string, tag: string): string | null {

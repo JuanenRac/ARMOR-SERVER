@@ -86,6 +86,25 @@ test("the proof leaves nothing behind in the temporary folder", async () => {
   assert.equal(fs.readdirSync(os.tmpdir()).filter(name => name.startsWith("armor-restore-")).length, before);
 });
 
+test("a scheduled backup that fails is tried again soon, not at the next one of the calendar", async () => {
+  const { service, advance, dataDir } = bench({ schedule: true, every_h: 24, max_mb: 1 });
+  const big = path.join(dataDir, "too-big.bin");
+  fs.writeFileSync(big, Buffer.alloc(2 * 1024 * 1024));
+  const due = async () => { const before = service.status().last?.at; await service.tick(true); return service.status().last?.at !== before; };
+  assert.equal(await due(), true);
+  assert.equal(service.status().last?.error, "too_large");
+  for (const [minutes, expected] of [[14, false], [2, true], [30, false], [31, true], [120, false], [121, true]] as const) {
+    advance(minutes * 60_000);
+    assert.equal(await due(), expected, `after ${minutes} minutes more`);
+  }
+  fs.rmSync(big);
+  advance(4 * 3_600_000);
+  assert.equal(await due(), true);
+  assert.equal(service.status().last?.ok, true, "the problem was fixed and the backup is made the same day");
+  advance(4 * 3_600_000);
+  assert.equal(await due(), false, "after a good one the calendar rules again");
+});
+
 test("the oldest backups are removed beyond the number to keep, and the schedule makes one when it is due", async () => {
   const { service, advance, dataDir } = bench({ keep: 2, schedule: true, every_h: 2 });
   assert.equal(await service.tick(true), true, "none yet: due at once");

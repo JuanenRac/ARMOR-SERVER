@@ -54,6 +54,31 @@ test("the restore is a round trip: what was backed up comes back byte for byte, 
   assert.deepEqual(targetState(path.join(tempDir(), "nowhere")), { exists: false, empty: true });
 });
 
+test("a restore replaces: what was added afterwards does not stay, and what a backup never holds is left alone", async () => {
+  const { file } = await made();
+  const target = path.join(tempDir(), "live");
+  for (const [name, text] of [["trusted-devices.json", "added by an intruder"], ["sub/extra.json", "later"], ["backups/armor-backup-20260101T100000Z.armorbk", "a backup"], ["backup-key.json", "key"], ["media/cam/recording.mp4", "video"]]) {
+    fs.mkdirSync(path.dirname(path.join(target, name!)), { recursive: true });
+    fs.writeFileSync(path.join(target, name!), text!);
+  }
+  const checked = await checkBackup(file, PASSPHRASE);
+  const result = restoreInto(checked.files, target, new Date(Date.UTC(2026, 1, 3, 3, 4, 5)));
+  assert.deepEqual(result.removed, ["sub/extra.json", "trusted-devices.json"]);
+  assert.equal(fs.existsSync(path.join(target, "trusted-devices.json")), false);
+  assert.equal(fs.readFileSync(path.join(result.copiedTo!, "trusted-devices.json"), "utf8"), "added by an intruder");
+  for (const kept of ["backups/armor-backup-20260101T100000Z.armorbk", "backup-key.json", "media/cam/recording.mp4", "alarms.json", "sub/known-nodes.json"]) assert.equal(fs.existsSync(path.join(target, kept)), true, kept);
+});
+
+test("a restore that fails half way puts back what was there", async () => {
+  const target = path.join(tempDir(), "live");
+  fs.mkdirSync(target);
+  fs.writeFileSync(path.join(target, "alarms.json"), "what was there");
+  fs.writeFileSync(path.join(target, "users.json"), "the users");
+  assert.throws(() => restoreInto([{ path: "alarms.json", data: Buffer.from("from the backup") }, { path: "new.json", data: Buffer.from("x") }, { path: "../escape", data: Buffer.from("x") }], target), /leaves the folder/);
+  assert.deepEqual(fs.readdirSync(target).sort(), ["alarms.json", "users.json"]);
+  assert.equal(fs.readFileSync(path.join(target, "alarms.json"), "utf8"), "what was there");
+});
+
 test("a path that leaves the target or goes through a link is refused and nothing is written outside", () => {
   const target = path.join(tempDir(), "t");
   assert.throws(() => restoreInto([{ path: "../escape.txt", data: Buffer.from("x") }], target), /leaves the folder/);

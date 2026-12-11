@@ -138,6 +138,8 @@ test("the still picture of a camera needs an operator or a ticket issued for tha
   // A camera with no snapshot address has no still picture to ask for.
   assert.equal((await post("/api/v1/cameras/cam-gate/preview-ticket", {}, { cookie })).status, 422);
   // One whose address is on its own host but answers nothing: authorised by ticket, and told plainly that the camera is silent (no address, no login in the answer).
+  // (A camera on this machine is only taken while cameras.allow_public_hosts is on.)
+  assert.equal((await call("/api/v1/security/settings", { method: "PUT", cookie, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ "cameras.allow_public_hosts": true }) })).status, 200);
   await post("/api/v1/cameras/configure", { ...camera, id: "cam-still", host: "127.0.0.1", snapshotUrl: "http://127.0.0.1:1/snap.jpg", username: "", password: "" }, { cookie });
   const grant = await (await post("/api/v1/cameras/cam-still/preview-ticket", {}, { cookie })).json() as { path: string };
   assert.match(grant.path, /^\/api\/v1\/cameras\/cam-still\/preview\?ticket=/);

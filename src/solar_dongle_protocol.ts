@@ -91,9 +91,6 @@ export function questionFrame(transaction: number, question: Question, deviceCod
   return frame(transaction, deviceCode, address, FC_FORWARD, questionBytes(question));
 }
 
-/** Builds a frame as a dongle sends it (the simulated dongle of the tests uses it). */
-export const dongleFrame = frame;
-
 /** The text of an inverter's reply: "(...CRC CR" (PI30) or "^Dnnn...CRC CR" (PI18). "NAK" when the inverter refuses; undefined when the frame or its CRC is wrong. */
 export function replyText(reply: Buffer): string | undefined {
   if (reply.length < 5 || reply[reply.length - 1] !== 0x0d) return undefined;

@@ -3,7 +3,7 @@
  * deletion. All of them need an operator.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
-import express, { type Express, type Request } from "express";
+import express, { type Express, type Request, type RequestHandler } from "express";
 import fs from "node:fs";
 import type { AppContext } from "../context.js";
 import path from "node:path";
@@ -18,7 +18,7 @@ const param = (request: Request, name: string): string => {
 };
 
 export function registerMediaRoutes(app: Express, context: AppContext): void {
-  const { evidence, audit, requireOperator, requireAdmin } = context;
+  const { evidence, audit, requireOperator, requireAdmin, requireElevated } = context;
   /** Who did it, for the audit trail: the Studio user of the session (a token has no name of its own). */
   const who = (request: Request): string | undefined => context.studioUser(request)?.username;
 
@@ -107,12 +107,17 @@ export function registerMediaRoutes(app: Express, context: AppContext): void {
     return response.json({ genuine: true, matches: digest !== null && digest === proof.file.sha256, issued_at: proof.issued_at });
   });
 
-  app.put("/api/v1/media/:cameraId/:kind/:file/protected", requireOperator, (request, response) => {
+  const setProtection: RequestHandler = (request, response) => {
     const kind = mediaKindFrom(param(request, "kind"));
     if (typeof request.body?.protected !== "boolean") return response.status(400).json({ error: "protected must be true or false" });
     if (!kind || !evidence.setProtected(param(request, "cameraId"), kind, param(request, "file"), request.body.protected)) return response.sendStatus(404);
     audit.record({ actor: who(request), action: request.body.protected ? "evidence.protect" : "evidence.unprotect", outcome: "allowed", target: `${param(request, "cameraId")}/${kind}/${param(request, "file")}` });
     return response.sendStatus(204);
+  };
+  // Anyone who operates may protect a piece of evidence; taking the protection off is the first half of deleting it, so it is an administrator's, like deleting them all.
+  app.put("/api/v1/media/:cameraId/:kind/:file/protected", requireOperator, (request, response, next) => {
+    if (request.body?.protected !== false) return void setProtection(request, response, next);
+    requireAdmin(request, response, () => requireElevated(request, response, () => void setProtection(request, response, next)));
   });
 
   app.delete("/api/v1/media/:cameraId/:kind/:file", requireOperator, (request, response) => {

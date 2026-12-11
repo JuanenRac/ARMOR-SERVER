@@ -22,7 +22,8 @@ export function tempDir(): string {
 }
 
 export function testConfig(extra: Record<string, string> = {}): ArmorConfig {
-  return readConfig({ ...SECRETS, ARMOR_DATA_DIR: tempDir(), ...extra });
+  // Most tests come from outside the house to try something else: they say so with the open policy and no second factor. What a fresh installation does is tried in remote_defaults.test.ts.
+  return readConfig({ ...SECRETS, ARMOR_REMOTE_POLICY: "full", ARMOR_TOTP_REQUIRED: "off", ARMOR_DATA_DIR: tempDir(), ...extra });
 }
 
 export type Running = { app: ArmorApp; base: string; config: ArmorConfig; stop: () => Promise<void> };

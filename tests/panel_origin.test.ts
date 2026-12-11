@@ -44,17 +44,17 @@ const put = (base: string, cookie: string, route: string, body: unknown, method 
 const setOption = async (base: string, cookie: string, settings: Record<string, boolean>) => assert.equal((await put(base, cookie, "/api/v1/security/settings", settings)).status, 200);
 const grant = (nodeId = "radar-1", handle = "h1"): PanelGrant => ({ nodeId, handle, actor: "admin", remote: false });
 
-test("the option is off by default and turning it off is the loss", () => {
-  assert.equal(SECURITY_DEFAULTS["panel.separate_origin"], false);
+test("the panels have an origin of their own by default, and turning that off is the loss", () => {
+  assert.equal(SECURITY_DEFAULTS["panel.separate_origin"], true);
   assert.equal(lowers("panel.separate_origin", true, false), true);
   assert.equal(lowers("panel.separate_origin", false, true), false);
 });
 
-test("the port and the address of the second origin come from the environment, with the port next to the server's as the start", () => {
+test("the port and the address of the second origin come from the environment, starting two above the server's (Studio has the next one)", () => {
   const plain = testConfig({ ARMOR_PORT: "18080" });
-  assert.equal(plain.panelPort, 18081);
+  assert.equal(plain.panelPort, 18082);
   assert.equal(plain.panelOrigin, null);
-  assert.equal(testConfig({ ARMOR_PORT: "65535" }).panelPort, 65534);
+  assert.equal(testConfig({ ARMOR_PORT: "65535" }).panelPort, 65533);
   assert.equal(testConfig({ ARMOR_PANEL_PORT: "19000" }).panelPort, 19000);
   assert.equal(testConfig({ ARMOR_PANEL_ORIGIN: "https://panels.example.org:8443/" }).panelOrigin, "https://panels.example.org:8443");
   assert.throws(() => testConfig({ ARMOR_PANEL_PORT: "70000" }), /ARMOR_PANEL_PORT/);
@@ -128,8 +128,9 @@ test("off, the panels stay where they were: no second origin, no ticket", async 
   const running = await startServer({ ARMOR_PANEL_PORT: String(await freePort()) });
   try {
     const cookie = await studioCookie(running.base);
-    await setOption(running.base, cookie, { "panel.proxy_http": true });
+    await setOption(running.base, cookie, { "panel.proxy_http": true, "panel.separate_origin": false });
     assert.equal((await put(running.base, cookie, "/api/v1/admin/node-panels/radar-1", { address: "127.0.0.1", scheme: "http", port: node.port })).status, 200);
+    await running.app.panelOrigin.sync();
     assert.equal(running.app.panelOrigin.port(), undefined, "nothing listens");
     const ticket = await put(running.base, cookie, "/api/v1/admin/node-panels/radar-1/ticket", {}, "POST");
     assert.deepEqual([ticket.status, ((await ticket.json()) as { code: string }).code], [409, "panel_origin_off"]);

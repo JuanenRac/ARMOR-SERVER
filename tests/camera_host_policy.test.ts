@@ -1,5 +1,6 @@
-// Where the server may connect on behalf of a camera: anywhere while cameras.allow_public_hosts is on (the default), only to addresses of the house when it is off.
+// Where the server may connect on behalf of a camera: only to addresses of the house while cameras.allow_public_hosts is off (the default), anywhere when it is on.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { cameraHostAllowed, cameraTarget, checkedLookup, isHouseAddress, setCameraHostPolicy } from "../src/cameras/host_policy.js";
 import { lowers, SECURITY_DEFAULTS } from "../src/security_settings.js";
@@ -31,19 +32,21 @@ test("while public hosts are allowed nothing changes; with the option off a conn
   } finally { setCameraHostPolicy(() => true); }
 });
 
-test("the option is on by default and turning it on again is told as a loss", () => {
-  assert.equal(SECURITY_DEFAULTS["cameras.allow_public_hosts"], true);
+test("the option is off by default and turning it on is told as a loss", () => {
+  assert.equal(SECURITY_DEFAULTS["cameras.allow_public_hosts"], false);
   assert.equal(lowers("cameras.allow_public_hosts", true, false), false);
   assert.equal(lowers("cameras.allow_public_hosts", false, true), true);
 });
 
-test("saving a camera: any address is taken by default, and with the option off only an address of the house", async () => {
+test("saving a camera: only an address of the house by default, any address with the option on", async () => {
   const running = await startServer();
   try {
     const cookie = await studioCookie(running.base);
     const save = (host: string) => fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ id: "cam-1", name: "Gate", host, username: "admin", password: "s3cret", rtspPath: "live", onvifPort: 80, rtspPort: 554 }) });
-    assert.equal((await save("127.0.0.1")).status, 200, "as it always was");
-    assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "cameras.allow_public_hosts": false }) })).status, 200);
+    const option = async (on: boolean) => assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "cameras.allow_public_hosts": on }) })).status, 200);
+    await option(true);
+    assert.equal((await save("127.0.0.1")).status, 200);
+    await option(false);
     for (const outside of ["127.0.0.1", "169.254.169.254", "8.8.8.8"]) {
       const refused = await save(outside);
       assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [422, "camera_host_not_private"], outside);
@@ -65,4 +68,14 @@ test("a stored camera password stays with the address it was typed for", async (
     }
     assert.equal((await save({ host: "192.168.0.204", password: "s3cret" })).status, 200, "typed again, it moves");
   } finally { await running.stop(); }
+});
+
+test("every connection to a camera goes through the check of the address: nothing under src/cameras fetches on its own", async () => {
+  const folder = new URL("../src/cameras/", import.meta.url);
+  const files = fs.readdirSync(folder).filter(name => name.endsWith(".ts"));
+  assert.ok(files.includes("ptz.ts"));
+  for (const name of files) {
+    const code = fs.readFileSync(new URL(name, folder), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    assert.doesNotMatch(code, /(?<![\w.])fetch\(/, `${name} opens a connection without cameraTarget()`);
+  }
 });

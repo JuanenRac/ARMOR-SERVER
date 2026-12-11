@@ -240,6 +240,11 @@ export class SessionStore {
   /** The session of this request has proved itself again (password or second factor) and may do critical things until `untilMs`. */
   elevate(request: HeaderSource, untilMs: number): boolean { const found = this.#current(request); if (!found) return false; found.session.elevatedUntil = untilMs; this.#save(); return true; }
   elevated(request: HeaderSource): boolean { return (this.#current(request)?.session.elevatedUntil ?? 0) > this.#now(); }
+  /** The same asked about a handle (see handleOf), for a request that comes with the ticket of a panel and not with the cookie of the session. */
+  elevatedHandle(handle: string): boolean {
+    const key = this.#real(handle), session = key ? this.#sessions.get(key) : undefined;
+    return this.alive(handle) && (session?.elevatedUntil ?? 0) > this.#now();
+  }
 
   /**
    * A session in use does not run out: once more than half of its life is gone, the next request that carries it gets a full life again
