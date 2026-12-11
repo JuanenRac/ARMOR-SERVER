@@ -578,6 +578,7 @@ export type SolarPortSettingsResult = {
 export type SolarServiceBattery = {
   serial: string;
   brand?: string;
+  synthetic?: boolean;
 };
 
 export type SolarServiceCommand = {
@@ -590,11 +591,12 @@ export type SolarServiceCommand = {
   op: "start" | "step" | "answer" | "extend" | "close" | "cancel";
   by?: string;
   origin?: "screen" | "studio" | "phone" | "server";
-  case?: "short" | "long" | "swap" | "add";
+  case?: "short" | "long" | "swap" | "add" | "move_out" | "move_in";
   expected_minutes?: number;
   battery?: SolarServiceBattery;
   position?: number;
   bridge?: boolean;
+  link_session_id?: string;
   to?: "group_off" | "removed" | "rewired" | "group_on" | "verifying";
   answer?: "keep_waiting" | "leave_retired" | "new_battery" | "missing_battery" | "accept_voltage" | "check_cable";
   serial?: string;
@@ -612,13 +614,14 @@ export type SolarServiceResult = {
   device: string;
   op: "start" | "step" | "answer" | "extend" | "close" | "cancel";
   accepted: boolean;
-  refusal: "none" | "disabled" | "unknown_port" | "invalid" | "busy" | "no_session" | "wrong_phase" | "not_ready" | "storage";
+  refusal: "none" | "disabled" | "unknown_port" | "invalid" | "busy" | "no_session" | "wrong_phase" | "not_ready" | "storage" | "serial_conflict";
   busy_by?: string;
 };
 
 export type SolarServiceSeen = {
   n: number;
   serial: string;
+  synthetic?: boolean;
 };
 
 export type SolarServiceState = {
@@ -627,7 +630,7 @@ export type SolarServiceState = {
   timestamp_ms: number;
   session_id: string;
   device: string;
-  case: "short" | "long" | "swap" | "add";
+  case: "short" | "long" | "swap" | "add" | "move_out" | "move_in";
   phase: "preparing" | "group_off" | "removed" | "rewired" | "group_on" | "verifying" | "awaiting_answer" | "closed" | "cancelled";
   origin?: "screen" | "studio" | "phone" | "server";
   by?: string;
@@ -636,16 +639,17 @@ export type SolarServiceState = {
   elapsed_s: number;
   expected_s?: number;
   overdue: boolean;
-  question: "none" | "overdue" | "serial_new" | "serial_missing" | "count_mismatch" | "voltage_mismatch" | "cable_check";
+  question: "none" | "overdue" | "serial_new" | "serial_missing" | "count_mismatch" | "voltage_mismatch" | "cable_check" | "serial_conflict";
   battery?: SolarServiceBattery;
   position?: number;
   master_involved?: boolean;
   bridge?: boolean;
+  link_session_id?: string;
   modules_expected?: string[];
   modules_seen?: SolarServiceSeen[];
   voltage_delta_mv?: number;
   warnings?: string[];
-  outcome?: "reinstated" | "retired" | "replaced" | "added";
+  outcome?: "reinstated" | "retired" | "replaced" | "added" | "moved_out" | "moved_in";
   reason?: string;
 };
 
