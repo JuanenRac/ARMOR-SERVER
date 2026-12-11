@@ -546,6 +546,35 @@ export type SolarBatteryResult = {
   received?: number;
 };
 
+export type SolarPortCellLimits = {
+  low_alarm_mv: number;
+  low_warn_mv: number;
+  high_warn_mv: number;
+  high_alarm_mv: number;
+};
+
+export type SolarPortSettingsCommand = {
+  kind: "solar_port_settings_command";
+  node_id: string;
+  timestamp_ms: number;
+  command_id: string;
+  device: string;
+  chemistry: "lfp" | "lto" | "li-ion";
+  nominal_v: 0 | 12 | 24 | 48;
+  cell_limits?: SolarPortCellLimits;
+};
+
+export type SolarPortSettingsResult = {
+  kind: "solar_port_settings_result";
+  node_id: string;
+  timestamp_ms: number;
+  command_id: string;
+  device: string;
+  accepted: boolean;
+  refusal: "none" | "disabled" | "unknown_port" | "invalid" | "busy" | "storage";
+  restart_needed?: boolean;
+};
+
 export type SolarHistoryCommand = {
   kind: "solar_history_command";
   node_id: string;

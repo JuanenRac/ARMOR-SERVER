@@ -77,6 +77,7 @@ import { ModePanelSync } from "./mode_panel_sync.js";
 /** The key of the alarm for a panel that did not confirm the arming mode: one at a time. */
 const MODE_PANEL_ALARM = "mode_panel_sync";
 import { NodeHealthStore } from "./node_health.js";
+import { PortSettingsService } from "./port_settings.js";
 import { NodeControlService } from "./node_control_service.js";
 import { AlarmCommands } from "./alarm_commands.js";
 import { DeviceNotes, NetworkStore } from "./network.js";
@@ -216,6 +217,7 @@ export type AppContext = {
   radarEvents: RadarEventStore;
   /** The orders given to the nodes from Studio and the phone (restart, pause, standby, identify, diagnostics, maintenance) and what each node did (see node_control_service.ts). */
   nodeControl: NodeControlService;
+  portSettings: PortSettingsService;
   /** Where its orders are published; set when the broker is connected (never retained, at most once). */
   controlLink: { publish?: (topic: string, payload: string) => void };
   /** Where its commands are published; set when the broker is connected (never retained, at most once). */
@@ -564,6 +566,11 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     else if (view.family === "solar") for (const item of solar.list()) { if (item.node_id === node) alarmRules.handleSolarStale(node, item.device, true); }
     else if (store.snapshot().nodes[node] || store.wallPanels().some(panel => panel.id === node)) alarmRules.handleEvent({ type: "node", node_id: node, from: "online", to: "offline" });
   };
+  const portSettings = new PortSettingsService({
+    enabled: () => securitySettings.get("solar.port_settings"), sign: signNodeOrder, audit, now: overrides.now,
+    known: (node, device) => solar.list().some(item => item.node_id === node && item.device === device && item.kind === "battery" && !item.example),
+    publish: (topic, payload) => { if (!controlLink.publish) throw new Error("the MQTT broker is not connected"); controlLink.publish(topic, payload); },
+  });
   const nodeControl = new NodeControlService({
     sign: signNodeOrder,
     publish: (topic, payload) => { if (!controlLink.publish) throw new Error("the MQTT broker is not connected"); controlLink.publish(topic, payload); },
@@ -814,7 +821,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     firmware: overrides.firmware ?? new FirmwareService({ allowUnsignedUploads: config.firmwareUnsignedUploads, pinned: address => pinnedPanelOf(config.dataDir, address, Boolean(process.env.ARMOR_ADMIN_NODE_PORT)), nodePort: () => (process.env.ARMOR_ADMIN_NODE_PORT ? Number(process.env.ARMOR_ADMIN_NODE_PORT) : 0), releaseApi: () => process.env.ARMOR_FIRMWARE_RELEASE_API || "https://api.github.com", rollout: () => (securitySettings.get("admin.firmware_rollout") ? firmwareRollout.get() : null), refuseDowngrade: () => securitySettings.get("admin.firmware_refuse_downgrade") }),
     admin: overrides.admin ?? (config.admin ? { request: unixTransport(config.admin.socketPath, config.admin.token) } : null),
     maintenance: overrides.maintenance ?? (config.maintenance ? { request: unixTransport(config.maintenance.socketPath, config.maintenance.token, 70_000, "X-Armor-Maint-Token") } : null),
-    duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, knownNodes, reportSilentNodes, nodeControl, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
+    duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, knownNodes, reportSilentNodes, nodeControl, portSettings, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
     tickets: new StreamTickets(), discovery: new DiscoveryGate(), operatorAuthorized, requireOperator,
     balanceWatcher,
     publicCamera: camera => cameraPublic(camera, Boolean(config.ffmpegPath)),

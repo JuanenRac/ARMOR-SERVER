@@ -13,7 +13,7 @@ const OWN_TICKET = /^\/api\/v1\/cameras\/[^/]+\/(stream|preview)-ticket$/;
 /** The ticket that opens a node panel on its own origin: asking for it is looking at the panel, as the read of the panel through the API was (closed under view, open under operate). */
 const PANEL_TICKET = /^\/api\/v1\/admin\/node-panels\/[^/]+\/ticket$/;
 /** What administers the house: users, the installation, the firmware, the broker, the node panels. */
-export const REMOTE_ADMIN_PATHS = /^\/api\/v1\/(admin|users|installation|system\/ingest|preferences|solar\/battery-ops|diagnostics\/tokens|nodes\/control|nodes\/[^/]+\/(panel|control|diagnostics))(\/|$)/;
+export const REMOTE_ADMIN_PATHS = /^\/api\/v1\/(admin|users|installation|system\/ingest|preferences|solar\/battery-ops|solar\/port-settings|diagnostics\/tokens|nodes\/control|nodes\/[^/]+\/(panel|control|diagnostics))(\/|$)/;
 /** The routes that are closed from outside by their path because they carry no `requireOperator` / `requireAdmin`; every other closed route is closed by its guard. The routes that a node or a service calls with its own token (ingest, the observation service) never carry a Studio session, so the policy has nothing to say about them. */
 export const REMOTE_BACKSTOP = /^\/api\/v1\/(preferences|account|devices\/trust|operator\/session|control|voice)(\/|$)/;
 
