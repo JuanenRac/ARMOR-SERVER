@@ -5,6 +5,7 @@
  *   POST /api/v1/admin/firmware/store/uploads        a package (application/octet-stream) with X-Firmware-Name and X-Firmware-Signature (administrators)
  *   POST /api/v1/admin/firmware/store/scan           reads the folder of this machine once (administrators)
  *   POST /api/v1/admin/firmware/store/:id/archive    moves a version to the archive; /restore brings it back (administrators)
+ *   GET  /api/v1/admin/firmware/store/:id/download  the bytes of a version held, with its SHA-256 and signature in the headers, checked again before they are given (administrators)
  *   GET  /api/v1/firmware/store/check                "is there a version newer than mine?": a node or the screen asks with its own token, only when it is told to
  *   GET  /api/v1/firmware/store/available            the versions held for a type and board, with the SHA-256 and the signature
  *   GET  /api/v1/firmware/store/:id/image            the image, with its SHA-256 and its signature in the headers
@@ -78,6 +79,18 @@ export function registerFirmwareStoreRoutes(app: Express, context: AppContext, o
       } catch (error) { audit.record({ action: `admin.firmware_store.${action}`, outcome: error instanceof StoreError ? "denied" : "failed", actor: actor(request), target: id.slice(0, 80), detail: error instanceof StoreError ? error.code : undefined }); return failure(response, error); }
     });
   }
+
+  // The bytes of a version held, for the administrator who sends them on (to a node, or to the solar screen). The package is read again and its SHA-256 and signature are checked again.
+  app.get("/api/v1/admin/firmware/store/:id/download", requireAdmin, (request, response) => {
+    if (!switchedOn()) return off(response);
+    const id = one(request.params.id).slice(0, 120);
+    try {
+      const { entry, bytes } = store.image(id);
+      audit.record({ action: "admin.firmware_store.download", outcome: "allowed", actor: actor(request), target: entry.id, detail: `${entry.size} bytes` });
+      response.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": String(bytes.length), "X-Armor-Sha256": entry.sha256, "X-Armor-Signature": entry.signature, "X-Armor-Version": entry.version, "Cache-Control": "no-store" });
+      return response.end(bytes);
+    } catch (error) { audit.record({ action: "admin.firmware_store.download", outcome: error instanceof StoreError && error.status === 404 ? "denied" : "failed", actor: actor(request), target: id.slice(0, 80), detail: error instanceof StoreError ? error.code : undefined }); return failure(response, error); }
+  });
 
   // ---- nodes and the screen (their own token; never a shared one) -------------------------------------------------------------------
 

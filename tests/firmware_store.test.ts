@@ -193,6 +193,7 @@ test("the routes: off by default, administrators add and archive, a node asks an
   const off = await serve(build(false));
   try {
     assert.deepEqual(await (await fetch(`${off.base}/api/v1/admin/firmware/store`, { headers: { "x-test-admin": "1" } })).json(), { enabled: false });
+    assert.equal((await fetch(`${off.base}/api/v1/admin/firmware/store/radar:s3-eth:0.5.4/download`, { headers: { "x-test-admin": "1" } })).status, 403);
     assert.equal((await fetch(`${off.base}/api/v1/admin/firmware/store/scan`, { method: "POST", headers: { "x-test-admin": "1" } })).status, 403);
     assert.equal((await fetch(`${off.base}/api/v1/firmware/store/check?node_id=radar-1&kind=radar&board=s3-eth`, { headers: { authorization: `Bearer ${nodeToken}` } })).status, 403);
   } finally { await off.close(); }
@@ -226,6 +227,20 @@ test("the routes: off by default, administrators add and archive, a node asks an
     assert.equal((await fetch(`${on.base}/api/v1/firmware/store/radar:s3-eth:0.5.4/image?node_id=radar-1`)).status, 401);
     assert.equal((await fetch(`${on.base}/api/v1/firmware/store/radar:s3-eth:9.9.9/image?node_id=radar-1`, { headers: node })).status, 404);
 
+    const download = (id: string, headers: Record<string, string>) => fetch(`${on.base}/api/v1/admin/firmware/store/${id}/download`, { headers });
+    assert.equal((await download("radar:s3-eth:0.5.4", { "x-test-admin": "0" })).status, 401);
+    assert.equal((await download("radar:s3-eth:0.5.4", node)).status, 401);
+    const mine = await download("radar:s3-eth:0.5.4", { "x-test-admin": "1" });
+    assert.equal(mine.status, 200);
+    assert.equal(mine.headers.get("x-armor-sha256"), sha(bytes));
+    assert.equal(mine.headers.get("x-armor-version"), "0.5.4");
+    assert.equal(Buffer.from(await mine.arrayBuffer()).equals(bytes), true);
+    assert.equal((await download("radar:s3-eth:9.9.9", { "x-test-admin": "1" })).status, 404);
+    assert.ok(audited.includes("admin.firmware_store.download:allowed") && audited.includes("admin.firmware_store.download:denied"));
+    fs.appendFileSync(path.join(dir, "images", "radar", "s3-eth", "0.5.4", "image.bin"), "x");
+    assert.equal((await download("radar:s3-eth:0.5.4", { "x-test-admin": "1" })).status, 500);
+    assert.ok(audited.includes("admin.firmware_store.download:failed"));
+    fs.writeFileSync(path.join(dir, "images", "radar", "s3-eth", "0.5.4", "image.bin"), bytes);
     assert.equal((await fetch(`${on.base}/api/v1/admin/firmware/store/radar:s3-eth:0.5.4/archive`, { method: "POST", headers: { "x-test-admin": "1" } })).status, 200);
     assert.equal(((await (await check("node_id=radar-1&kind=radar&board=s3-eth&version=0.5.0")).json()) as { update_available: boolean }).update_available, false);
     assert.equal((await fetch(`${on.base}/api/v1/admin/firmware/store/radar:s3-eth:0.5.4/restore`, { method: "POST", headers: { "x-test-admin": "1" } })).status, 200);

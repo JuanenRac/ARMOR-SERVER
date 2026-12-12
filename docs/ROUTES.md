@@ -33,6 +33,7 @@ Every route the code registers, with who may call it and the file that registers
 | PUT | `/api/v1/admin/firmware/rollout` | administrator, fresh proof of identity | `routes/firmware.ts` |
 | GET | `/api/v1/admin/firmware/store` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/store/:id/${action}` | administrator | `routes/firmware_store.ts` |
+| GET | `/api/v1/admin/firmware/store/:id/download` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/store/scan` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/store/uploads` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/uploads` | administrator | `routes/firmware.ts` |

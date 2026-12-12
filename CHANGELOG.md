@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **An administrator can download a package of the firmware store:** `GET /api/v1/admin/firmware/store/{id}/download` gives the bytes of a version held with `X-Armor-Sha256`, `X-Armor-Signature` and `X-Armor-Version`; the package is read again and its SHA-256 and signature are checked before anything is sent (a package that changed on disk answers 500 and sends nothing), the store has to be on (`firmware_store_disabled` otherwise), and every download, refused or failed too, is written in the audit trail. Studio can push a version from the store and not only from files kept by hand.
 - **A test run leaves no temporary folders behind:** `npm test` now loads `tests/tmp_cleanup.ts` first, which removes every folder a test made with `fs.mkdtempSync` in the system temporary folder when that test file ends (the `tempDir()` helper already did so for its own folders).
 
 - The test of the pinned HTTPS panel of a node opens it through the API origin, as the other tests of its file do, so it no longer depends on the second origin.
