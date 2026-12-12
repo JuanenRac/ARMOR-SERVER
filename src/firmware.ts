@@ -105,8 +105,8 @@ export type FirmwareOptions = {
   /** The key a release must be signed with (default: the key of the A.R.M.O.R. releases) and whether a release without a valid signature is refused (default: yes; only a test turns it off). */
   releaseKeyHex?: string;
   requireSignature?: boolean;
-  /** For a bench: take an uploaded image without a signature (ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1). Off: an upload needs the signature a release has. */
-  allowUnsignedUploads?: boolean;
+  /** For a bench: take an uploaded image without a signature (the security option admin.firmware_unsigned_bench, which starts from ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1). Off: an upload needs the signature a release has. Read at every job, so Studio can turn it off again. */
+  allowUnsignedUploads?: boolean | (() => boolean);
   /** The pinned HTTPS door of a node, when an administrator trusted the certificate of its panel. */
   pinned?: (address: string) => PinnedTarget | undefined;
   /** The port of a node's panel: 80, except in tests. */
@@ -183,7 +183,7 @@ export class FirmwareService {
   readonly #retryMs: number;
   readonly #rollout: () => RolloutSettings | null;
   readonly #refuseDowngrade: () => boolean;
-  readonly #unsignedUploads: boolean;
+  readonly #unsignedUploads: () => boolean;
   #store: StoreLink | undefined;
   readonly #pinned: (address: string) => PinnedTarget | undefined;
   #running = false;
@@ -202,13 +202,14 @@ export class FirmwareService {
     this.#retryMs = options.retryMs ?? 2_000;
     this.#rollout = options.rollout ?? (() => null);
     this.#refuseDowngrade = options.refuseDowngrade ?? (() => true);
-    this.#unsignedUploads = options.allowUnsignedUploads ?? false;
+    const unsigned = options.allowUnsignedUploads ?? false;
+    this.#unsignedUploads = typeof unsigned === "function" ? unsigned : () => unsigned;
     this.#pinned = options.pinned ?? (() => undefined);
   }
 
   /** An uploaded image carries the same signature a release does, checked for the board it goes to: without that anyone with an administrator's session could reprogram every node. */
   #checkUploadSignature(image: Image, kind: NodeKind): void {
-    if (this.#unsignedUploads) return;
+    if (this.#unsignedUploads()) return;
     if (!image.signature) throw new FirmwareError("upload_no_signature");
     const project = imageProject(image.bytes), version = imageVersion(image.bytes);
     if (!project || !version || !manifestSignatureOk(this.#releaseKeyHex, project, image.board ?? DEFAULT_BOARDS[kind], version, image.sha256, image.signature)) throw new FirmwareError("upload_bad_signature");

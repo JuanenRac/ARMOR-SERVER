@@ -30,7 +30,7 @@ export function registerFirmwareRoutes(app: Express, context: AppContext): void 
     try {
       const signature = String(request.header("x-firmware-signature") ?? "").slice(0, 200);
       const info = firmware.addUpload(request.body, String(request.header("x-firmware-name") ?? ""), signature);
-      audit.record({ action: "admin.firmware.upload", outcome: "allowed", actor: actor(request), target: info.name, detail: `${info.bytes} bytes, ${signature ? "with a signature" : "without a signature"}${context.config.firmwareUnsignedUploads ? ", unsigned images allowed (bench)" : ""}` });
+      audit.record({ action: "admin.firmware.upload", outcome: "allowed", actor: actor(request), target: info.name, detail: `${info.bytes} bytes, ${signature ? "with a signature" : "without a signature"}${securitySettings.get("admin.firmware_unsigned_bench") ? ", unsigned images allowed (bench mode)" : ""}` });
       return response.status(201).json(info);
     } catch (error) { const { status, error: code } = fail(error); return response.status(status).json({ error: code }); }
   });
