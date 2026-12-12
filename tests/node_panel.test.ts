@@ -232,6 +232,8 @@ test("over HTTPS the certificate is pinned: another one is refused and an untrus
   const running = await startServer();
   try {
     const cookie = await studioCookie(running.base);
+    // like the other tests of this file, it opens the panel through the API (the second origin has its own tests)
+    assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "panel.separate_origin": false }) })).status, 200);
     const set = (fingerprint?: string) => fetch(`${running.base}/api/v1/admin/node-panels/alarm-1`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ address: "127.0.0.1", scheme: "https", port: node.port, ...(fingerprint ? { fingerprint } : {}) }) });
     assert.equal((await set()).status, 200);
     const notTrusted = await viaServer(running.base, cookie, "GET", "/api/v1/nodes/alarm-1/panel/");
