@@ -8,7 +8,7 @@
     "build": "esbuild src/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/server.mjs",
     "start": "node dist/server.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "tsx --import ./tests/tmp_cleanup.ts --test tests/*.test.ts",
     "coverage": "node tools/coverage_check.mjs"
   },
   "dependencies": {
