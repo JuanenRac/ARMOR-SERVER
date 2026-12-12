@@ -34,7 +34,7 @@ export async function pinnedRequest(target: PinnedTarget, path: string, init: Pi
   return new Promise((resolve, reject) => {
     const body = init.body === undefined ? undefined : Buffer.from(init.body);
     const headers: Record<string, string> = { Host: target.host, Connection: "close", ...(init.headers ?? {}), ...(body ? { "Content-Length": String(body.length) } : {}) };
-    const request = https.request({ method: init.method ?? "GET", path, headers, agent: false, createConnection: () => socket }, reply => {
+    const request = https.request({ method: init.method ?? "GET", path, headers, createConnection: () => socket }, reply => {
       const chunks: Buffer[] = [];
       let size = 0;
       reply.on("data", (chunk: Buffer) => { size += chunk.length; if (size > MAX_ANSWER_BYTES) request.destroy(new Error("answer too long")); else chunks.push(chunk); });

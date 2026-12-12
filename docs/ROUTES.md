@@ -31,6 +31,9 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/admin/firmware/releases/:kind` | administrator | `routes/firmware.ts` |
 | GET | `/api/v1/admin/firmware/rollout` | administrator | `routes/firmware.ts` |
 | PUT | `/api/v1/admin/firmware/rollout` | administrator, fresh proof of identity | `routes/firmware.ts` |
+| GET | `/api/v1/admin/firmware/screen-push` | administrator | `routes/firmware_screen_push.ts` |
+| POST | `/api/v1/admin/firmware/screen-push` | administrator, fresh proof of identity | `routes/firmware_screen_push.ts` |
+| GET | `/api/v1/admin/firmware/screen-push/:id` | administrator | `routes/firmware_screen_push.ts` |
 | GET | `/api/v1/admin/firmware/store` | administrator | `routes/firmware_store.ts` |
 | POST | `/api/v1/admin/firmware/store/:id/${action}` | administrator | `routes/firmware_store.ts` |
 | GET | `/api/v1/admin/firmware/store/:id/download` | administrator | `routes/firmware_store.ts` |

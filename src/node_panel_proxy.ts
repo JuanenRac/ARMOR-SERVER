@@ -70,6 +70,12 @@ export function pinnedPanelOf(dataDir: string, address: string, allowLoopback = 
   return entry ? { host: entry.address, port: entry.port, fingerprint: entry.fingerprint! } : undefined;
 }
 
+/** The pinned HTTPS door of the panel registered under an id (the screen, for the order to send it firmware): undefined unless it is over https and its certificate was trusted. */
+export function pinnedPanelById(dataDir: string, id: string, allowLoopback = false): { host: string; port: number; fingerprint: string } | undefined {
+  const entry = new PanelRegistry(path.join(dataDir, "node_panels.json"), allowLoopback).get(id);
+  return entry && entry.scheme === "https" && entry.fingerprint !== undefined ? { host: entry.address, port: entry.port, fingerprint: entry.fingerprint } : undefined;
+}
+
 /** The list of the nodes whose panel may be opened, kept by an administrator. */
 export class PanelRegistry {
   readonly #file: string;

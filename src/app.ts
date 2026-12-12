@@ -70,6 +70,7 @@ import { registerTrustedDeviceRoutes } from "./routes/trusted_devices.js";
 import { registerAdminRoutes } from "./routes/admin.js";
 import { registerBackupRoutes } from "./routes/backup.js";
 import { registerFirmwareRoutes } from "./routes/firmware.js";
+import { registerFirmwareScreenPushRoutes } from "./routes/firmware_screen_push.js";
 import { registerFirmwareStoreRoutes } from "./routes/firmware_store.js";
 import { registerNodePanelRoutes, type PanelOriginControl } from "./node_panel_proxy.js";
 import { buildPanelSummary, createPanelFeed, PANEL_HEARTBEAT_MS } from "./panel_feed.js";
@@ -256,7 +257,8 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerBackupRoutes(app, context);
   registerVisionTimelineRoutes(app, context);
   registerFirmwareRoutes(app, context);
-  registerFirmwareStoreRoutes(app, context);
+  const firmwareStore = registerFirmwareStoreRoutes(app, context);
+  registerFirmwareScreenPushRoutes(app, context, firmwareStore);
   panelOrigin = registerNodePanelRoutes(app, context);
   registerVoiceRoutes(app, context);
   registerAlarmAudioRoutes(app, context);

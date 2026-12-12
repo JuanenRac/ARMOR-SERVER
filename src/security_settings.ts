@@ -19,6 +19,7 @@
  *   admin.update_bundle          on | off                  an administrator may upload one signed file that updates this machine's programs without GitHub (it is checked first and nothing is installed until asked; a service that is not well afterwards takes everything back); off, the default: the routes answer 403 update_bundle_disabled (ARMOR_UPDATE_BUNDLE=1 is where it starts; the maintenance agent has its own switch)
  *   admin.app_updates            on | off                  this server offers the Android apps it holds (phone and watch) to the apps on the local network, and an administrator may upload an APK; off, the default: no app is offered and the routes answer 403 app_updates_disabled (ARMOR_APP_UPDATES=1 is where it starts)
  *   admin.firmware_store        on | off                  this server keeps signed firmware packages (nodes, solar screen and its radio chip), the last versions of each, and tells the nodes when asked whether a newer one is held; a firmware job can send a kept version without GitHub; off, the default: the routes answer 403 firmware_store_disabled (ARMOR_FIRMWARE_STORE=1 is where it starts)
+ *   admin.firmware_screen_push  on | off                 an administrator may order this server to send a firmware package of the store to the solar screen over HTTPS pinned to the certificate trusted for its panel (POST /api/v1/admin/firmware/screen-push, with the screen's own account and password for that job only); the screen has to allow it too; needs admin.firmware_store (off, the default: the route answers 403 firmware_screen_push_disabled; ARMOR_FIRMWARE_SCREEN_PUSH=1 is where it starts)
  *   admin.firmware_unsigned_bench  on | off               BENCH MODE: a firmware file uploaded to the server may go to the nodes without the signature of a release (off, the default: an upload needs the signature; ARMOR_FIRMWARE_UNSIGNED_UPLOADS=1 is where it starts)
  *   admin.cm5_update             on | off                  Studio and the phone may ask the maintenance agent to update this machine's programs (a preview, then the project typed again and a signed release); off, the default: the routes answer 403 machine_update_disabled (ARMOR_CM5_UPDATE=1 is where it starts)
  *   commands.sign_node_orders   on | off                 the orders to the node itself (node_control_command), the battery orders (solar_battery_command) and the policy of the alarm panels (alarm_policy) are published with a nonce and an HMAC-SHA256 signature made with the key of the node, like the critical commands; a node that holds its key and has its own switch on reads only those. Off by default: a node without a key reads them unsigned, as before
@@ -179,6 +180,7 @@ export type SecuritySettingsValues = {
   "admin.update_bundle": boolean;
   "admin.app_updates": boolean;
   "admin.firmware_store": boolean;
+  "admin.firmware_screen_push": boolean;
   "admin.firmware_unsigned_bench": boolean;
   "alarm.siren_fault_notice": boolean;
   "server.zone_feed": boolean;
@@ -286,6 +288,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "admin.update_bundle": false,
   "admin.app_updates": false,
   "admin.firmware_store": false,
+  "admin.firmware_screen_push": false,
   "admin.firmware_unsigned_bench": false,
   "alarm.siren_fault_notice": true,
   "server.zone_feed": true,
@@ -378,7 +381,7 @@ const NUMBER_RANGES: Partial<Record<keyof SecuritySettingsValues, { min: number;
   "media.retention_snapshot_days": MEDIA_RETENTION_DAYS, "media.retention_recording_days": MEDIA_RETENTION_DAYS, "reports.timeout_s": REPORT_TIMEOUT_S, "reports.queue_max": REPORT_QUEUE_MAX, "reports.requests_per_minute": REPORT_REQUESTS_PER_MINUTE };
 
 /** The options that start from the environment of the server (where they start) and are written to the file only once someone sets them in Studio, so the environment still decides the others. */
-const ENVIRONMENT_START_KEYS: readonly string[] = ["nodes.ingest_strict", "solar.battery_write", "admin.cm5_update", "admin.update_bundle", "admin.app_updates", "admin.firmware_store", "admin.firmware_unsigned_bench"];
+const ENVIRONMENT_START_KEYS: readonly string[] = ["nodes.ingest_strict", "solar.battery_write", "admin.cm5_update", "admin.update_bundle", "admin.app_updates", "admin.firmware_store", "admin.firmware_screen_push", "admin.firmware_unsigned_bench"];
 
 /** The features of the second phase of the vision service that read personal data: each has a switch and an acknowledgement of its privacy notice. */
 export const VISION_PERSONAL_FEATURES = ["semantic_search", "plates", "faces"] as const;
@@ -523,6 +526,7 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "vision.activity_events") return from === true && to === false;   // on by default: a source of alarms that is taken away defends less
   if (key === "admin.app_updates") return from === false && to === true;   // a way to hand an app to the phones of the house: turning it on is the loss
   if (key === "admin.firmware_unsigned_bench") return from === false && to === true;   // BENCH MODE: an image without the signature of a release may be sent to the nodes: turning it on is the loss
+  if (key === "admin.firmware_screen_push") return from === false && to === true;   // a way to put a program on the solar screen from Studio: turning it on is the loss
   if (key === "admin.firmware_store") return from === false && to === true;   // a store of the images the nodes may be offered: turning it on is the loss
   if (key === "admin.update_bundle") return from === false && to === true;   // a way to put programs on this machine from Studio: turning it on is the loss
   if (key === "solar.service") return from === false && to === true;   // a way to silence the alarms of a group of batteries from Studio: turning it on is the loss
