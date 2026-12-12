@@ -5,12 +5,17 @@
  * (both off by default), only from the house or the VPN, and with the PIN of that account typed for every step (the same lockout as disarming; the duress PIN goes through and raises its
  * silent alarm, as everywhere). The two steps, the one-time token of the node, the serial number typed again and the read-back are those of ../battery_write.ts, and every attempt is audited.
  * Checking a battery needs no route of its own: the screen reads the device again.
+ *
+ * The service mode of a battery group (POST /api/v1/panel/solar/service): the orders a screen kept while it could not reach the server, handed over one by one by the account of a wall panel from the
+ * house or the VPN while the option solar.service is on; the origin is the screen's, the rights are an operator's (retiring or moving a battery stays with an administrator) and a command taken
+ * before is not sent again.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
 import { BatteryOpsError } from "../battery_ops.js";
+import { BatteryServiceError, type ServiceOrder } from "../battery_service.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
 import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory } from "../panel_solar.js";
@@ -32,7 +37,7 @@ const shown = (operation: BatteryOperation) => ({
 });
 
 export function registerPanelSolarRoutes(app: Express, context: AppContext): void {
-  const { solar, solarRegistry, batteryHistory, batteryWrite, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
+  const { solar, solarRegistry, batteryHistory, batteryWrite, batteryService, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null ? request.body as Record<string, unknown> : {});
   const nameOf = (node: string, device: string): string | undefined => solarRegistry.get(node, device)?.name;
 
@@ -152,5 +157,46 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     if (!operation) return void response.status(404).json({ error: "no such operation", code: "unknown_operation" });
     if (!await pinPassed(request, response, user)) return;
     try { response.status(202).json(shown(batteryWrite.execute(user.username, operation.id, body(request).serial))); } catch (error) { fail(response, error); }
+  });
+
+  // ---- the orders of the service mode that a screen kept ---------------------------------------------------------------------------------------
+
+  const serviceLimit = rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many orders to nodes", code: "rate_limited" } });
+  const COMMAND_ID = /^[0-9a-f]{16}$/;
+  /** What the screen said it did and the server does not take as an order field: the server writes them itself. */
+  const SCREEN_ONLY = new Set(["kind", "timestamp_ms", "command_id", "by", "origin"]);
+  /** The orders already taken, by the command_id the screen made, so that one repeated is the same order and sends nothing again (the screen repeats when it did not hear the answer). */
+  const taken = new Map<string, ServiceOrder>();
+  const TAKEN_MAX = 256;
+
+  app.post("/api/v1/panel/solar/service", requireOperator, serviceLimit, (request, response) => {
+    const user = studioUser(request);
+    const deny = (status: number, code: string, error: string, extra: Record<string, unknown> = {}) => {
+      audit.record({ action: "panel.solar_service", outcome: "denied", actor: user?.username, target: `${request.method} ${request.path}`, detail: code });
+      return void response.status(status).json({ error, code, ...extra });
+    };
+    if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel hands over orders from here; an administrator uses the service mode of Studio");
+    if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen orders from the house or the VPN only");
+    const input = body(request);
+    if (Array.isArray(request.body) || Object.keys(input).length === 0) return deny(400, "invalid_request", "send one order of the service mode");
+    const commandId = input.command_id;
+    if (commandId !== undefined && (typeof commandId !== "string" || !COMMAND_ID.test(commandId))) return deny(400, "invalid_request", "the command_id is 16 hexadecimal digits");
+    const before = typeof commandId === "string" ? taken.get(commandId) : undefined;
+    if (before) return void response.status(200).json({ ...before });
+    const order: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(input)) if (!SCREEN_ONLY.has(key)) order[key === "node_id" ? "node" : key] = value;
+    if (order.op === "start") order.origin = "screen";
+    try {
+      const sent = batteryService.send(user.username, order, "operator");
+      audit.record({ action: "panel.solar_service", outcome: "allowed", actor: user.username, target: `${sent.node}/${sent.device}`, detail: sent.op });
+      if (typeof commandId === "string") { taken.set(commandId, sent); if (taken.size > TAKEN_MAX) taken.delete(taken.keys().next().value as string); }
+      return void response.status(202).json(sent);
+    } catch (error) {
+      if (error instanceof BatteryServiceError) {
+        audit.record({ action: "panel.solar_service", outcome: "denied", actor: user.username, target: `${request.method} ${request.path}`, detail: error.code });
+        return void response.status(error.status).json({ error: error.message, code: error.code, ...(error.busy_by === undefined ? {} : { busy_by: error.busy_by }) });
+      }
+      return void response.status(500).json({ error: "internal error" });
+    }
   });
 }
