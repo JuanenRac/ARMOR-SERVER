@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Four battery protocols over Modbus RTU:** the table the server hands out has `pace-modbus`, `daly-modbus`, `jk-modbus` and `seplos-v3`, reading only, verified with the simulator only.
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
 - **The solar screen can take its own firmware from the store (off by default):** `GET /api/v1/panel/firmware?board=&current=` says the newest version held for that board, with its size, SHA-256 and signature, and `GET /api/v1/panel/firmware/image?board=&version=` gives the image, read and checked again. Read only, for the account of a wall panel (or an administrator), while the security option `panel.firmware` and the firmware store are both on; every download is in the audit trail. The screen checks the signature, the program, the board and the version again before it installs.
