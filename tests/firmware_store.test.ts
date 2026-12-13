@@ -180,6 +180,7 @@ test("the routes: off by default, administrators add and archive, a node asks an
     const context = {
       audit: { record: (event: { action: string; outcome: string }) => audited.push(`${event.action}:${event.outcome}`) },
       requireAdmin: (request: express.Request, response: express.Response, next: express.NextFunction) => (request.header("x-test-admin") === "1" ? next() : response.sendStatus(401)),
+      requireOperator: (_request: express.Request, _response: express.Response, next: express.NextFunction) => next(),
       studioUser: () => ({ username: "admin" }),
       securitySettings: { get: () => enabled },
       config: { firmwareStore: { enabled, dir, inbox: path.join(dir, "inbox"), keep: 3 } },

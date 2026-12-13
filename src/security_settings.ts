@@ -51,6 +51,7 @@
  *   admin.field_http             on | off                  Studio may ask the admin agent to let the field network also reach the server's port over HTTP (the firewall switch field-http); off, the default: the routes answer 403, and each change also needs the code of the authenticator and a confirmation
  *   panel.live_events            on | off                  the wall panel may listen to the live channel (a WebSocket that carries the same small summary it can ask for; off: it asks every few seconds)
  *   panel.preflight              on | off                  the account of a wall panel may read the check before arming (GET /api/v1/preflight) to show what is wrong when the person presses Arm (off, the default: it answers 403 and the panel arms as before)
+ *   panel.firmware               on | off                  the account of a wall panel may ask the firmware store for a newer version of the solar screen and download it, read only (GET /api/v1/panel/firmware and /image; the store has to be on too; off, the default: 403)
  *   panel.solar                  on | off                  the account of a wall panel may read the solar equipment cut down for a small screen (GET /api/v1/panel/solar and below; off, the default: 403)
  *   solar.panel_battery_ops      on | off                  the account of a wall panel may reset the statistics counters of a battery or clear its errors (and nothing else), with its PIN at every step, while solar.battery_write is on too (POST /api/v1/panel/solar/battery-ops; off, the default: 403)
  *   panel.solar_serials          on | off                  the answer of one solar device to a small screen (GET /api/v1/panel/solar/devices/{node}/{device}) also gives the serial numbers of the equipment (off, the default: none)
@@ -230,6 +231,7 @@ export type SecuritySettingsValues = {
   "panel.live_events": boolean;
   "panel.preflight": boolean;
   "panel.camera_view": boolean;
+  "panel.firmware": boolean;
   "panel.solar": boolean;
   "panel.solar_serials": boolean;
   "solar.panel_battery_ops": boolean;
@@ -338,6 +340,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "panel.live_events": true,
   "panel.preflight": false,
   "panel.camera_view": false,
+  "panel.firmware": false,
   "panel.solar": false,
   "panel.solar_serials": false,
   "solar.panel_battery_ops": false,
@@ -503,6 +506,7 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "vacation.mode") return false;   // lights that switch by themselves when nobody is home: a convenience that adds no way in
   if (key === "voice.wake_word" || key === "voice.mobile_turn") return from === false && to === true;   // a panel that listens for its word all the time is the loss, even if the audio never leaves the house
   if (key === "panel.preflight" || key === "panel.camera_view") return from === false && to === true;   // letting the account of a wall panel read more than the summary is the loss
+  if (key === "panel.firmware") return from === false && to === true;   // images of the screen handed to the account of a wall panel
   if (key === "panel.solar_serials") return from === false && to === true;   // serial numbers of the equipment shown on a wall and sent to who may read it
   if (key === "panel.solar" || key === "solar.panel_battery_ops") return from === false && to === true;   // more for the account of a wall panel to read, or a way for it to write to a battery
   if (key === "solar.wifi_dongle") return from === false && to === true;   // a port opened for a device whose protocol has no authentication: turning it on is the loss

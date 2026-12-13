@@ -6,6 +6,8 @@
  *   POST /api/v1/admin/firmware/store/scan           reads the folder of this machine once (administrators)
  *   POST /api/v1/admin/firmware/store/:id/archive    moves a version to the archive; /restore brings it back (administrators)
  *   GET  /api/v1/admin/firmware/store/:id/download  the bytes of a version held, with its SHA-256 and signature in the headers, checked again before they are given (administrators)
+ *   GET  /api/v1/panel/firmware                      the newest version held of the solar screen for a board, for the account of its wall panel (option panel.firmware; read only)
+ *   GET  /api/v1/panel/firmware/image                its image, checked again, with its SHA-256 and signature in the headers
  *   GET  /api/v1/firmware/store/check                "is there a version newer than mine?": a node or the screen asks with its own token, only when it is told to
  *   GET  /api/v1/firmware/store/available            the versions held for a type and board, with the SHA-256 and the signature
  *   GET  /api/v1/firmware/store/:id/image            the image, with its SHA-256 and its signature in the headers
@@ -20,7 +22,7 @@ const BOARD = /^[a-z0-9][a-z0-9-]{0,30}$/;
 const VERSION = /^[\w.+-]{1,31}$/;
 
 export function registerFirmwareStoreRoutes(app: Express, context: AppContext, options: { keyHex?: string } = {}): FirmwareStore {
-  const { audit, requireAdmin, studioUser, config, firmware, securitySettings } = context;
+  const { audit, requireAdmin, requireOperator, studioUser, config, firmware, securitySettings } = context;
   const settings = config.firmwareStore;
   const store = new FirmwareStore({ dir: settings.dir, inbox: settings.inbox, keep: settings.keep, keyHex: options.keyHex });
   // Two things have to agree: the option admin.firmware_store (the box in Studio, Security; ARMOR_FIRMWARE_STORE=1 is where it starts) and, for a job, the store being there.
@@ -90,6 +92,45 @@ export function registerFirmwareStoreRoutes(app: Express, context: AppContext, o
       response.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": String(bytes.length), "X-Armor-Sha256": entry.sha256, "X-Armor-Signature": entry.signature, "X-Armor-Version": entry.version, "Cache-Control": "no-store" });
       return response.end(bytes);
     } catch (error) { audit.record({ action: "admin.firmware_store.download", outcome: error instanceof StoreError && error.status === 404 ? "denied" : "failed", actor: actor(request), target: id.slice(0, 80), detail: error instanceof StoreError ? error.code : undefined }); return failure(response, error); }
+  });
+
+  // ---- the solar screen, with the account of its wall panel: read only, off unless the option panel.firmware and the store are both on ------------------------------------
+
+  /** The board asked for, only for the account of a wall panel or an administrator while both switches are on; answers the refusal itself. */
+  const asPanel = (request: Request, response: Response): string | undefined => {
+    if (securitySettings.get("panel.firmware") !== true) { refuse(response, 403, "panel_firmware_disabled"); return undefined; }
+    if (!switchedOn()) { off(response); return undefined; }
+    const role = studioUser(request)?.role;
+    if (role !== "panel" && role !== "admin") { refuse(response, 403, "panel_account_only"); return undefined; }
+    const board = one(request.query.board).toLowerCase();
+    if (!BOARD.test(board)) { refuse(response, 422, "unknown_kind_or_board"); return undefined; }
+    return board;
+  };
+
+  app.get("/api/v1/panel/firmware", requireOperator, (request, response) => {
+    const board = asPanel(request, response);
+    if (!board) return;
+    const current = one(request.query.current);
+    const held = store.latest("solar-hmi", board);
+    response.setHeader("Cache-Control", "no-store");
+    return response.json({
+      enabled: true, update_available: store.check("solar-hmi", board, VERSION.test(current) ? current : undefined).update_available,
+      ...(held ? { latest: { version: held.version, size: held.size, sha256: held.sha256, signature: held.signature } } : {}),
+    });
+  });
+
+  app.get("/api/v1/panel/firmware/image", requireOperator, (request, response) => {
+    const board = asPanel(request, response);
+    if (!board) return;
+    const version = one(request.query.version);
+    if (!VERSION.test(version)) return refuse(response, 422, "unknown_version");
+    const id = `solar-hmi:${board}:${version}`;
+    try {
+      const { entry, bytes } = store.image(id);
+      audit.record({ action: "firmware_store.panel_image", outcome: "allowed", actor: actor(request), target: entry.id, detail: `${entry.size} bytes` });
+      response.writeHead(200, { "Content-Type": "application/octet-stream", "Content-Length": String(bytes.length), "X-Armor-Sha256": entry.sha256, "X-Armor-Signature": entry.signature, "X-Armor-Version": entry.version, "Cache-Control": "no-store" });
+      return response.end(bytes);
+    } catch (error) { audit.record({ action: "firmware_store.panel_image", outcome: error instanceof StoreError && error.status === 404 ? "denied" : "failed", actor: actor(request), target: id, detail: error instanceof StoreError ? error.code : undefined }); return failure(response, error); }
   });
 
   // ---- nodes and the screen (their own token; never a shared one) -------------------------------------------------------------------

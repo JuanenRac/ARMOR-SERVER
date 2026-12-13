@@ -255,6 +255,8 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/nodes/maintenance` | operator | `routes/node_control.ts` |
 | DELETE | `/api/v1/operator/session` | operator | `routes/sessions.ts` |
 | POST | `/api/v1/operator/session` | none here | `routes/sessions.ts` |
+| GET | `/api/v1/panel/firmware` | operator | `routes/firmware_store.ts` |
+| GET | `/api/v1/panel/firmware/image` | operator | `routes/firmware_store.ts` |
 | GET | `/api/v1/panel/solar` | operator | `routes/panel_solar.ts` |
 | POST | `/api/v1/panel/solar/battery-ops` | operator | `routes/panel_solar.ts` |
 | GET | `/api/v1/panel/solar/battery-ops/:id` | operator | `routes/panel_solar.ts` |
