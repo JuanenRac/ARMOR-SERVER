@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The README files were regenerated: the figures and the descriptions follow the code.
 - **Four battery protocols over Modbus RTU:** the table the server hands out has `pace-modbus`, `daly-modbus`, `jk-modbus` and `seplos-v3`, reading only, verified with the simulator only.
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
