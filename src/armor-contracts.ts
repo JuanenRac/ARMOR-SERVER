@@ -1472,7 +1472,7 @@ export type NetworkOrders = {
 
 export type ServerAlert = {
   service: "armor-server";
-  event: "alert.raised" | "alert.cleared" | "node.offline" | "node.stale" | "camera.offline" | "alarm.raised" | "alarm.escalated" | "automation.notify" | "login.remote" | "alert.test";
+  event: "alert.raised" | "alert.cleared" | "node.offline" | "node.stale" | "camera.offline" | "alarm.raised" | "alarm.escalated" | "automation.notify" | "login.remote" | "alert.test" | "alarm.summary";
   at: string;
   mode: "armed" | "disarmed";
   node_id?: string;
@@ -1488,6 +1488,9 @@ export type ServerAlert = {
   alarm_node_id?: string;
   network_id?: string;
   silent?: true;
+  level?: number;
+  count?: number;
+  devices?: number;
   automation?: string;
   login_user?: string;
   login_from?: string;

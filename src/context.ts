@@ -87,7 +87,8 @@ import { DeviceCredentials } from "./device_credentials.js";
 import { SystemMonitor } from "./system_metrics.js";
 import { Heartbeat } from "./heartbeat.js";
 import { SolarRegistry, batteryProfile } from "./solar_registry.js";
-import { AlertNotifier } from "./notify.js";
+import { AlertNotifier, alertMessageFor, withPushData } from "./notify.js";
+import { NoticeGate, NoticeStore } from "./notices.js";
 import { homeAssistantChannel, ntfyChannel, telegramChannel, type NotifyChannel } from "./channels.js";
 import { FileStatePersistence } from "./persistence.js";
 import { RulesFile } from "./rules.js";
@@ -124,6 +125,9 @@ export type AppContext = {
   events: EventLog;
   rules: RulesFile;
   notifier: AlertNotifier;
+  /** The notice levels and the minimum, and the gate that sums up repeated alarms. */
+  notices: NoticeStore;
+  noticeGate: NoticeGate;
   escalator: Escalator;
   cameraWatcher: CameraWatcher;
   ptz: PtzController;
@@ -402,10 +406,11 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   if (config.geoipDb) {
     try { geoip = GeoIpDatabase.open(config.geoipDb); } catch (error) { warn(`The country database named by ARMOR_GEOIP_DB cannot be used (${error instanceof Error ? error.message : "unreadable"}); sign-ins are not told by country.`); }
   }
+  const notices = new NoticeStore(path.join(config.dataDir, "notice-settings.json"));
   const loginCountries = new LoginCountries(path.join(config.dataDir, "login-countries.json"));
-  if (config.fcmServiceAccount) channels.push(fcmChannel({ account: parseServiceAccount(fs.readFileSync(config.fcmServiceAccount, "utf8")), devices: fcmDevices, dataOnly: config.fcmDataOnly }));
+  if (config.fcmServiceAccount) channels.push(fcmChannel({ account: parseServiceAccount(fs.readFileSync(config.fcmServiceAccount, "utf8")), devices: fcmDevices, dataOnly: config.fcmDataOnly, wants: (user, message) => notices.always(message) || message.level === undefined || message.level >= notices.effectiveMin(user) }));
   if (config.homeAssistant) channels.push(homeAssistantChannel({ url: config.homeAssistant.url, webhookId: config.homeAssistant.webhookId }));
-  const notifier = new AlertNotifier({ webhookUrl: config.alertWebhookUrl ?? undefined, webhookSecret: config.alertWebhookSecret || undefined, audit, channels, language: config.alertLanguage, silentPush: () => securitySettings.get("alarm.duress_hide_trail") === true });
+  const notifier = new AlertNotifier({ webhookUrl: config.alertWebhookUrl ?? undefined, webhookSecret: config.alertWebhookSecret || undefined, audit, channels, language: config.alertLanguage, silentPush: () => securitySettings.get("alarm.duress_hide_trail") === true, notices });
   const deviceLink: AppContext["deviceLink"] = {};
   const controlHolder: { service?: NodeControlService } = {};
   // Everything that happens goes through one place: written to the history, announced, checked for alarms, offered to the automations.
@@ -413,6 +418,27 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   const live = new LiveNotices({ enabled: () => securitySettings.get("live.events") });
   /** The people whose phones must not be told of the duress alarm being raised right now (it is raised in one synchronous call, so this is only ever set during it). */
   let duressSkip: ReadonlySet<string> | undefined;
+  // A line of the history that could be told carries its level; a repeated lesser alarm waits in the gate and is told as one summary (see notices.ts).
+  const noticeGate: NoticeGate = new NoticeGate({
+    store: notices,
+    muted: source => { const device = source.split("/")[1]; return device !== undefined && networkNotes.get(device)?.mute_ports === true; },
+    tell: summary => {
+      const event = events.append(summary.body), mode = store.snapshot().mode;
+      if (event.type === "alarm") live.notify("alarm", event.alarm_id, event.id);
+      notifier.send(withPushData(summary.message, event, mode));
+    },
+  });
+  const appendEvent = (body: ArmorEventBody) => {
+    const mark = noticeGate.mark(body, alertMessageFor({ ...body, id: 0, at: new Date().toISOString() }, store.snapshot().mode));
+    return events.append(mark ? { ...body, ...mark } : body);
+  };
+  const tell = (event: ReturnType<typeof appendEvent>): void => {
+    if (event.held === "muted") return;
+    if (event.type === "alarm" && event.held === "grouped") {
+      const message = alertMessageFor(event, store.snapshot().mode);
+      if (message) noticeGate.hold(event, message);
+    } else notifier.notify(event, store.snapshot().mode);
+  };
   const record = (body: ArmorEventBody): void => {
     // A silent alarm (a duress disarm) is told to the places nobody at the panel can see and is NOT written in the history that every console reads.
     // With alarm.duress_hide_trail on it also reaches the phones of everybody but the person who disarmed, and the other consoles are told that an alarm changed (what they may then read is decided per session).
@@ -421,19 +447,19 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
       if (securitySettings.get("alarm.duress_hide_trail") === true) live.notify("alarm", body.alarm_id);
       return;
     }
-    const event = events.append(body);
+    const event = appendEvent(body);
     if (event.type === "alarm") live.notify("alarm", event.alarm_id, event.id);
     else if (event.type === "device") live.notify("device", event.device_id, event.id);
     if (event.type === "node") { if (event.to === "online") nodeLife.report(event.node_id); else nodeLife.gone(event.node_id); }
     // A node that is being restarted on purpose, or is in maintenance, is not news to wake anybody for (it stays in the history).
-    if (!(event.type === "node" && event.to !== "online" && controlHolder.service?.isHeld(event.node_id))) notifier.notify(event, store.snapshot().mode);
+    if (!(event.type === "node" && event.to !== "online" && controlHolder.service?.isHeld(event.node_id))) tell(event);
     if (event.type === "mode") arming.modes?.storeChanged(event.mode === "armed");
     alarmRules.handleEvent(event);
     alarmCaptureHolder.capture?.handle(event);
     if (event.type === "mode") automations.handleMode(event.mode);
   };
   const batteryNotices = new BatteryNotices(path.join(config.dataDir, "battery-notices.json"), overrides.now);
-  const alarms = new AlarmCentre({ file: path.join(config.dataDir, "alarms.json"), onEvent: record, judge: alarm => { batteryNotices.raised(alarm); return batteryNotices.unannounced(alarm); }, onRaised: alarm => automations.handleAlarm(alarm), onCleared: alarm => batteryNotices.cleared(alarm), warn });
+  const alarms = new AlarmCentre({ file: path.join(config.dataDir, "alarms.json"), onEvent: record, judge: alarm => { batteryNotices.raised(alarm); return batteryNotices.unannounced(alarm); }, onRaised: alarm => automations.handleAlarm(alarm), onCleared: alarm => batteryNotices.cleared(alarm), level: (code, severity) => notices.levelOfCode(code, severity), warn });
   const energyAlarms = new EnergyAlarmStore(path.join(config.dataDir, "energy-alarms.json"));
   const cellJudge = parseCellJudgeSettings(new JsonFile<unknown>(path.join(config.dataDir, "cell-judge.json")).read());
   const fullCharges = new FullCharges(path.join(config.dataDir, "full-charges.json"), cellJudge);
@@ -532,9 +558,9 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     // an open battery problem that got worse is told once more to the places that notify (not the automations: the alarm is the same)
     const alarm = worse === "worse" ? alarms.active().find(item => item.id === openId) : undefined;
     if (!alarm || batteryNotices.unannounced(alarm)) return;
-    const event = events.append({ type: "alarm", alarm_id: alarm.id, state: "raised", severity: alarm.severity, source: alarm.source.id, source_type: alarm.source.type, code: alarm.code });
+    const event = appendEvent({ type: "alarm", alarm_id: alarm.id, state: "raised", severity: alarm.severity, source: alarm.source.id, source_type: alarm.source.type, code: alarm.code });
     live.notify("alarm", alarm.id, event.id);
-    notifier.notify(event, store.snapshot().mode);
+    tell(event);
   };
   alarmRules.cellRange = () => batteryNotices.settings();
   alarmRules.cellJudge = cellJudge;
@@ -779,7 +805,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   // settings (the administration routes, the users, the console, the node tokens) is closed to them even to read.
   // The list of cameras with their login and address is closed to them as well (the views of the cameras, without either, are theirs).
   const viewerCloses = /^\/api\/v1\/(?:(?:admin|users|system\/ingest|preferences|installation|summary|vision)(?:\/|$)|cameras$)/;
-  const viewerMay = (method: string, path: string): boolean => (method === "GET" || method === "HEAD" ? !viewerCloses.test(gatePath(path)) : (method === "POST" && /^\/api\/v1\/cameras\/[^/]+\/(stream|preview)-ticket$/.test(path)) || ((method === "POST" || method === "DELETE") && (path === "/api/v1/push/register" || path === "/api/v1/push/unregister")));
+  const viewerMay = (method: string, path: string): boolean => (method === "GET" || method === "HEAD" ? !viewerCloses.test(gatePath(path)) : (method === "POST" && /^\/api\/v1\/cameras\/[^/]+\/(stream|preview)-ticket$/.test(path)) || ((method === "POST" || method === "DELETE") && (path === "/api/v1/push/register" || path === "/api/v1/push/unregister")) || (method === "PUT" && path === "/api/v1/notices/me"));
   // What a session from outside the house may do is decided here, by the guards (see remote_policy.ts): a route added with requireOperator or requireAdmin is covered without a second list.
   const refuseRemote = (request: HeaderSource & { method: string; path: string }, response: Parameters<RequestHandler>[1]) => {
     audit.record({ action: "remote.policy", outcome: "denied", actor: studioUser(request)?.username, target: `${request.method} ${request.path}`, detail: config.remotePolicy });
@@ -848,7 +874,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     firmware: overrides.firmware ?? new FirmwareService({ allowUnsignedUploads: () => securitySettings.get("admin.firmware_unsigned_bench"), pinned: address => pinnedPanelOf(config.dataDir, address, Boolean(process.env.ARMOR_ADMIN_NODE_PORT)), nodePort: () => (process.env.ARMOR_ADMIN_NODE_PORT ? Number(process.env.ARMOR_ADMIN_NODE_PORT) : 0), releaseApi: () => process.env.ARMOR_FIRMWARE_RELEASE_API || "https://api.github.com", rollout: () => (securitySettings.get("admin.firmware_rollout") ? firmwareRollout.get() : null), refuseDowngrade: () => securitySettings.get("admin.firmware_refuse_downgrade") }),
     admin: overrides.admin ?? (config.admin ? { request: unixTransport(config.admin.socketPath, config.admin.token) } : null),
     maintenance: overrides.maintenance ?? (config.maintenance ? { request: unixTransport(config.maintenance.socketPath, config.maintenance.token, 70_000, "X-Armor-Maint-Token") } : null),
-    batteryService, duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, knownNodes, reportSilentNodes, nodeControl, portSettings, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
+    batteryService, duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, notices, noticeGate, knownNodes, reportSilentNodes, nodeControl, portSettings, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
     tickets: new StreamTickets(), discovery: new DiscoveryGate(), operatorAuthorized, requireOperator,
     balanceWatcher,
     publicCamera: camera => cameraPublic(camera, Boolean(config.ffmpegPath)),

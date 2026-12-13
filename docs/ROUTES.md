@@ -253,6 +253,10 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/nodes/control/operations` | administrator | `routes/node_control.ts` |
 | GET | `/api/v1/nodes/control/operations/:id` | administrator | `routes/node_control.ts` |
 | GET | `/api/v1/nodes/maintenance` | operator | `routes/node_control.ts` |
+| GET | `/api/v1/notices` | operator | `routes/notices.ts` |
+| PUT | `/api/v1/notices` | administrator | `routes/notices.ts` |
+| GET | `/api/v1/notices/me` | operator | `routes/notices.ts` |
+| PUT | `/api/v1/notices/me` | operator | `routes/notices.ts` |
 | DELETE | `/api/v1/operator/session` | operator | `routes/sessions.ts` |
 | POST | `/api/v1/operator/session` | none here | `routes/sessions.ts` |
 | GET | `/api/v1/panel/firmware` | operator | `routes/firmware_store.ts` |

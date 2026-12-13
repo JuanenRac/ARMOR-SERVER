@@ -10,11 +10,12 @@ import type { ArmorEvent } from "./events.js";
 import type { SecurityMode } from "./store.js";
 import { alertText, type AlertLanguage } from "./alert_text.js";
 import { skipUsers, type NotifyChannel } from "./channels.js";
+import type { NoticeStore } from "./notices.js";
 
 export const ALERT_TOPIC = "armor/server/alert";
 export type AlertMessage = {
   service: "armor-server";
-  event: "alert.raised" | "alert.cleared" | "node.offline" | "node.stale" | "camera.offline" | "alarm.raised" | "alarm.escalated" | "automation.notify" | "login.remote" | "alert.test";
+  event: "alert.raised" | "alert.cleared" | "node.offline" | "node.stale" | "camera.offline" | "alarm.raised" | "alarm.escalated" | "automation.notify" | "login.remote" | "alert.test" | "alarm.summary";
   at: string;
   mode: SecurityMode;
   node_id?: string;
@@ -23,6 +24,10 @@ export type AlertMessage = {
   /** For a device or a solar alarm: which alarm, how serious, what, and the device (or, for solar equipment, its "node/device" path). */
   /** For an escalation: the minutes the alarm has waited for a person. */
   minutes?: number;
+  /** The notice level, 1 to 10 (see notices.ts). */
+  level?: number;
+  /** On a summary of repeated alarms: how many, and from how many devices. */
+  count?: number; devices?: number;
   alarm_id?: string; severity?: "critical" | "high" | "warning"; code?: string; device_id?: string; solar_id?: string; electrical_id?: string; alarm_node_id?: string; network_id?: string;
   /** A silent alarm (a duress disarm): sent only to the places that carry silent news (the webhook, Telegram, ntfy), never to the broker, a push or Home Assistant. */
   silent?: true;
@@ -47,12 +52,13 @@ export const pushDataOf = (message: AlertMessage): Record<string, string> | unde
 function pushDataFor(event: ArmorEvent, mode: SecurityMode): Record<string, string> {
   const data: Record<string, string> = { event_id: String(event.id), type: event.type, at: event.at, armed: String(mode === "armed") };
   const put = (key: string, value: unknown) => { if (value !== undefined && value !== null && value !== "") data[key] = String(value); };
+  put("level", event.level); put("count", event.count); put("devices", event.devices);
   switch (event.type) {
     case "alert": put("node_id", event.node_id); put("from", event.from); put("to", event.to); put("targets", event.targets); break;
     case "node": put("node_id", event.node_id); put("from", event.from); put("to", event.to); break;
     case "camera": put("camera_id", event.camera_id); put("from", event.from); put("to", event.to); break;
     case "device": put("device_id", event.device_id); put("field", event.field); put("to", event.to); break;
-    case "alarm": put("alarm_id", event.alarm_id); put("source", event.source); put("source_type", event.source_type); put("to", event.state); put("severity", event.severity); put("code", event.code); break;
+    case "alarm": if (!(event.count !== undefined && event.count > 1)) put("alarm_id", event.alarm_id); put("source", event.source); put("source_type", event.source_type); put("to", event.state); put("severity", event.severity); put("code", event.code); break;
     default: break;
   }
   return data;
@@ -60,14 +66,23 @@ function pushDataFor(event: ArmorEvent, mode: SecurityMode): Record<string, stri
 
 export function alertMessageFor(event: ArmorEvent, mode: SecurityMode): AlertMessage | null {
   const message = alertMessageForEvent(event, mode);
-  if (message) pushData.set(message, pushDataFor(event, mode));
+  if (message) {
+    if (event.level !== undefined) message.level = event.level;
+    pushData.set(message, pushDataFor(event, mode));
+  }
+  return message;
+}
+
+/** Gives a message that was not made from this line (the summary of repeated alarms) the data a phone needs to tell it in its own language. */
+export function withPushData(message: AlertMessage, event: ArmorEvent, mode: SecurityMode): AlertMessage {
+  pushData.set(message, pushDataFor(event, mode));
   return message;
 }
 
 function alertMessageForEvent(event: ArmorEvent, mode: SecurityMode): AlertMessage | null {
   const base = { service: "armor-server" as const, at: event.at, mode };
   // a battery problem told before (or silenced) stays in the history and on the screens, and is not announced again
-  if (event.type === "alarm" && event.quiet) return null;
+  if (event.type === "alarm" && event.quiet && !event.held) return null;   // `held` says it was the notice settings that quietened it, which are applied where it is sent
   if (event.type === "alert") {
     if (event.to === "high") return { ...base, event: "alert.raised", node_id: event.node_id, targets: event.targets };
     if (event.from === "high") return { ...base, event: "alert.cleared", node_id: event.node_id, targets: event.targets };
@@ -107,6 +122,8 @@ export type NotifierOptions = {
   language?: AlertLanguage;
   /** True while a silent alarm may also go to the places that are marked `pushesSilent` (option alarm.duress_hide_trail). */
   silentPush?: () => boolean;
+  /** The levels and the minimum (see notices.ts): without them everything is told. */
+  notices?: NoticeStore;
 };
 
 /** What a test of one place came to. */
@@ -185,10 +202,16 @@ export class AlertNotifier {
   send(message: AlertMessage, options: { skipUsers?: ReadonlySet<string> } = {}): void {
     if (this.#closed) return;
     if (options.skipUsers && options.skipUsers.size > 0) skipUsers.set(message, options.skipUsers);
+    // Under the minimum of the server a notice goes to no place; a phone whose person set a lower one of their own still gets it (the push channel looks at each person's).
+    const notices = this.#options.notices;
+    if (notices) message.level ??= notices.levelOfMessage(message);
+    const general = !notices || notices.always(message) || (message.level as number) >= notices.settings().min_level;
+    if (!general && (message.level as number) < (notices as NoticeStore).lowestMin()) return;
     // A silent alarm is not put on the broker (anything that listens to it - a panel on the wall - would show it); it goes only to the places that can carry silent news.
-    if (!message.silent) { try { this.#publish?.(ALERT_TOPIC, JSON.stringify(message)); } catch { /* MQTT down: the webhook still goes out. */ } }
-    if (this.#options.webhookUrl) this.#enqueue(this.#lane("webhook", "alert.webhook", item => this.#postWebhook(item)), message);
+    if (general && !message.silent) { try { this.#publish?.(ALERT_TOPIC, JSON.stringify(message)); } catch { /* MQTT down: the webhook still goes out. */ } }
+    if (general && this.#options.webhookUrl) this.#enqueue(this.#lane("webhook", "alert.webhook", item => this.#postWebhook(item)), message);
     for (const channel of this.#channels) {
+      if (!general && channel.id !== "fcm") continue;
       if (message.silent && channel.quiet !== true && !(channel.pushesSilent === true && this.#options.silentPush?.() === true)) continue;
       this.#enqueue(this.#lane(channel.id, `alert.${channel.id}`, item => channel.deliver(item, alertText(item, this.#language), this.#language, AbortSignal.timeout(this.#options.timeoutMs ?? 5_000))), message);
     }

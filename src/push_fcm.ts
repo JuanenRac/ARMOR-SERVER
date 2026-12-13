@@ -12,7 +12,7 @@ import path from "node:path";
 import { alertText, alertTitle, isAlertLanguage, type AlertLanguage } from "./alert_text.js";
 import { durableRename } from "./durable.js";
 import { skipUsers, type NotifyChannel } from "./channels.js";
-import { pushDataOf } from "./notify.js";
+import { pushDataOf, type AlertMessage } from "./notify.js";
 
 export class FcmInvalid extends Error {}
 
@@ -128,7 +128,7 @@ export class FcmDevices {
 }
 
 /** `dataOnly` sends the event as data and nothing else (the app writes the notice in its own language, once per event id); off, the message also carries the notice, as always, and the data tell the app which event it is. */
-export type FcmOptions = { account: FcmServiceAccount; devices: FcmDevices; fetchImpl?: typeof fetch; now?: () => number; dataOnly?: boolean };
+export type FcmOptions = { account: FcmServiceAccount; devices: FcmDevices; fetchImpl?: typeof fetch; now?: () => number; dataOnly?: boolean; /** Whether a person wants this message on their phones (their own minimum level). */ wants?: (user: string, message: AlertMessage) => boolean };
 
 const base64url = (data: Buffer | string): string => Buffer.from(data).toString("base64url");
 
@@ -172,7 +172,8 @@ export function fcmChannel(options: FcmOptions): NotifyChannel {
       delivered.set(message, got);
       const skip = skipUsers.get(message);
       const left = skip ? new Set(options.devices.entries().filter(device => skip.has(device.user)).map(device => device.token)) : undefined;
-      const pending = options.devices.list().filter(token => !got.has(token) && !left?.has(token));
+      const unwanted = options.wants ? new Set(options.devices.entries().filter(device => !options.wants!(device.user, message)).map(device => device.token)) : undefined;
+      const pending = options.devices.list().filter(token => !got.has(token) && !left?.has(token) && !unwanted?.has(token));
       if (pending.length === 0) return { ok: true, detail: got.size > 0 ? `${got.size} phone(s)` : "no phones registered" };
       try {
         const bearer = await accessToken();

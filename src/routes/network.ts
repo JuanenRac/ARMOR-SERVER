@@ -121,11 +121,11 @@ export function registerNetworkRoutes(app: Express, context: AppContext): void {
     if (!DEVICE.test(id)) return response.status(400).json({ error: "invalid device id", code: "invalid_device" });
     // Naming a device, hiding it or asking to be told when it comes back is for a signed-in operator (not the service token); "known" is a decision about security.
     if (!studioUser(request)) return response.sendStatus(401);
-    if ("trusted" in body(request) && studioUser(request)?.role !== "admin") return response.status(403).json({ error: "an administrator is required to mark a device as known", code: "forbidden" });
+    if (("trusted" in body(request) || "mute_ports" in body(request)) && studioUser(request)?.role !== "admin") return response.status(403).json({ error: "an administrator is required to mark a device as known or to silence it", code: "forbidden" });
     try {
       const note = networkNotes.set(id, body(request));
       if (note.trusted) alarmRules.handleNetworkTrust(id);
-      audit.record({ action: "network.device", outcome: "allowed", actor: actor(request), target: id, detail: `${note.trusted ? "known" : "not marked as known"}${note.name ? `, named ${note.name}` : ""}` });
+      audit.record({ action: "network.device", outcome: "allowed", actor: actor(request), target: id, detail: `${note.trusted ? "known" : "not marked as known"}${note.mute_ports ? ", ports silenced" : ""}${note.name ? `, named ${note.name}` : ""}` });
       return response.json({ id, note });
     } catch (error) {
       if (error instanceof NoteInvalid || error instanceof Error) return response.status(400).json({ error: error.message, code: "invalid_note" });

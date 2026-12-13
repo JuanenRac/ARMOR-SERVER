@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Fewer notices on the phone: every alarm has a level from 1 to 10 and only those from the minimum up are told** (10 the most serious; the minimum is 5 as delivered). A notice under it is still raised, kept and shown in the history and on the screens; it is only not sent to the phones, the webhook, MQTT, Telegram, ntfy and Home Assistant. A normal open port is 3, a risky one (Telnet, remote desktop ...) 6, an intruder or smoke 9 to 10; critical alarms, the duress PIN, the panic button and escalations are told whatever the minimum. An administrator changes the minimum and the level of each kind (`GET`/`PUT /api/v1/notices`), and each person raises or lowers the minimum of their own phones (`GET`/`PUT /api/v1/notices/me`, viewers too). Kept in `notice-settings.json`, every change in the audit trail.
+- **Repeated alarms are told once, all together:** alarms up to level 6 that arrive within 60 seconds are told as one summary (for example "8 ports opened on 5 devices"); the window and the highest level grouped are settings (0 seconds: each on its own). Such a notice leaves when its window ends.
+- **A device of the network marked as known can be silenced for the ports it opens** (`mute_ports` in `PUT /api/v1/network/devices/:id`, an administrator).
+- Lines of the history carry `level`, `held` (`level`, `muted` or `grouped`) and `quiet: silenced` when the notice was held back, so that phone apps installed before this change stay quiet for them too.
+
 - The README files were regenerated: the figures and the descriptions follow the code.
 - **Four battery protocols over Modbus RTU:** the table the server hands out has `pace-modbus`, `daly-modbus`, `jk-modbus` and `seplos-v3`, reading only, verified with the simulator only.
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.

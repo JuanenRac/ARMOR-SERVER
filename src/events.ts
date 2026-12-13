@@ -19,7 +19,9 @@ export type SystemAction = "appeared" | "returned" | "disappeared" | "firmware_c
   | "maintenance_started" | "maintenance_ended" | "maintenance_expired"
   | "dirty_boot" | "sensor_bluetooth_open" | "sensor_bluetooth_closed" | "radar_event"
   | "diagnostic_token_issued" | "diagnostic_token_revoked" | "diagnostic_token_used" | "diagnostic_token_denied";
-export type ArmorEventBody =
+/** Added to a line that could be told to somebody (see notices.ts): its level (1 to 10), why it was not told at once, and, on the summary of repeated alarms, how many and from how many devices. */
+export type EventMarks = { level?: number; held?: "level" | "muted" | "grouped"; quiet?: "known" | "silenced"; count?: number; devices?: number };
+export type ArmorEventBody = EventMarks & (
   | { type: "alert"; node_id: string; from: AlertLevel; to: AlertLevel; targets: number }
   | { type: "node"; node_id: string; from: NodeStatus | null; to: NodeStatus }
   | { type: "camera"; camera_id: string; from: "unknown" | "online" | "offline"; to: "unknown" | "online" | "offline" }
@@ -34,7 +36,7 @@ export type ArmorEventBody =
   /** The system itself: a node that appears, the broker, a setting that changed (who and what, never the value), a service, an update, the alarm armed or silenced. A fixed vocabulary: no free text. */
   | { type: "system"; category: SystemCategory; action: SystemAction; subject?: string; by?: string; version?: string; previous_version?: string; profile?: string; outcome?: "allowed" | "denied" | "failed" }
   /** The life of an alarm: raised, acknowledged by someone, or cleared because its cause ended. */
-  | { type: "alarm"; alarm_id: string; state: "raised" | "acknowledged" | "cleared"; severity: "critical" | "high" | "warning"; source: string; source_type: "node" | "camera" | "device" | "solar" | "electrical" | "network" | "alarm"; code: string; /** A silent alarm: told only to the places nobody at the panel can see, never written in the history (see alarms.ts). */ silent?: true; /** A raised battery alarm that is not announced: told before, or silenced (battery_notices.ts). */ quiet?: "known" | "silenced" };
+  | { type: "alarm"; alarm_id: string; state: "raised" | "acknowledged" | "cleared"; severity: "critical" | "high" | "warning"; source: string; source_type: "node" | "camera" | "device" | "solar" | "electrical" | "network" | "alarm"; code: string; /** A silent alarm: told only to the places nobody at the panel can see, never written in the history (see alarms.ts). */ silent?: true; /** A raised battery alarm that is not announced: told before, or silenced (battery_notices.ts). */ quiet?: "known" | "silenced" });
 export type ArmorEvent = ArmorEventBody & { id: number; at: string };
 
 const MAX_BYTES = 5 * 1024 * 1024;

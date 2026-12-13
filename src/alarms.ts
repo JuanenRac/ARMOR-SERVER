@@ -51,6 +51,8 @@ export type Alarm = {
   acknowledged_unverified?: true;
   /** A person marked it a false alarm (true) or said it was not one (false), and who; absent: nobody said, and the summary of a day infers it from the disarm that ended an intrusion. */
   false_alarm?: boolean; false_alarm_by?: string;
+  /** The notice level when it was raised, 1 to 10 (see notices.ts). */
+  level?: number;
 };
 export type AlarmDetail = Record<string, string | number | boolean>;
 const MAX_DETAIL_FIELDS = 24, MAX_DETAIL_VALUE = 200;
@@ -72,7 +74,7 @@ const MAX_KEPT = 400;
 const HARD_MAX = 2000;
 /** Open ports that a house rarely wants open on something anyone on the network can reach: an old remote shell, an unencrypted file transfer, a remote desktop, a database, the provider's remote management. */
 const RISKY_PORTS = new Set([21, 23, 445, 3306, 3389, 5432, 5900, 6379, 7547]);
-export type AlarmCentreOptions = { file: string; now?: () => Date; onEvent?: (body: ArmorEventBody) => void; onRaised?: (alarm: Alarm) => void; onCleared?: (alarm: Alarm) => void; warn?: (message: string) => void; /** Why a raised alarm is not announced (asked before its event goes out). */ judge?: (alarm: Alarm) => "known" | "silenced" | undefined };
+export type AlarmCentreOptions = { file: string; now?: () => Date; onEvent?: (body: ArmorEventBody) => void; onRaised?: (alarm: Alarm) => void; onCleared?: (alarm: Alarm) => void; warn?: (message: string) => void; /** Why a raised alarm is not announced (asked before its event goes out). */ judge?: (alarm: Alarm) => "known" | "silenced" | undefined; /** The notice level of a new alarm. */ level?: (code: string, severity: Severity) => number };
 
 export class AlarmCentre {
   readonly #options: AlarmCentreOptions;
@@ -132,6 +134,8 @@ export class AlarmCentre {
       id: `alm-${String(this.#counter).padStart(5, "0")}`, key, source: info.source, severity: info.severity, code: info.code, raised_at: raisedAt,
       ...(info.instant ? { cleared_at: raisedAt } : {}), ...(detail ? { detail } : {}), ...(info.silent ? { silent: true as const } : {}), ...(info.silent && info.shown ? { shown: true as const } : {}),
     };
+    const level = this.#options.level?.(alarm.code, alarm.severity);
+    if (level !== undefined) alarm.level = level;
     this.#counter += 1;
     this.#alarms.push(alarm);
     this.#trim();

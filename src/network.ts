@@ -129,7 +129,7 @@ export function networkTopic(topic: string): string | undefined {
 
 // ---- what an operator knows about a device -------------------------------------------------------------------------------------------------
 
-export type DeviceNote = { name?: string; notes?: string; trusted?: boolean; kind?: DeviceKind; /** Left out of the list (still known to the node). */ hidden?: boolean; /** Tell me the next time it comes onto the network (once). */ watch?: boolean; updated_at: string };
+export type DeviceNote = { name?: string; notes?: string; trusted?: boolean; kind?: DeviceKind; /** Left out of the list (still known to the node). */ hidden?: boolean; /** Tell me the next time it comes onto the network (once). */ watch?: boolean; /** No notice for the ports it opens (only a device marked as known). */ mute_ports?: boolean; updated_at: string };
 export class NoteInvalid extends Error {}
 
 /** The names, notes and "known" marks an operator gives devices, by device id, kept in a file. The nodes never see them. */
@@ -164,14 +164,17 @@ export class DeviceNotes {
   set(id: string, changes: unknown): DeviceNote {
     if (!DEVICE_ID.test(id)) throw new NoteInvalid("invalid device id");
     const input = record(changes, "the notes");
-    onlyKnown(input, ["name", "notes", "trusted", "kind", "hidden", "watch"], "the notes");
+    onlyKnown(input, ["name", "notes", "trusted", "kind", "hidden", "watch", "mute_ports"], "the notes");
     const next: DeviceNote = { ...(this.#notes.get(id) ?? { updated_at: "" }), updated_at: this.#now().toISOString() };
     if ("name" in input) { if (typeof input.name !== "string" || length(input.name) > 48) throw new NoteInvalid("the name is up to 48 characters"); if (input.name.trim()) next.name = input.name.trim(); else delete next.name; }
     if ("notes" in input) { if (typeof input.notes !== "string" || length(input.notes) > 300) throw new NoteInvalid("the notes are up to 300 characters"); if (input.notes.trim()) next.notes = input.notes.trim(); else delete next.notes; }
     if ("trusted" in input) { if (typeof input.trusted !== "boolean") throw new NoteInvalid("trusted is true or false"); if (input.trusted) next.trusted = true; else delete next.trusted; }
-    for (const flag of ["hidden", "watch"] as const) {
+    for (const flag of ["hidden", "watch", "mute_ports"] as const) {
       if (flag in input) { if (typeof input[flag] !== "boolean") throw new NoteInvalid(`${flag} is true or false`); if (input[flag]) next[flag] = true; else delete next[flag]; }
     }
+    // Silencing the ports of a device is only for one marked as known; unmarking it ends the silence.
+    if (input.mute_ports === true && !next.trusted) throw new NoteInvalid("only a device marked as known can be silenced");
+    if (!next.trusted) delete next.mute_ports;
     if ("kind" in input) { if (input.kind === "" || input.kind === null) delete next.kind; else if (typeof input.kind !== "string" || !(DEVICE_KINDS as readonly string[]).includes(input.kind)) throw new NoteInvalid("unknown kind of device"); else next.kind = input.kind as DeviceKind; }
     if (!this.#notes.has(id) && this.#notes.size >= DeviceNotes.MAX) throw new NoteInvalid("too many devices with notes");
     this.#notes.set(id, next);

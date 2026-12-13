@@ -57,6 +57,7 @@ import { electricalTopic, parseElectricalMessage, parseElectricalResult } from "
 import { alarmTopic, parseAlarmMessage, parseAlarmResult } from "./alarm.js";
 import { registerAlarmNodeRoutes } from "./routes/alarm.js";
 import { registerPushRoutes } from "./routes/push.js";
+import { registerNoticeRoutes } from "./routes/notices.js";
 import { parseSolarMessage, parseSolarSystem, solarSystemTopic, solarTopic } from "./solar.js";
 import { DiscoveryPublisher } from "./ha_discovery.js";
 import { JsonFile } from "./history.js";
@@ -234,6 +235,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   registerPanelSolarRoutes(app, context);
   registerAlarmNodeRoutes(app, context);
   registerPushRoutes(app, context);
+  registerNoticeRoutes(app, context);
   registerNetworkRoutes(app, context);
   registerAlarmDesignRoutes(app, context);
   registerSolarDesignRoutes(app, context);
@@ -529,6 +531,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
       context.studioSessions.flush(); context.connections.registry.flush(); context.nodeLife.flush();
       clearTimeout(resume); context.devices.flush(); context.nodeControl.flush(); context.diagnosticTokens.flush(); context.alarms.flush(); context.automations.close();
       await context.evidence.stopAll();   // a recording that is running is closed, not cut off
+      context.noticeGate.flush();
       context.notifier.close();
       context.ptz.close();
       mqtt?.end(true);

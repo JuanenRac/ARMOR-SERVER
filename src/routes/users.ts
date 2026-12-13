@@ -41,6 +41,7 @@ export function registerUserRoutes(app: Express, context: AppContext): void {
       const before = users.get(id)?.username;
       const changed = users.update(id, { username: input.username, password: input.password, role: input.role, panicPhraseAllowed: input.panicPhraseAllowed });
       if (before && before !== changed.user.username) context.fcmDevices.rename(before, changed.user.username);
+      if (before && before !== changed.user.username) context.notices.renameUser(before, changed.user.username);
       // A different password or role must take effect at once: the user's other sessions end (this one stays when it is your own).
       if (changed.passwordChanged || changed.roleChanged) studioSessions.revokeUser(id, id === actor?.id ? request : undefined);
       // The phones that were trusted for the old password or role renew sessions by key alone: they have to be registered again.
@@ -62,7 +63,7 @@ export function registerUserRoutes(app: Express, context: AppContext): void {
       const target = users.get(id);
       users.remove(id);
       studioSessions.revokeUser(id);
-      if (target) { context.fcmDevices.removeUser(target.username); context.loginCountries.forget(target.id); }
+      if (target) { context.fcmDevices.removeUser(target.username); context.notices.removeUser(target.username); context.loginCountries.forget(target.id); }
       context.trustedDevices.removeUser(id);
       context.presence.remove(id);
       audit.record({ action: "user.delete", outcome: "allowed", actor: actor?.username, target: target?.username });
