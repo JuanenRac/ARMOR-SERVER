@@ -34,6 +34,7 @@
  *   admin.firmware_refuse_downgrade  on | off              a firmware job from GitHub refuses to put on a node a version older than the one it runs, unless the job says it may (allow_downgrade, written in the audit trail); on, the default
  *   server.alarm_state_signature_node_only  on | off      with the signed copy on, only a state that reached the server over MQTT or over HTTP with the token of its own node is signed; a state said over HTTP with the shared ingest token (anyone who holds it could say it for any node) is kept and acted on but not signed (off, the default: every state is signed)
  *   media.rtsp_proxy             on | off                  FFmpeg reads the cameras through the local tunnel (off: the camera login goes in its command line, visible to every user of the machine)
+ *   voice.disarm_pin_required    on | off                  disarming by voice asks for a PIN on the screen (off, the default: a spoken disarm with its spoken yes is enough, on the wall panel, the phone and Studio; on: the panel says to use the screen and a written or spoken command needs the signed-in user's PIN). alarm.disarm_pin `always` and ARMOR_DISARM_PIN=required keep asking whatever this says
  *   voice.panic_phrase           on | off                  a user's secret panic phrase, said to the voice assistant, raises the silent duress alarm (off, the default: nobody's phrase is looked for)
  *   electrical.balance         on | off                 the server works out the balance of the house from the solar plant and the grid (self-consumption, export, unexpected export, consumption anomalies; informing only; off, the default: the balance route answers 404 and nothing is watched)
  *   client.panic_gesture        on | off                 the hidden gesture of the apps (a long press on the logo, or five quick touches) raises the silent duress alarm of the signed-in person (POST /api/v1/alarm/panic-gesture; off, the default: the route answers 404 and the apps do not offer the gesture)
@@ -218,6 +219,7 @@ export type SecuritySettingsValues = {
   "voice.mobile_turn": boolean;
   "vacation.mode": boolean;
   "voice.panic_phrase": boolean;
+  "voice.disarm_pin_required": boolean;
   "client.panic_gesture": boolean;
   "electrical.balance": boolean;
   "client.enrolment_code": boolean;
@@ -327,6 +329,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "voice.mobile_turn": false,
   "vacation.mode": false,
   "voice.panic_phrase": false,
+  "voice.disarm_pin_required": false,
   "client.panic_gesture": false,
   "electrical.balance": false,
   "client.enrolment_code": false,

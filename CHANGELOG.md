@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Disarm by voice without a PIN, with a switch to ask for one:** a spoken disarm, confirmed with a spoken yes, is carried out from the wall panel, the phone and a written or spoken command without a PIN. The new security option `voice.disarm_pin_required` (off by default) asks for it again: the panel then says to use the screen and a command needs the signed-in user's PIN. `alarm.disarm_pin` `always` and `ARMOR_DISARM_PIN=required` keep asking whatever the switch says. The audit trail writes `voice, no pin asked` when none was asked. Anybody who can be heard near a microphone of the system can then disarm it.
+
 ## [0.8.4.3] - Alarm levels, the battery service mode from the screen and four Modbus batteries
 
 - **Fewer notices on the phone: every alarm has a level from 1 to 10 and only those from the minimum up are told** (10 the most serious; the minimum is 5 as delivered). A notice under it is still raised, kept and shown in the history and on the screens; it is only not sent to the phones, the webhook, MQTT, Telegram, ntfy and Home Assistant. A normal open port is 3, a risky one (Telnet, remote desktop ...) 6, an intruder or smoke 9 to 10; critical alarms, the duress PIN, the panic button and escalations are told whatever the minimum. An administrator changes the minimum and the level of each kind (`GET`/`PUT /api/v1/notices`), and each person raises or lowers the minimum of their own phones (`GET`/`PUT /api/v1/notices/me`, viewers too). Kept in `notice-settings.json`, every change in the audit trail.

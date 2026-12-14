@@ -113,7 +113,7 @@ test("a multipart turn reaches the gateway as raw audio with the language of its
     assert.deepEqual(parsed.result, { heard: "status", reply: "all quiet" });
     assert.ok(parsed.audio!.equals(PCM));
     // the meta wins over the header, and the gateway gets what it always got: the PCM as the body, the token, the policy
-    assert.deepEqual(fake.seen[0], { bytes: PCM.length, language: "de", type: "audio/L16;rate=16000", token: TOKEN, policy: JSON.stringify({ silence_confirmation: "off" }), first: PCM[0] });
+    assert.deepEqual(fake.seen[0], { bytes: PCM.length, language: "de", type: "audio/L16;rate=16000", token: TOKEN, policy: JSON.stringify({ silence_confirmation: "off", panel_disarm: "voice" }), first: PCM[0] });
 
     // none: JSON without audio
     const none = buildVoiceTurnRequest(PCM, { ...META, reply_audio: "none" });
@@ -288,7 +288,7 @@ test("the microphone of a phone: off by default, then a signed-in operator speak
     assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify({ "voice.mobile_turn": true }) })).status, 200);
     const heard = await speak({ cookie });
     assert.deepEqual([heard.status, await heard.json()], [200, { heard: "status", reply: "all quiet", audio: PCM.toString("base64") }]);
-    assert.deepEqual([fake.seen[0]!.token, fake.seen[0]!.bytes, fake.seen[0]!.policy], [TOKEN, PCM.length, JSON.stringify({ silence_confirmation: "off" })], "the gateway gets the token of the server and the policy, as for the panel");
+    assert.deepEqual([fake.seen[0]!.token, fake.seen[0]!.bytes, fake.seen[0]!.policy], [TOKEN, PCM.length, JSON.stringify({ silence_confirmation: "off", panel_disarm: "voice" })], "the gateway gets the token of the server and the policy, as for the panel");
     // an operator token also works (the app of an operator), an empty body and a multipart form without its option do not
     assert.equal((await speak({ Authorization: `Bearer ${SECRETS.ARMOR_OPERATOR_TOKEN}` })).status, 200);
     assert.equal((await fetch(`${running.base}${route}`, { method: "POST", headers: { "Content-Type": "audio/L16;rate=16000", cookie }, body: new Uint8Array(0) })).status, 411);

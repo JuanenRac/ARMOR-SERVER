@@ -315,3 +315,31 @@ test("the subject the server gives the voice service follows the shared path of 
     }
   } finally { await running.stop(); await gateway.close(); }
 });
+
+test("disarming by voice asks no PIN until the option voice.disarm_pin_required is turned on, and the trail says which", async () => {
+  const gateway = await fakeGateway();
+  const running = await startServer({ ARMOR_VOICE_URL: gateway.url, ARMOR_VOICE_TOKEN: TOKEN });
+  const disarm = (cookie: string, pin?: string) => call(running, cookie, "POST", "/api/v1/voice/command", { text: "disarm", confirmation: "tok-disarm", language: "es", ...(pin ? { pin } : {}) });
+  const armed = async (cookie: string) => { await call(running, cookie, "POST", "/api/v1/voice/command", { text: "arm", confirmation: "tok-arm" }); assert.equal(mode(running), "armed"); };
+  try {
+    const cookie = await studioCookie(running.base);
+    await armed(cookie);
+    assert.equal((await disarm(cookie)).body.speech, "Sistema desarmado.");
+    assert.equal(mode(running), "disarmed");
+    assert.match(fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8"), /control\.disarm.*voice, no pin asked/);
+
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": true })).status, 200);
+    await armed(cookie);
+    const refused = await disarm(cookie);
+    assert.equal(refused.status, 403);
+    assert.equal(mode(running), "armed");
+    // turning the requirement off again lets the voice disarm
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": false })).status, 200);
+    assert.equal((await disarm(cookie)).body.executed, true);
+    // an installation that asks a PIN of everybody keeps asking by voice
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "alarm.disarm_pin": "always" })).status, 200);
+    await armed(cookie);
+    assert.equal((await disarm(cookie)).status, 403);
+    assert.equal(mode(running), "armed");
+  } finally { await running.stop(); await gateway.close(); }
+});

@@ -7,7 +7,7 @@
 import express, { type Express, type Request } from "express";
 import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
-import { checkDisarm } from "./disarm_gate.js";
+import { checkDisarm, voiceDisarmNeedsPin } from "./disarm_gate.js";
 import { askVoice, isVoiceLanguage, readCapped, spokenResult, VoiceError, type VoiceLanguage } from "../voice.js";
 import { ANSWERED_HERE, carryOut } from "../voice_actions.js";
 import { FRAMING_OVERHEAD, isMultipartForm, MAX_META_BYTES, parseVoiceTurnRequest, shapeReply, VoiceTurnError, type ReplyAudio } from "../voice_turn.js";
@@ -108,8 +108,9 @@ export function registerVoiceRoutes(app: Express, context: AppContext): void {
       const reply = await fetch(`${config_voice.url.replace(/\/$/, "")}/v1/turn`, {
         method: "POST", body: new Uint8Array(audio), signal: AbortSignal.timeout(30_000),
         headers: { "Content-Type": "audio/L16;rate=16000", "X-Armor-Voice-Token": config_voice.token, "X-Armor-Language": language, "X-Armor-Client": request.ip ?? "panel", ...(panelOf(request.headers["x-armor-panel"]) ? { "X-Armor-Panel": panelOf(request.headers["x-armor-panel"])! } : {}),
-          // The policy of this server for the voice service (JSON): what it asks before silencing the alarm (setting voice.silence_confirmation: off, pin, double_turn or challenge). A service that does not know it treats it as off.
-          "X-Armor-Policy": JSON.stringify({ silence_confirmation: context.securitySettings.get("voice.silence_confirmation") }) },
+          // The policy of this server for the voice service (JSON): what it asks before silencing the alarm (setting voice.silence_confirmation: off, pin, double_turn or challenge; a service that does not know it
+          // treats it as off) and whether the panel or the phone may disarm by voice (`panel_disarm`, absent when a PIN is asked: a service that does not know it keeps disarming on the screen).
+          "X-Armor-Policy": JSON.stringify({ silence_confirmation: context.securitySettings.get("voice.silence_confirmation"), ...(voiceDisarmNeedsPin(context) ? {} : { panel_disarm: "voice" }) }) },
       });
       const text = await readCapped(reply, Math.ceil(context.securitySettings.get("voice.reply_audio_max_bytes") * 4 / 3) + 400_000);
       if (text === undefined) { audit.record({ action: "voice.turn", outcome: "denied", detail: "reply too long" }); return response.status(502).json({ error: "voice_bad_reply" }); }
@@ -192,11 +193,13 @@ export function registerVoiceRoutes(app: Express, context: AppContext): void {
         audit.record({ action: "control.arm", outcome: "allowed", actor: actor(request), detail: "voice" });
         context.armAway(actor(request)); executed = true; speech = spokenResult(language, { intent: "arm" }); result = { mode: "armed" };
       } else if (answer.accepted && answer.intent === "disarm") {
-        // A voice that disarms is a disarm like any other: it carries the PIN of the signed-in user (said or typed on the second turn) and gets the same refusals.
-        const verdict = await checkDisarm(context, studioUser(request), input.pin, actor(request));
+        // A voice that disarms asks no PIN unless the option voice.disarm_pin_required (or an installation that asks one of everybody) says so; then it carries the PIN of the signed-in user, typed on the
+        // second turn, and gets the same refusals as any disarm. A duress PIN typed here is recognised in both cases.
+        const needsPin = voiceDisarmNeedsPin(context);
+        const verdict = await checkDisarm(context, studioUser(request), input.pin, actor(request), "disarm", needsPin ? "always" : "never");
         if (!verdict.allow) return response.status(verdict.status).json(verdict.body);
         if (verdict.duress) context.raiseDuress(request, actor(request), "voice_pin");
-        audit.record({ action: "control.disarm", outcome: "allowed", actor: actor(request), detail: verdict.duress && context.securitySettings.get("alarm.duress_hide_trail") !== true ? "voice, duress" : "voice" });
+        audit.record({ action: "control.disarm", outcome: "allowed", actor: actor(request), detail: verdict.duress && context.securitySettings.get("alarm.duress_hide_trail") !== true ? "voice, duress" : needsPin ? "voice" : "voice, no pin asked" });
         context.disarmAll(actor(request)); executed = true; speech = spokenResult(language, { intent: "disarm" }); result = { mode: "disarmed" };
       } else if (answer.accepted && answer.intent === "status") {
         const state = store.snapshot();

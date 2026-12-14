@@ -158,16 +158,19 @@ test("the voice service gets the policy of the server with every turn of audio",
     const cookie = await studioCookie(running.base);
     const turn = () => fetch(`${running.base}/api/v1/voice/v1/turn`, { method: "POST", headers: { "X-Armor-Voice-Token": token, "Content-Type": "audio/L16;rate=16000" }, body: new Uint8Array(3200) });
     assert.equal((await turn()).status, 200);
-    assert.deepEqual(JSON.parse(seen[0]!), { silence_confirmation: "off" }, "the default is off");
+    assert.deepEqual(JSON.parse(seen[0]!), { silence_confirmation: "off", panel_disarm: "voice" }, "the default is off");
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.silence_confirmation": "double_turn" })).status, 200);
     await turn();
-    assert.deepEqual(JSON.parse(seen[1]!), { silence_confirmation: "double_turn" });
+    assert.deepEqual(JSON.parse(seen[1]!), { silence_confirmation: "double_turn", panel_disarm: "voice" });
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.silence_confirmation": "pin" })).status, 200);
     await turn();
-    assert.deepEqual(JSON.parse(seen[2]!), { silence_confirmation: "pin" });
+    assert.deepEqual(JSON.parse(seen[2]!), { silence_confirmation: "pin", panel_disarm: "voice" });
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.silence_confirmation": "challenge" })).status, 200);
     await turn();
-    assert.deepEqual(JSON.parse(seen[3]!), { silence_confirmation: "challenge" }, "the challenge mode reaches the voice service");
+    assert.deepEqual(JSON.parse(seen[3]!), { silence_confirmation: "challenge", panel_disarm: "voice" }, "the challenge mode reaches the voice service");
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": true })).status, 200);
+    await turn();
+    assert.deepEqual(JSON.parse(seen[4]!), { silence_confirmation: "challenge" }, "with a PIN asked to disarm, nothing lets the panel disarm");
   } finally { await running.stop(); await new Promise<void>(resolve => gateway.close(() => resolve())); }
 });
 
