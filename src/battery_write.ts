@@ -111,9 +111,13 @@ export class BatteryWriteService {
 
   // ---- images -------------------------------------------------------------------------------------------------------------------------------
 
-  /** Keeps a firmware image in memory for an hour. Throws a BatteryOpsError when it is not an image of the family. Nothing is sent to anybody. */
+  /** Keeps a firmware image in memory for an hour. Answers `disabled` (409) while sending firmware is blocked, and throws a BatteryOpsError when it is not an image of the family. Nothing is sent to anybody. */
   storeImage(actor: string, bytes: Buffer): ImageInfo & { image_id: string } {
     this.#requireEnabled(actor, "battery.image");
+    if (!this.firmwareSend) {
+      this.#o.audit.record({ action: "battery.image", outcome: "denied", actor, detail: "disabled" });
+      throw new BatteryOpsError("disabled", "sending firmware to a battery is blocked", 409);
+    }
     const info = (() => { try { return describeImage(bytes); } catch (error) { this.#o.audit.record({ action: "battery.image", outcome: "denied", actor, detail: error instanceof Error ? error.message : "refused" }); throw error; } })();
     const now = this.#o.now();
     for (const [id, kept] of this.#images) if (now - kept.atMs > this.#o.imageTtlMs) this.#images.delete(id);

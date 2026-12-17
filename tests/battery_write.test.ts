@@ -340,14 +340,17 @@ test("a firmware update stages the image piece by piece, then arms; a piece that
 
 test("sending firmware to a battery is blocked: nothing is staged or armed, the operation is not offered and no campaign moves", () => {
   const b = bench({ allowFirmwareSend: false });
-  const kept = b.service.storeImage("ana", image());   // keeping and checking an image is only preparation
-  assert.equal(code(() => b.service.arm("ana", { ...outputOff, op: "firmware_update", params: { image_id: kept.image_id } })), "disabled");
+  // no image is kept either: the answer is the same stable code (409 `disabled`) at every step
+  assert.equal(code(() => b.service.storeImage("ana", image())), "disabled");
+  assert.equal(b.audit.filter(event => event.action === "battery.image" && event.outcome === "denied").length, 1);
+  assert.equal(code(() => b.service.arm("ana", { ...outputOff, op: "firmware_update", params: { image_id: "0123456789abcdef" } })), "disabled");
   assert.equal(b.sent.length, 0);
   assert.ok(!b.service.catalog().catalog.ops.some(item => item.id === "firmware_update"));
   assert.ok(b.service.catalog().catalog.ops.some(item => item.id === "output_set"));
   const campaigns = new BatteryCampaignService({ batteryWrite: b.service, solar: b.solar, audit: { record: () => {} } });
-  assert.equal(code(() => campaigns.create("ana", { node: "solar-1", port: 2, device: "pack", image_id: kept.image_id })), "disabled");
+  assert.equal(code(() => campaigns.create("ana", { node: "solar-1", port: 2, device: "pack", image_id: "0123456789abcdef" })), "disabled");
   assert.equal(b.sent.length, 0);
+  assert.throws(() => b.service.storeImage("ana", image()), (error: unknown) => error instanceof BatteryOpsError && error.status === 409 && error.code === "disabled");
 });
 
 test("differences shows only what the writes changed, and an output's earlier state can be read", () => {
@@ -430,10 +433,18 @@ test("turned on, the whole way through the routes, with the node's answers made 
     // an image: only a binary body, and only one of the family
     const post = (body: Buffer, type = "application/octet-stream") => fetch(`${running.base}/api/v1/solar/battery-ops/images`, { method: "POST", headers: { "Content-Type": type, cookie }, body: new Uint8Array(body) });
     assert.equal((await post(Buffer.from("{}"), "application/json")).status, 415);
-    assert.equal((await post(Buffer.alloc(100))).status, 400);
+    // sending firmware to a battery is blocked in this server: no image is kept, whatever it is, and the answer is the same stable one
+    const blocked = await post(Buffer.alloc(100));
+    assert.equal(blocked.status, 409);
+    assert.equal(((await blocked.json()) as { code: string }).code, "disabled");
     const stored = await post(image());
-    assert.equal(stored.status, 201);
-    assert.equal(((await stored.json()) as { board: string }).board, "US2000C");
+    assert.equal(stored.status, 409);
+    assert.equal(((await stored.json()) as { code: string }).code, "disabled");
+    const firmwareOrder = await send("POST", "/api/v1/solar/battery-ops", { node: "solar-1", port: 2, op: "firmware_update", params: { image_id: "0123456789abcdef" }, serial: outputOff.serial });
+    assert.equal(firmwareOrder.status, 409);
+    assert.equal(((await firmwareOrder.json()) as { code: string }).code, "disabled");
+    const offered = (await (await send("GET", "/api/v1/solar/battery-ops/catalog")).json()) as { catalog: { ops: Array<{ id: string }> } };
+    assert.ok(!offered.catalog.ops.some(item => item.id === "firmware_update"));
   } finally { await running.stop(); }
 });
 
