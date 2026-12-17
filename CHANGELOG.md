@@ -4,15 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.4.4] - Solar screen alarms route, voice disarm switch and firmware checks
+
 - **The checks of paths, parameters and node addresses sit where the files and the connection are used:** each write or move of a package, the rename of a kept file and the opening of a connection to a node now check their own path, type or address on the spot (a path must lie inside the store, a temporary file must be next to its target, the host of a node is built again from four numbers), instead of relying on a check made by a helper. The uploader's name is taken only when it is text. Tests follow.
-
 - **Firmware store, firmware updates and the node address check themselves again:** a package path is now checked to lie inside the store (and its type, board and version to have the expected form) before any file is read, written or moved; the bytes of an image and the name of the uploader are checked to be of the right type before they are used; and the address of a node is checked again where the connection is made (a private IPv4 address, the loopback only while the tests set a node port), with the same function as the routes. Octets above 255 and forms such as `10.0.0.1@host` are refused. Regression tests added; the pinned-certificate connection now says in a comment why it compares the fingerprint itself.
-
 - **The coverage floor follows what the tests reach:** `docs/coverage_threshold.json` goes to 98.8 % of lines, 91.6 % of branches and 94.2 % of functions (measured by the continuous integration run on `main`; only `src/server.ts`, the start-up file, is not loaded by any test).
-
 - **A read-only route with the battery alarms for the solar screen:** `GET /api/v1/panel/solar/notices` gives the battery alarms whose cause has not ended (at most 32, the most serious first, with how many there are and how many are not listed) and whether each is new, known or silenced. The account of a wall panel reads it only while `panel.solar` is on; it cannot acknowledge or silence anything from it. Tests, the routes table and the integration notes follow.
 - **Keeping a firmware image for a battery is refused too while sending firmware is blocked:** `POST /api/v1/solar/battery-ops/images` answers `409` with the stable code `disabled` (the same as the order `firmware_update` and the campaign), and the refusal is audited; no image is kept in memory any more.
-
 - **Disarm by voice without a PIN, with a switch to ask for one:** a spoken disarm, confirmed with a spoken yes, is carried out from the wall panel, the phone and a written or spoken command without a PIN. The new security option `voice.disarm_pin_required` (off by default) asks for it again: the panel then says to use the screen and a command needs the signed-in user's PIN. `alarm.disarm_pin` `always` and `ARMOR_DISARM_PIN=required` keep asking whatever the switch says. The audit trail writes `voice, no pin asked` when none was asked. Anybody who can be heard near a microphone of the system can then disarm it.
 
 ## [0.8.4.3] - Alarm levels, the battery service mode from the screen and four Modbus batteries
