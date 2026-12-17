@@ -51,6 +51,15 @@ export function manifestSignatureOk(keyHex: string, project: string, board: stri
   } catch { return false; }
 }
 
+/** A private IPv4 address (10/8, 172.16/12, 192.168/16) of a node's panel; the loopback only when `loopbackToo` (the tests, which set a port for the nodes). Nothing else is ever connected to. */
+export function isNodeAddress(address: unknown, loopbackToo = false): address is string {
+  if (typeof address !== "string") return false;
+  const parts = address.split(".");
+  if (parts.length !== 4 || !parts.every(part => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return false;
+  const [a, b] = parts.map(Number) as [number, number];
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (loopbackToo && address === "127.0.0.1");
+}
+
 export const MIN_IMAGE_BYTES = 100 * 1024;
 export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 /** The largest image each kind of node can hold in its application partition (the touch panel has 6 MB, the others 4 MB): a larger one is refused before it is sent. */
@@ -61,13 +70,13 @@ export const maxImageBytes = (kind: NodeKind): number => (kind === "hmi" ? 6 : 4
  * offset 80), or undefined when the file has none. A file is not an image of a kind just because someone says it is.
  */
 export function imageProject(bytes: Buffer): string | undefined {
-  if (bytes.length < 112 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
+  if (!Buffer.isBuffer(bytes) || bytes.length < 112 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
   const name = bytes.subarray(80, 112).toString("latin1").replace(/\0.*$/s, "");
   return /^[\w.-]{1,31}$/.test(name) ? name : undefined;
 }
 /** The version an ESP32 application image says it is (esp_app_desc_t), the one its release signature binds. */
 export function imageVersion(bytes: Buffer): string | undefined {
-  if (bytes.length < 80 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
+  if (!Buffer.isBuffer(bytes) || bytes.length < 80 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
   const version = bytes.subarray(48, 80).toString("latin1").replace(/\0.*$/s, "");
   return /^[\w.+-]{1,31}$/.test(version) ? version : undefined;
 }
@@ -296,6 +305,7 @@ export class FirmwareService {
   // ---- the nodes --------------------------------------------------------------------------------------------------------------------
 
   #base(address: string): string {
+    if (!isNodeAddress(address, this.#nodePort() > 0)) throw new FirmwareError("invalid_address");
     const port = this.#nodePort();
     return `http://${address}${port > 0 ? `:${port}` : ""}`;
   }

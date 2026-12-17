@@ -6,10 +6,9 @@
  */
 import express, { type Express, type Request } from "express";
 import type { AppContext } from "../context.js";
-import { FirmwareError, MAX_IMAGE_BYTES, NODE_KINDS, type NodeKind } from "../firmware.js";
+import { FirmwareError, isNodeAddress, MAX_IMAGE_BYTES, NODE_KINDS, type NodeKind } from "../firmware.js";
 import { RolloutInvalid } from "../firmware_rollout.js";
 
-const PRIVATE_V4 = /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/;
 const NODE_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
 export function registerFirmwareRoutes(app: Express, context: AppContext): void {
@@ -18,7 +17,7 @@ export function registerFirmwareRoutes(app: Express, context: AppContext): void 
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null && !Buffer.isBuffer(request.body) ? request.body as Record<string, unknown> : {});
   // A node's panel is on the local network, on port 80; the loopback address is for tests only (they set ARMOR_ADMIN_NODE_PORT).
   const testPort = () => (process.env.ARMOR_ADMIN_NODE_PORT ? Number(process.env.ARMOR_ADMIN_NODE_PORT) : 0);
-  const allowedAddress = (address: unknown): address is string => typeof address === "string" && (PRIVATE_V4.test(address) || (testPort() > 0 && address === "127.0.0.1"));
+  const allowedAddress = (address: unknown): address is string => typeof address === "string" && isNodeAddress(address, testPort() > 0);
   const kindOf = (value: unknown): NodeKind | undefined => (NODE_KINDS as readonly string[]).includes(String(value)) ? String(value) as NodeKind : undefined;
   const fail = (error: unknown): { status: number; error: string } => {
     const code = error instanceof FirmwareError ? error.code : "failed";

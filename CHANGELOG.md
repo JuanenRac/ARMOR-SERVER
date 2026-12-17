@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Firmware store, firmware updates and the node address check themselves again:** a package path is now checked to lie inside the store (and its type, board and version to have the expected form) before any file is read, written or moved; the bytes of an image and the name of the uploader are checked to be of the right type before they are used; and the address of a node is checked again where the connection is made (a private IPv4 address, the loopback only while the tests set a node port), with the same function as the routes. Octets above 255 and forms such as `10.0.0.1@host` are refused. Regression tests added; the pinned-certificate connection now says in a comment why it compares the fingerprint itself.
+
 - **The coverage floor follows what the tests reach:** `docs/coverage_threshold.json` goes to 98.8 % of lines, 91.6 % of branches and 94.2 % of functions (measured by the continuous integration run on `main`; only `src/server.ts`, the start-up file, is not loaded by any test).
 
 - **A read-only route with the battery alarms for the solar screen:** `GET /api/v1/panel/solar/notices` gives the battery alarms whose cause has not ended (at most 32, the most serious first, with how many there are and how many are not listed) and whether each is new, known or silenced. The account of a wall panel reads it only while `panel.solar` is on; it cannot acknowledge or silence anything from it. Tests, the routes table and the integration notes follow.

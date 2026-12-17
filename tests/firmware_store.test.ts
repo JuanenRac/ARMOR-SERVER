@@ -8,8 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import express from "express";
-import { FirmwareError, FirmwareService } from "../src/firmware.js";
-import { FirmwareStore, StoreError, parseStoreId, projectMatchesType, typeAndBoardFromName } from "../src/firmware_store.js";
+import { FirmwareError, FirmwareService, imageProject, imageVersion, isNodeAddress } from "../src/firmware.js";
+import { FirmwareStore, StoreError, insideRoot, parseStoreId, projectMatchesType, typeAndBoardFromName } from "../src/firmware_store.js";
 import { registerFirmwareStoreRoutes } from "../src/routes/firmware_store.js";
 
 const keys = crypto.generateKeyPairSync("ed25519");
@@ -247,4 +247,27 @@ test("the routes: off by default, administrators add and archive, a node asks an
     assert.equal((await fetch(`${on.base}/api/v1/admin/firmware/store/radar:s3-eth:0.5.4/restore`, { method: "POST", headers: { "x-test-admin": "1" } })).status, 200);
     assert.ok(audited.includes("admin.firmware_store.upload:allowed") && audited.includes("firmware_store.download:allowed") && audited.includes("admin.firmware_store.archive:allowed"));
   } finally { await on.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a path that climbs out of the store, a parameter that is not what it should be and an address that is not a node's are refused", async () => {
+  const dir = folder();
+  try {
+    const { store } = make(dir);
+    assert.throws(() => insideRoot(dir, path.join(dir, "..", "elsewhere", "x")), code("path_outside_store"));
+    assert.throws(() => insideRoot(dir, path.join(dir, "images", "a\0b")), code("path_outside_store"));
+    assert.equal(insideRoot(dir, path.join(dir, "images", "radar")), path.resolve(dir, "images", "radar"));
+    assert.throws(() => store.restore("radar:..:1.0.0"), code("unknown_package"));
+    assert.throws(() => store.archive("radar:s3-eth:.."), code("unknown_package"));
+    const bytes = image("armor_radar", "0.5.4");
+    assert.throws(() => store.add({ bytes: ["not", "a", "buffer"] as unknown as Buffer, name: "armor_radar-s3-eth.bin", signature: "00", by: "x", source: "upload" }), code("not_firmware"));
+    assert.equal(imageProject(["x"] as unknown as Buffer), undefined);
+    assert.equal(imageVersion("x".repeat(200) as unknown as Buffer), undefined);
+    const added = store.add({ bytes, name: "armor_radar-s3-eth.bin", signature: sign(bytes, "armor_radar", "s3-eth", "0.5.4"), by: ["a", "b"] as unknown as string, source: "upload" });
+    assert.equal(added.entry.uploaded_by, "a,b");
+    for (const good of ["10.0.0.5", "192.168.0.180", "172.16.3.4", "172.31.255.1"]) assert.equal(isNodeAddress(good), true, good);
+    for (const bad of ["8.8.8.8", "10.0.0.256", "172.32.0.1", "127.0.0.1", "169.254.169.254", "10.0.0.1/x", "10.0.0.1@evil", "010.0.0.1", ["10.0.0.1"], undefined]) assert.equal(isNodeAddress(bad), false, String(bad));
+    assert.equal(isNodeAddress("127.0.0.1", true), true);
+    const service = new FirmwareService({ nodePort: () => 0, requireSignature: false });
+    assert.deepEqual(await service.probe("169.254.169.254"), { address: "169.254.169.254", reachable: false });
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

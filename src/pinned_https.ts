@@ -17,6 +17,8 @@ const STEP = 16_384;
 
 function connect(target: PinnedTarget, timeoutMs: number): Promise<tls.TLSSocket> {
   return new Promise((resolve, reject) => {
+    // The certificate of a node is its own, so the chain is not asked to lead to a certificate authority; what is trusted is the exact fingerprint an administrator stored, compared
+    // below as soon as the handshake ends and before anything is written (a different certificate destroys the socket).
     const socket = tls.connect({ host: target.host, port: target.port, rejectUnauthorized: false, servername: "", timeout: timeoutMs }, () => {
       const shown = socket.getPeerCertificate().fingerprint256?.replace(/:/g, "").toLowerCase();
       if (shown !== target.fingerprint) { socket.destroy(); reject(new PinMismatch()); return; }
