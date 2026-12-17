@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A read-only route with the battery alarms for the solar screen:** `GET /api/v1/panel/solar/notices` gives the battery alarms whose cause has not ended (at most 32, the most serious first, with how many there are and how many are not listed) and whether each is new, known or silenced. The account of a wall panel reads it only while `panel.solar` is on; it cannot acknowledge or silence anything from it. Tests, the routes table and the integration notes follow.
+
 - **Disarm by voice without a PIN, with a switch to ask for one:** a spoken disarm, confirmed with a spoken yes, is carried out from the wall panel, the phone and a written or spoken command without a PIN. The new security option `voice.disarm_pin_required` (off by default) asks for it again: the panel then says to use the screen and a command needs the signed-in user's PIN. `alarm.disarm_pin` `always` and `ARMOR_DISARM_PIN=required` keep asking whatever the switch says. The audit trail writes `voice, no pin asked` when none was asked. Anybody who can be heard near a microphone of the system can then disarm it.
 
 ## [0.8.4.3] - Alarm levels, the battery service mode from the screen and four Modbus batteries

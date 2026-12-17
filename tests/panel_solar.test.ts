@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { parseBatteryResult } from "../src/battery_ops.js";
-import { PANEL_HISTORY_POINTS, PANEL_MAX_DEVICES, panelDevice, panelDevices, thinHistory } from "../src/panel_solar.js";
+import { PANEL_HISTORY_POINTS, PANEL_MAX_DEVICES, PANEL_MAX_NOTICES, panelDevice, panelDevices, panelNotices, thinHistory } from "../src/panel_solar.js";
 import { lowers, SECURITY_DEFAULTS } from "../src/security_settings.js";
 import type { SolarBattery, SolarDeviceView } from "../src/solar.js";
 import { startServer, studioCookie, type Running } from "./helpers.js";
@@ -310,4 +310,69 @@ test("an inverter on its own is told with all its figures, and its serials only 
   const told = panelDevice(inverter, undefined, { serials: true });
   assert.equal(told.reading.serial, "PRIVATESERIAL001");
   assert.equal((told.reading.units as Array<Record<string, unknown>>)[0].serial, "PRIVATESERIAL002");
+});
+
+// ---- the battery notices of a screen ---------------------------------------------------------------------------------------------------------
+
+const alarmOf = (id: string, code: string, severity: string, raised_at: string, extra: { detail?: Record<string, number>; quiet?: "new" | "known" | "silenced"; level?: number; acknowledged_at?: string; cleared_at?: string } = {}) => ({ id, code, severity, source: { type: "solar", id: "solar-1/pack-1" }, raised_at, ...extra });
+
+test("the notices of a screen are the open battery alarms, the most serious first, and nothing else", () => {
+  const views = [
+    alarmOf("a1", "solar_battery_low", "warning", "2030-01-01T10:00:00.000Z", { quiet: "known" }),
+    alarmOf("a2", "solar_battery_hot", "high", "2030-01-01T09:00:00.000Z", { detail: { module: 3 }, acknowledged_at: "2030-01-01T09:30:00.000Z", level: 7, quiet: "silenced" }),
+    alarmOf("a3", "solar_battery_fault", "critical", "2030-01-01T08:00:00.000Z"),
+    alarmOf("a4", "solar_battery_low", "warning", "2030-01-01T11:00:00.000Z", { cleared_at: "2030-01-01T11:30:00.000Z" }),
+    alarmOf("a5", "node_down", "warning", "2030-01-01T12:00:00.000Z"),
+    { ...alarmOf("a6", "solar_battery_low", "warning", "2030-01-01T12:00:00.000Z"), source: { type: "node", id: "solar-1" } },
+    alarmOf("a7", "solar_battery_low", "warning", "2030-01-01T12:30:00.000Z", { detail: { module: 99 } }),
+  ];
+  const isBattery = (code: string) => code.startsWith("solar_battery");
+  const answer = panelNotices(views, isBattery);
+  assert.deepEqual(answer.notices.map(notice => notice.id), ["a3", "a2", "a7", "a1"], "critical, high, then warnings with the newest first; a cleared alarm, another code and another source are left out");
+  assert.equal(answer.count, 4);
+  assert.equal(answer.omitted, 0);
+  const [fault, hot, odd, low] = answer.notices;
+  assert.equal(fault.quiet, "new", "no quiet mark: announced as any alarm");
+  assert.equal(fault.acknowledged, false);
+  assert.deepEqual(hot, { id: "a2", code: "solar_battery_hot", severity: "high", level: 7, source: { type: "solar", id: "solar-1/pack-1" }, module: 3, raised_at: "2030-01-01T09:00:00.000Z", acknowledged: true, quiet: "silenced" });
+  assert.ok(!("module" in odd), "a module outside 1 to 32 is not told");
+  assert.equal(low.quiet, "known");
+});
+
+test("the notices of a screen are cut to what a screen reads and the rest is counted", () => {
+  const views = Array.from({ length: PANEL_MAX_NOTICES + 5 }, (_, index) => alarmOf(`b${index}`, "solar_battery_low", "warning", `2030-01-01T10:${String(index).padStart(2, "0")}:00.000Z`));
+  const answer = panelNotices(views, () => true);
+  assert.equal(answer.notices.length, PANEL_MAX_NOTICES);
+  assert.equal(answer.count, PANEL_MAX_NOTICES + 5);
+  assert.equal(answer.omitted, 5);
+  assert.deepEqual(panelNotices([], () => true), { notices: [], count: 0, omitted: 0 });
+});
+
+test("a wall screen reads the battery notices only while the option is on, read only, and is told which are new, known or silenced", async () => {
+  const running = await startServer();
+  try {
+    const who = await people(running);
+    const centre = running.app.context.alarms;
+    const source = { type: "solar" as const, id: "solar-1/pack-1" };
+    centre.raise("solar:solar-1:pack-1:low", { source, severity: "warning", code: "solar_battery_low" });
+    centre.raise("solar:solar-1:pack-1:hot", { source, severity: "high", code: "solar_battery_hot", detail: { module: 2 } });
+    centre.raise("node:solar-1:down", { source: { type: "node", id: "solar-1" }, severity: "warning", code: "node_down" });
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/panel/solar/notices")).status, 403, "off by default, as the rest of the solar routes of a screen");
+    assert.equal((await call(running, who.operator, "GET", "/api/v1/panel/solar/notices")).status, 200);
+    await turn(running, who, { "panel.solar": true });
+    const first = await call(running, who.panel, "GET", "/api/v1/panel/solar/notices");
+    assert.equal(first.status, 200);
+    assert.equal(first.body.count, 2);
+    assert.deepEqual(first.body.notices.map((notice: { code: string }) => notice.code), ["solar_battery_hot", "solar_battery_low"], "the node alarm is not a battery notice");
+    assert.equal(first.body.notices[0].module, 2);
+    assert.ok(first.body.notices.every((notice: { quiet: string }) => ["new", "known", "silenced"].includes(notice.quiet)));
+    // silencing a battery (from Studio, not from the screen) shows on the screen as silenced
+    assert.equal((await call(running, who.admin, "POST", "/api/v1/solar/battery-notices/silence", { id: "solar-1/pack-1", silenced: true })).status, 200);
+    const silenced = await call(running, who.panel, "GET", "/api/v1/panel/solar/notices");
+    assert.ok(silenced.body.notices.every((notice: { quiet: string }) => notice.quiet === "silenced"));
+    // read only: nothing of the notices can be changed from the screen's account
+    assert.equal((await call(running, who.panel, "POST", "/api/v1/panel/solar/notices", {})).status, 403);
+    assert.equal((await call(running, who.panel, "POST", "/api/v1/solar/battery-notices/silence", { id: "solar-1/pack-1", silenced: false })).status, 403);
+    assert.equal((await call(running, who.panel, "GET", "/api/v1/solar/battery-notices")).status, 403);
+  } finally { await running.stop(); }
 });

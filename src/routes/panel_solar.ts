@@ -18,7 +18,8 @@ import { BatteryOpsError } from "../battery_ops.js";
 import { BatteryServiceError, type ServiceOrder } from "../battery_service.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
-import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory } from "../panel_solar.js";
+import { BATTERY_CODES } from "../battery_notices.js";
+import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory, panelNotices } from "../panel_solar.js";
 
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DEVICE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
@@ -58,6 +59,10 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     const { devices, omitted } = panelDevices(solar.list(), nameOf);
     return response.json({ devices, omitted, totals: solar.totals(), battery_ops: { enabled: securitySettings.get("solar.panel_battery_ops") && batteryWrite.enabled, may: may(request), operations: [...PANEL_BATTERY_OPERATIONS], missing: missing(request) } });
   });
+
+  // The battery alarms whose cause has not ended, read only: what a screen lists and counts. Acknowledging or silencing stays where it was (a screen does not silence from here).
+  app.get("/api/v1/panel/solar/notices", requireOperator, (request, response) =>
+    response.json(panelNotices(context.alarms.active(context.alarmQuery(request)).map(alarm => context.batteryNotices.view(alarm)), code => BATTERY_CODES.has(code))));
 
   app.get("/api/v1/panel/solar/history", requireOperator, async (request, response) => {
     const node = typeof request.query.node === "string" ? request.query.node : "";
