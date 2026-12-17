@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import express from "express";
+import { durableRename } from "../src/durable.js";
 import { FirmwareError, FirmwareService, imageProject, imageVersion, isNodeAddress } from "../src/firmware.js";
 import { FirmwareStore, StoreError, insideRoot, parseStoreId, projectMatchesType, typeAndBoardFromName } from "../src/firmware_store.js";
 import { registerFirmwareStoreRoutes } from "../src/routes/firmware_store.js";
@@ -263,7 +264,8 @@ test("a path that climbs out of the store, a parameter that is not what it shoul
     assert.equal(imageProject(["x"] as unknown as Buffer), undefined);
     assert.equal(imageVersion("x".repeat(200) as unknown as Buffer), undefined);
     const added = store.add({ bytes, name: "armor_radar-s3-eth.bin", signature: sign(bytes, "armor_radar", "s3-eth", "0.5.4"), by: ["a", "b"] as unknown as string, source: "upload" });
-    assert.equal(added.entry.uploaded_by, "a,b");
+    assert.equal(added.entry.uploaded_by, "unknown");
+    assert.throws(() => durableRename(path.join(dir, "..", "x.tmp"), path.join(dir, "y.json")), /next to its target/);
     for (const good of ["10.0.0.5", "192.168.0.180", "172.16.3.4", "172.31.255.1"]) assert.equal(isNodeAddress(good), true, good);
     for (const bad of ["8.8.8.8", "10.0.0.256", "172.32.0.1", "127.0.0.1", "169.254.169.254", "10.0.0.1/x", "10.0.0.1@evil", "010.0.0.1", ["10.0.0.1"], undefined]) assert.equal(isNodeAddress(bad), false, String(bad));
     assert.equal(isNodeAddress("127.0.0.1", true), true);

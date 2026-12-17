@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The checks of paths, parameters and node addresses sit where the files and the connection are used:** each write or move of a package, the rename of a kept file and the opening of a connection to a node now check their own path, type or address on the spot (a path must lie inside the store, a temporary file must be next to its target, the host of a node is built again from four numbers), instead of relying on a check made by a helper. The uploader's name is taken only when it is text. Tests follow.
+
 - **Firmware store, firmware updates and the node address check themselves again:** a package path is now checked to lie inside the store (and its type, board and version to have the expected form) before any file is read, written or moved; the bytes of an image and the name of the uploader are checked to be of the right type before they are used; and the address of a node is checked again where the connection is made (a private IPv4 address, the loopback only while the tests set a node port), with the same function as the routes. Octets above 255 and forms such as `10.0.0.1@host` are refused. Regression tests added; the pinned-certificate connection now says in a comment why it compares the fingerprint itself.
 
 - **The coverage floor follows what the tests reach:** `docs/coverage_threshold.json` goes to 98.8 % of lines, 91.6 % of branches and 94.2 % of functions (measured by the continuous integration run on `main`; only `src/server.ts`, the start-up file, is not loaded by any test).
