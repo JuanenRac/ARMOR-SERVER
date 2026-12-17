@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A Dyness B4850 / Turbo Energy can be declared under its own name:** the battery catalogue has the model `dyness-b4850` ("Dyness B4850 / Turbo Energy 2.4 kWh", one module, 48 V nominal), so such a battery is no longer declared as a Pylontech model or as the generic "Battery". Only the shape of its example reading (15 cells, 50 Ah) comes from the catalogue; no charge window, temperature or group size is judged for it. A new test checks the catalogue entry and that the message the node publishes for a Dyness read over RS-485 (simulated: no model, serial number, chip or alarms, 15 and 16 cells) is accepted.
+
 ## [0.8.4.4] - Solar screen alarms route, voice disarm switch and firmware checks
 
 - **The checks of paths, parameters and node addresses sit where the files and the connection are used:** each write or move of a package, the rename of a kept file and the opening of a connection to a node now check their own path, type or address on the spot (a path must lie inside the store, a temporary file must be next to its target, the host of a node is built again from four numbers), instead of relying on a check made by a helper. The uploader's name is taken only when it is text. Tests follow.

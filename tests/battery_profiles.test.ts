@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import { AlarmCentre, AlarmRules, type Alarm } from "../src/alarms.js";
-import type { SolarBattery } from "../src/solar.js";
+import { parseSolarMessage, type SolarBattery } from "../src/solar.js";
 import { BATTERY_FAMILIES, BATTERY_MODELS, batteryProfile, exampleReading, isBatteryModel, modelLabel, type SolarRegistration } from "../src/solar_registry.js";
 import { tempDir } from "./helpers.js";
 
@@ -76,4 +76,36 @@ test("the example inverter shows two panel fields, the energy of the day, its pr
   assert.ok(at(0.25).pv_w > 20);
   assert.equal(at(0.6).pv_w, 0);
   assert.equal(at(0.9).mode, "line");
+});
+
+// A Dyness B4850 / Turbo Energy is a catalogue model of its own (not a Pylontech one), and the message a node publishes for it through the RS-485 profile that asks 0x42 and 0x47 only
+// (SIMULATED: made up from the layout of the protocol document, no real unit was read) is accepted, with the maker the node's port gives and none of what such a battery never says.
+test("a Dyness B4850 / Turbo Energy is in the catalogue under its own name, and the message of its RS-485 reading is accepted without a model, a serial number or a chip", () => {
+  assert.ok(isBatteryModel("dyness-b4850") && (BATTERY_MODELS as readonly string[]).includes("dyness-b4850"));
+  assert.match(modelLabel("dyness-b4850"), /^Dyness B4850/);
+  assert.doesNotMatch(modelLabel("dyness-b4850"), /pylontech/i);
+  assert.equal(batteryProfile("dyness-b4850")!.nominal_v, 48);
+  const registration: SolarRegistration = { node_id: "n", device: "d", kind: "battery", name: "x", model: "dyness-b4850", connection: "rs485", notes: "", created_at: "x" };
+  const example = exampleReading(registration, 1_000_000) as SolarBattery;
+  assert.equal(example.modules, 1);
+  assert.equal(example.stack[0]!.cells_v!.length, BATTERY_FAMILIES["dyness-b4850"]!.cells);
+  for (const cells of [15, 16]) {
+    const message = {
+      kind: "battery", node_id: "sim-node", device: "dyness", timestamp_ms: 1000, modules: 1, manufacturer: "Dyness / Turbo Energy", manufacturer_source: "configured",
+      state: "discharging", voltage_v: 49.5, current_a: -1.2, temperature_min_c: 24, temperature_max_c: 25, cell_min_v: 3.33, cell_max_v: 3.33, soc_percent: 80, alarm: false,
+      capacity_ah: 40, full_capacity_ah: 50, energy_kwh: 1.98, cycles: 12,
+      bms_system: { charge_voltage_v: 54, discharge_voltage_v: 46, charge_current_a: 50, discharge_current_a: 100 },
+      stack: [{
+        n: 1, present: true, model: "B4850 / Series 2.4 kWh", manufacturer: "Dyness / Turbo Energy", manufacturer_source: "configured", voltage_v: 49.5, current_a: -1.2, temperature_c: 25,
+        soc_percent: 80, state: "Dischg", capacity_ah: 40, full_capacity_ah: 50, cycles: 12, cell_count: cells, max_charge_a: 50, max_discharge_a: 100,
+        cells_v: Array.from({ length: cells }, () => 3.33), temperatures_c: [25, 24, 24.1, 24.2],
+        temperature_sensors: [{ kind: "bms", label: "T1", c: 25 }, { kind: "cells", label: "T2", c: 24 }, { kind: "cells", label: "T3", c: 24.1 }, { kind: "cells", label: "T4", c: 24.2 }],
+      }],
+    };
+    const read = parseSolarMessage(structuredClone(message)) as SolarBattery;
+    assert.equal(read.stack[0]!.cells_v!.length, cells);
+    assert.equal(read.stack[0]!.cell_count, cells);
+    assert.equal(read.manufacturer, "Dyness / Turbo Energy");
+    assert.equal(read.stack[0]!.serial, undefined);
+  }
 });
