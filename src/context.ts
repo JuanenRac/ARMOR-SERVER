@@ -790,7 +790,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     // the firmware of the solar screen held by the store (read only; its route asks the option and the store)
     || (/^GET \/api\/v1\/panel\/firmware(\/image)?$/.test(key) && securitySettings.get("panel.firmware"))
     // the solar equipment of a small screen (read), and its one battery operation (its route asks the PIN and everything else): both off unless an administrator turned them on
-    || (/^GET \/api\/v1\/panel\/solar(\/history|\/devices\/[^/]+\/[^/]+)?$/.test(key) && securitySettings.get("panel.solar"))
+    || (/^GET \/api\/v1\/panel\/solar(\/history|\/notices|\/devices\/[^/]+\/[^/]+)?$/.test(key) && securitySettings.get("panel.solar"))
     // and the energy history, its subjects and the installation they belong to (read only, the same answers Studio reads), under the same option
     || (/^GET \/api\/v1\/energy\/(subjects|history|topology)$/.test(key) && securitySettings.get("panel.solar"))
     || (/^(POST \/api\/v1\/panel\/solar\/battery-ops(\/[^/]+\/execute)?|GET \/api\/v1\/panel\/solar\/battery-ops\/[^/]+)$/.test(key) && securitySettings.get("solar.panel_battery_ops"))
