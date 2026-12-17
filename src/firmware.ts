@@ -70,13 +70,15 @@ export const maxImageBytes = (kind: NodeKind): number => (kind === "hmi" ? 6 : 4
  * offset 80), or undefined when the file has none. A file is not an image of a kind just because someone says it is.
  */
 export function imageProject(bytes: Buffer): string | undefined {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 112 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
+  if (typeof bytes === "string" || Array.isArray(bytes) || !(bytes instanceof Uint8Array)) return undefined;
+  if (bytes.length < 112 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
   const name = bytes.subarray(80, 112).toString("latin1").replace(/\0.*$/s, "");
   return /^[\w.-]{1,31}$/.test(name) ? name : undefined;
 }
 /** The version an ESP32 application image says it is (esp_app_desc_t), the one its release signature binds. */
 export function imageVersion(bytes: Buffer): string | undefined {
-  if (!Buffer.isBuffer(bytes) || bytes.length < 80 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
+  if (typeof bytes === "string" || Array.isArray(bytes) || !(bytes instanceof Uint8Array)) return undefined;
+  if (bytes.length < 80 || bytes.readUInt32LE(32) !== 0xabcd5432) return undefined;
   const version = bytes.subarray(48, 80).toString("latin1").replace(/\0.*$/s, "");
   return /^[\w.+-]{1,31}$/.test(version) ? version : undefined;
 }
@@ -305,9 +307,15 @@ export class FirmwareService {
   // ---- the nodes --------------------------------------------------------------------------------------------------------------------
 
   #base(address: string): string {
-    if (!isNodeAddress(address, this.#nodePort() > 0)) throw new FirmwareError("invalid_address");
     const port = this.#nodePort();
-    return `http://${address}${port > 0 ? `:${port}` : ""}`;
+    // The host is built again from four numbers (never from the text that was received) and only for a private address (or the loopback while the tests set a node port).
+    const octets = typeof address === "string" ? address.split(".") : [];
+    if (octets.length !== 4 || !octets.every(part => /^(0|[1-9]\d{0,2})$/.test(part)) || !isNodeAddress(address, port > 0)) throw new FirmwareError("invalid_address");
+    const [a, b, c, d] = octets.map(Number);
+    const url = new URL(`http://${a}.${b}.${c}.${d}`);
+    if (url.hostname !== `${a}.${b}.${c}.${d}`) throw new FirmwareError("invalid_address");
+    if (port > 0) url.port = String(port);
+    return url.origin;
   }
 
   /**

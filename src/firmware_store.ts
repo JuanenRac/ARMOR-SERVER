@@ -68,7 +68,9 @@ export function insideRoot(root: string, file: string): string {
 }
 
 function writeAtomic(root: string, target: string, data: Buffer | string): void {
-  const file = insideRoot(root, target);
+  // checked here, in the same function that opens the files, so that no path reaches the disk without having been checked
+  const base = path.resolve(root), file = path.resolve(target);
+  if (target.includes("\0") || !file.startsWith(base + path.sep)) throw new StoreError("path_outside_store", 400);
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.tmp`;
   fs.writeFileSync(temporary, data, { mode: 0o600 });
@@ -151,7 +153,7 @@ export class FirmwareStore {
     if (!type) throw new StoreError("unknown_type");
     if (!BOARD.test(board)) throw new StoreError("unknown_board");
     const { bytes } = input;
-    if (!Buffer.isBuffer(bytes)) throw new StoreError("not_firmware");
+    if (typeof bytes === "string" || Array.isArray(bytes) || !(bytes instanceof Uint8Array)) throw new StoreError("not_firmware");
     if (bytes.length < MIN_IMAGE_BYTES || bytes.length > storeMaxBytes(type)) throw new StoreError("bad_size");
     if (bytes[0] !== 0xe9) throw new StoreError("not_firmware");
     const project = imageProject(bytes), version = imageVersion(bytes);
@@ -171,7 +173,7 @@ export class FirmwareStore {
     const same = this.#read(false).filter(entry => entry.type === type && entry.board === board);
     if (same.length >= this.keep && same.every(entry => versionOlder(version, entry.version))) throw new StoreError("older_than_retained", 409);
 
-    const entry: StoreEntry = { id, type, board, project, version, sha256, size: bytes.length, signature: signature.toLowerCase(), signed: true, uploaded_at: new Date(this.#now()).toISOString(), uploaded_by: String(input.by).slice(0, 64), source: input.source };
+    const entry: StoreEntry = { id, type, board, project, version, sha256, size: bytes.length, signature: signature.toLowerCase(), signed: true, uploaded_at: new Date(this.#now()).toISOString(), uploaded_by: (typeof input.by === "string" ? input.by : "unknown").slice(0, 64), source: input.source };
     const folder = this.#folder(false, type, board, version);
     writeAtomic(this.dir, path.join(folder, "image.bin"), bytes);
     writeAtomic(this.dir, path.join(folder, "manifest.json"), `${JSON.stringify(entry, null, 2)}\n`);
@@ -181,7 +183,8 @@ export class FirmwareStore {
   // ---- retention and archive ------------------------------------------------------------------------------------------------------
 
   #move(source: string, destination: string): void {
-    const from = insideRoot(this.dir, source), to = insideRoot(this.dir, destination);
+    const base = path.resolve(this.dir), from = path.resolve(source), to = path.resolve(destination);
+    if (source.includes("\0") || destination.includes("\0") || !from.startsWith(base + path.sep) || !to.startsWith(base + path.sep)) throw new StoreError("path_outside_store", 400);
     if (fs.existsSync(to)) throw new StoreError("destination_exists", 409);
     fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
     fs.renameSync(from, to);

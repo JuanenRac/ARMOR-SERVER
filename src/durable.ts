@@ -14,9 +14,12 @@ function sync(target: string, flags: string): void {
 
 /** Renames `temporary` over `target` after forcing its content to the disk, then forces the folder. */
 export function durableRename(temporary: string, target: string): void {
-  sync(temporary, "r+");
-  fs.renameSync(temporary, target);
-  sync(path.dirname(target), "r");
+  // the temporary file is always a sibling of the target (`<file>.tmp`): a name that leads anywhere else is refused before any file is touched
+  const to = path.resolve(target), from = path.resolve(temporary), folder = path.dirname(to);
+  if (temporary.includes("\0") || target.includes("\0") || !from.startsWith(folder + path.sep)) throw new Error("the temporary file is not next to its target");
+  sync(from, "r+");
+  fs.renameSync(from, to);
+  sync(folder, "r");
 }
 
 /** Keeps the file that is about to be replaced as `<file>.bak`, when it is there: the last good copy for a file that turns out damaged. */
