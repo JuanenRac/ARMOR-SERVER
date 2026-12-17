@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Keeping a firmware image for a battery is refused too while sending firmware is blocked:** `POST /api/v1/solar/battery-ops/images` answers `409` with the stable code `disabled` (the same as the order `firmware_update` and the campaign), and the refusal is audited; no image is kept in memory any more.
+
 - **Disarm by voice without a PIN, with a switch to ask for one:** a spoken disarm, confirmed with a spoken yes, is carried out from the wall panel, the phone and a written or spoken command without a PIN. The new security option `voice.disarm_pin_required` (off by default) asks for it again: the panel then says to use the screen and a command needs the signed-in user's PIN. `alarm.disarm_pin` `always` and `ARMOR_DISARM_PIN=required` keep asking whatever the switch says. The audit trail writes `voice, no pin asked` when none was asked. Anybody who can be heard near a microphone of the system can then disarm it.
 
 ## [0.8.4.3] - Alarm levels, the battery service mode from the screen and four Modbus batteries
