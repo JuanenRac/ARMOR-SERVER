@@ -79,6 +79,9 @@ export const BATTERY_FAMILIES: Record<string, BatteryShape> = {
   "pylontech-fidus-fb-l-5-12-eu-pro": { modules: 2, cells: 16, ah: 100, label: "Pylontech Fidus FB-L-5.12-EU Pro", profile: { nominal_v: 51.2, charge_v: [56, 56.8], discharge_min_v: 42.5, over_v: 57.6, max_group: 20 } },
   "pylontech-force-l1": { modules: 2, cells: 15, ah: 74, label: "Pylontech Force L1" },
   "pylontech-force-l2": { modules: 2, cells: 15, ah: 142, label: "Pylontech Force L2" },
+  // A Dyness B4850 or a Turbo Energy 2.4 kWh on RS-485 or CAN (it is not a Pylontech): one module that answers for the pack, 48 V nominal. The cells and ampere-hours are only the shape of its example
+  // reading; no window, temperature or group size is judged, since no manual of ours gives them (the node's port settings still judge its cells).
+  "dyness-b4850": { modules: 1, cells: 15, ah: 50, label: "Dyness B4850 / Turbo Energy 2.4 kWh", profile: { nominal_v: 48 } },
   "pytes-e-box": { modules: 2, cells: 16, ah: 100, label: "Pytes E-Box 48100R" },
   "ant-bms": { modules: 1, cells: 16, ah: 100, label: "ANT-BMS (own battery)" },
   "daly-bms": { modules: 1, cells: 16, ah: 100, label: "DALY BMS (own battery)" },
