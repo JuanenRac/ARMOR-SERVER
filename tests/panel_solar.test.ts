@@ -371,7 +371,7 @@ test("a wall screen reads the battery notices only while the option is on, read 
     const silenced = await call(running, who.panel, "GET", "/api/v1/panel/solar/notices");
     assert.ok(silenced.body.notices.every((notice: { quiet: string }) => notice.quiet === "silenced"));
     // read only: nothing of the notices can be changed from the screen's account
-    assert.equal((await call(running, who.panel, "POST", "/api/v1/panel/solar/notices", {})).status, 403);
+    assert.equal((await call(running, who.panel, "POST", "/api/v1/panel/solar/notices", {})).status, 404, "the route only reads: there is nothing to post to");
     assert.equal((await call(running, who.panel, "POST", "/api/v1/solar/battery-notices/silence", { id: "solar-1/pack-1", silenced: false })).status, 403);
     assert.equal((await call(running, who.panel, "GET", "/api/v1/solar/battery-notices")).status, 403);
   } finally { await running.stop(); }
