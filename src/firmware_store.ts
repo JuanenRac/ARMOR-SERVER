@@ -60,7 +60,15 @@ export function projectMatchesType(project: string, type: StoreType): boolean {
 
 const sha256Of = (bytes: Buffer) => crypto.createHash("sha256").update(bytes).digest("hex");
 
-function writeAtomic(file: string, data: Buffer | string): void {
+/** The absolute form of `file`, which must lie inside `root`: a name that climbs out of it (or holds a NUL) is refused before any file is touched. */
+export function insideRoot(root: string, file: string): string {
+  const base = path.resolve(root), full = path.resolve(file);
+  if (file.includes("\0") || (full !== base && !full.startsWith(base + path.sep))) throw new StoreError("path_outside_store", 400);
+  return full;
+}
+
+function writeAtomic(root: string, target: string, data: Buffer | string): void {
+  const file = insideRoot(root, target);
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.tmp`;
   fs.writeFileSync(temporary, data, { mode: 0o600 });
@@ -87,7 +95,8 @@ export class FirmwareStore {
   // ---- reading --------------------------------------------------------------------------------------------------------------------
 
   #folder(archived: boolean, type: string, board: string, version: string): string {
-    return path.join(this.dir, archived ? "archive" : "images", type, board, version);
+    if (!isStoreType(type) || !BOARD.test(board) || !VERSION.test(version) || version === "." || version === "..") throw new StoreError("unknown_package", 404);
+    return insideRoot(this.dir, path.join(this.dir, archived ? "archive" : "images", type, board, version));
   }
 
   #read(archived: boolean): StoreEntry[] {
@@ -142,6 +151,7 @@ export class FirmwareStore {
     if (!type) throw new StoreError("unknown_type");
     if (!BOARD.test(board)) throw new StoreError("unknown_board");
     const { bytes } = input;
+    if (!Buffer.isBuffer(bytes)) throw new StoreError("not_firmware");
     if (bytes.length < MIN_IMAGE_BYTES || bytes.length > storeMaxBytes(type)) throw new StoreError("bad_size");
     if (bytes[0] !== 0xe9) throw new StoreError("not_firmware");
     const project = imageProject(bytes), version = imageVersion(bytes);
@@ -161,16 +171,17 @@ export class FirmwareStore {
     const same = this.#read(false).filter(entry => entry.type === type && entry.board === board);
     if (same.length >= this.keep && same.every(entry => versionOlder(version, entry.version))) throw new StoreError("older_than_retained", 409);
 
-    const entry: StoreEntry = { id, type, board, project, version, sha256, size: bytes.length, signature: signature.toLowerCase(), signed: true, uploaded_at: new Date(this.#now()).toISOString(), uploaded_by: input.by.slice(0, 64), source: input.source };
+    const entry: StoreEntry = { id, type, board, project, version, sha256, size: bytes.length, signature: signature.toLowerCase(), signed: true, uploaded_at: new Date(this.#now()).toISOString(), uploaded_by: String(input.by).slice(0, 64), source: input.source };
     const folder = this.#folder(false, type, board, version);
-    writeAtomic(path.join(folder, "image.bin"), bytes);
-    writeAtomic(path.join(folder, "manifest.json"), `${JSON.stringify(entry, null, 2)}\n`);
+    writeAtomic(this.dir, path.join(folder, "image.bin"), bytes);
+    writeAtomic(this.dir, path.join(folder, "manifest.json"), `${JSON.stringify(entry, null, 2)}\n`);
     return { entry, added: true, archived: this.#retain(type, board) };
   }
 
   // ---- retention and archive ------------------------------------------------------------------------------------------------------
 
-  #move(from: string, to: string): void {
+  #move(source: string, destination: string): void {
+    const from = insideRoot(this.dir, source), to = insideRoot(this.dir, destination);
     if (fs.existsSync(to)) throw new StoreError("destination_exists", 409);
     fs.mkdirSync(path.dirname(to), { recursive: true, mode: 0o700 });
     fs.renameSync(from, to);
@@ -188,7 +199,7 @@ export class FirmwareStore {
     if (!entry) throw new StoreError("unknown_package", 404);
     this.#move(this.#folder(false, entry.type, entry.board, entry.version), this.#folder(true, entry.type, entry.board, entry.version));
     const archived: StoreEntry = { ...entry, archived_at: new Date(this.#now()).toISOString() };
-    writeAtomic(path.join(this.#folder(true, entry.type, entry.board, entry.version), "manifest.json"), `${JSON.stringify(archived, null, 2)}\n`);
+    writeAtomic(this.dir, path.join(this.#folder(true, entry.type, entry.board, entry.version), "manifest.json"), `${JSON.stringify(archived, null, 2)}\n`);
     return archived;
   }
 
@@ -201,7 +212,7 @@ export class FirmwareStore {
     if (same.length >= this.keep && same.every(item => versionOlder(parsed.version, item.version))) throw new StoreError("older_than_retained", 409);
     this.#move(this.#folder(true, parsed.type, parsed.board, parsed.version), this.#folder(false, parsed.type, parsed.board, parsed.version));
     const { archived_at: _gone, ...held } = entry;
-    writeAtomic(path.join(this.#folder(false, parsed.type, parsed.board, parsed.version), "manifest.json"), `${JSON.stringify(held, null, 2)}\n`);
+    writeAtomic(this.dir, path.join(this.#folder(false, parsed.type, parsed.board, parsed.version), "manifest.json"), `${JSON.stringify(held, null, 2)}\n`);
     return { entry: held as StoreEntry, archived: this.#retain(parsed.type, parsed.board).filter(other => other !== id) };
   }
 
@@ -238,7 +249,7 @@ export class FirmwareStore {
       seen[name] = { key, result: outcome.result, ...(outcome.id ? { id: outcome.id } : {}), ...(outcome.error ? { error: outcome.error } : {}) };
       results.push(outcome);
     }
-    writeAtomic(seenFile, JSON.stringify(seen));
+    writeAtomic(this.dir, seenFile, JSON.stringify(seen));
     return results;
   }
 
@@ -253,6 +264,6 @@ export class FirmwareStore {
     const all = this.attempts();
     all[nodeId] = { at: new Date(this.#now()).toISOString(), ...attempt };
     for (const key of Object.keys(all).slice(0, Math.max(0, Object.keys(all).length - 500))) delete all[key];
-    writeAtomic(path.join(this.dir, "attempts.json"), JSON.stringify(all));
+    writeAtomic(this.dir, path.join(this.dir, "attempts.json"), JSON.stringify(all));
   }
 }
