@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The coverage floor follows what the tests reach:** `docs/coverage_threshold.json` goes to 98.8 % of lines, 91.6 % of branches and 94.2 % of functions (measured by the continuous integration run on `main`; only `src/server.ts`, the start-up file, is not loaded by any test).
+
 - **A read-only route with the battery alarms for the solar screen:** `GET /api/v1/panel/solar/notices` gives the battery alarms whose cause has not ended (at most 32, the most serious first, with how many there are and how many are not listed) and whether each is new, known or silenced. The account of a wall panel reads it only while `panel.solar` is on; it cannot acknowledge or silence anything from it. Tests, the routes table and the integration notes follow.
 - **Keeping a firmware image for a battery is refused too while sending firmware is blocked:** `POST /api/v1/solar/battery-ops/images` answers `409` with the stable code `disabled` (the same as the order `firmware_update` and the campaign), and the refusal is audited; no image is kept in memory any more.
 
