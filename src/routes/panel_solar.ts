@@ -12,6 +12,9 @@
  *
  * A spoken order (POST /api/v1/panel/solar/voice, only with ARMOR_PANEL_VOICE=1 and panel.solar): the screen sends a few seconds of audio and the closed list of phrases it understands; the
  * voice gateway writes down which of them it heard and the screen decides what it does. Nothing is carried out here, and neither the audio nor the words are kept.
+ *
+ * Silencing a battery notice (POST /api/v1/panel/solar/notices/silence, only with ARMOR_PANEL_SILENCE=1 and panel.solar): the same act as POST /api/v1/solar/battery-notices/silence of an operator,
+ * for the account of a wall panel, from the house or the VPN, with the PIN of that account typed each time (the lockout of disarming; the duress PIN goes through and raises its silent alarm).
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
@@ -21,7 +24,7 @@ import { BatteryOpsError } from "../battery_ops.js";
 import { BatteryServiceError, type ServiceOrder } from "../battery_service.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
-import { BATTERY_CODES } from "../battery_notices.js";
+import { BATTERY_CODES, BatteryNoticesInvalid } from "../battery_notices.js";
 import { isVoiceLanguage, readCapped } from "../voice.js";
 import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory, panelNotices } from "../panel_solar.js";
 
@@ -98,6 +101,37 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     const registered = solarRegistry.get(node, device);
     const options = { serials: securitySettings.get("panel.solar_serials"), moduleSerials: may(request), ...(registered ? { registration: { ...registered, ...(registered.kind === "inverter" ? { protocol: INVERTER_FAMILIES[registered.model]?.dialect } : {}) } } : {}) };
     return response.json({ devices: [panelDevice(view, registered?.name, options)], totals: solar.totals() });
+  });
+
+  // ---- silencing one battery notice -----------------------------------------------------------------------------------------------------------
+
+  const silenceLimit = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many requests", code: "rate_limited" } });
+
+  app.post("/api/v1/panel/solar/notices/silence", requireOperator, silenceLimit, async (request, response) => {
+    const user = studioUser(request);
+    const deny = (status: number, code: string, error: string, extra: Record<string, unknown> = {}): void => {
+      audit.record({ action: "panel.solar_silence", outcome: "denied", actor: user?.username, detail: code });
+      response.status(status).json({ error, code, ...extra });
+    };
+    if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel silences from here; an operator uses the battery notices of Studio");
+    if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen silences from the house or the VPN only");
+    if (!context.config.panelSilence || !securitySettings.get("panel.solar")) return deny(403, "panel_silence_disabled", "silencing from the solar screen is not turned on in this server");
+    const input = body(request);
+    if (typeof input.pin !== "string" || input.pin === "") return deny(400, "pin_required", "type the PIN");
+    const result = await users.verifyPinLater(user.id, input.pin);
+    if (result === "none") return deny(403, "pin_not_set", "this account has no PIN; an administrator sets it");
+    if (result === "locked") return deny(429, "pin_locked", "too many wrong PINs; try again later", { retry_after_s: users.pinLockedFor(user.id) });
+    if (result === "bad") return deny(403, "wrong_pin", "the PIN is not right");
+    if (result === "duress") context.raiseDuress(request, user.username, "pin");
+    try {
+      context.batteryNotices.silence(input.id, input.silenced, user.username);
+    } catch (error) {
+      if (error instanceof BatteryNoticesInvalid) return deny(400, "invalid_request", error.message);
+      return void response.status(500).json({ error: "internal error" });
+    }
+    audit.record({ action: "panel.solar_silence", outcome: "allowed", actor: user.username, target: String(input.id), detail: String(input.silenced) });
+    context.live.notify("alarm", "battery-notices");
+    return void response.status(200).json({ id: input.id, silenced: input.silenced });
   });
 
   // ---- the one operation --------------------------------------------------------------------------------------------------------------------
