@@ -610,6 +610,39 @@ export const SOLAR_PROTOCOLS = {
    }
   },
   {
+   "id": "growatt-bms",
+   "label": "Growatt BMS mode of a Pylontech-style battery (Dyness B4850, Turbo Energy set to Growatt SPF)",
+   "message": "battery",
+   "port_kind": "pylontech",
+   "dialect": "growatt-bms",
+   "baud": 9600,
+   "framing": "8N1",
+   "physical": "rs485",
+   "commands": [
+    "03 0x0010..0x001F readings",
+    "03 0x0020..0x002F more readings"
+   ],
+   "fields": [
+    "voltage_v",
+    "current_a",
+    "soc_percent",
+    "capacity_ah",
+    "full_capacity_ah",
+    "cycles",
+    "health_percent",
+    "max_charge_a",
+    "max_discharge_a",
+    "temperature_c",
+    "flags"
+   ],
+   "status": "partial",
+   "note": "A variant of Pylontech: the same battery message over the public Growatt BMS RS485 protocol (Modbus RTU, function 03 only), at a fixed 9600 baud, battery addresses 1 to 16 from the port's addresses. Read only: no write function is ever built. Verified with frames made from the public document only.",
+   "evidence": {
+    "level": "simulator",
+    "capture": ""
+   }
+  },
+  {
    "id": "ant-bms",
    "label": "ANT-BMS",
    "message": "battery",
