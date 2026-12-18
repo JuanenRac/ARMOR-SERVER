@@ -42,6 +42,8 @@ export type ArmorConfig = {
   operatorSessionTtlMs: number;
   /** ARMOR_VOICE_TURN_MAX_BYTES: the most audio one spoken turn of the wall panel may carry (raw or in the binary form); 480000 bytes is 15 seconds of 16 kHz 16-bit mono. */
   voiceTurnMaxBytes: number;
+  /** ARMOR_PANEL_VOICE=1: the solar wall screen may have the voice gateway write down what was said to it, out of a closed list of phrases (POST /api/v1/panel/solar/voice). Off by default. */
+  panelVoice: boolean;
   /** ARMOR_VOICE_REPLY_AUDIO_MAX_BYTES: the most spoken answer handed on to the panel in the binary form; a longer one is left out and the text still goes. */
   voiceReplyAudioMaxBytes: number;
   /** ARMOR_REPORT_TIMEOUT_S, ARMOR_REPORT_QUEUE_MAX, ARMOR_REPORT_REQUESTS_PER_MINUTE: where the limits of the summary of a day and the heat map start (seconds one report may run, reports that may wait, requests a minute); Studio can change them. */
@@ -501,6 +503,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
   const updateBundle = env.ARMOR_UPDATE_BUNDLE === "1";
   const updateBundleMaxMb = integer(env, "ARMOR_UPDATE_BUNDLE_MAX_MB", 300, 1, 2048);
   const appUpdates = env.ARMOR_APP_UPDATES === "1";
+  const panelVoice = env.ARMOR_PANEL_VOICE === "1";
   const appUpdateMaxMb = integer(env, "ARMOR_APP_UPDATES_MAX_MB", 200, 1, 1024);
   const appCertSha256 = (env.ARMOR_APP_CERT_SHA256 ?? RELEASE_APP_CERT_SHA256).split(",").map(one => one.replaceAll(":", "").trim().toLowerCase()).filter(Boolean);
   if (appCertSha256.some(one => !/^[0-9a-f]{64}$/.test(one))) throw new Error("ARMOR_APP_CERT_SHA256 must be SHA-256 fingerprints of 64 hexadecimal characters, comma separated");
@@ -634,7 +637,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     alertMinTargets: integer(env, "ARMOR_ALERT_MIN_TARGETS", 1, 1, 20),
     cameraCheckS: integer(env, "ARMOR_CAMERA_CHECK_S", 20, 0, 3600),
     strictRoutes: env.ARMOR_STRICT_ROUTES === "1",
-    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, updateBundle, updateBundleMaxMb, appUpdates, appUpdateMaxMb, appCertSha256, appBundleDir: path.resolve(env.ARMOR_APP_RELEASES_DIR?.trim() || path.join(dataDir, "..", "app-releases")), alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, aiToken,
+    alertWebhookUrl, alertWebhookSecret, telegram, ntfy, fcmServiceAccount, homeAssistant, alertLanguage, electricalSwitching, batteryWrite, cm5Update, updateBundle, updateBundleMaxMb, appUpdates, appUpdateMaxMb, appCertSha256, appBundleDir: path.resolve(env.ARMOR_APP_RELEASES_DIR?.trim() || path.join(dataDir, "..", "app-releases")), alarmCommands, disarmPinRequired, disarmPinEnv, controlDisarm, evidenceKey, trustProxy, haDiscovery, admin, maintenance, voice, panelVoice, aiToken,
     tls,
     https: readSecondHttps(env, tls, saved.port ?? integer(env, "ARMOR_PORT", ARMOR_PORTS.server, 1, 65535)),
     warnings,

@@ -269,6 +269,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/panel/solar/history` | operator | `routes/panel_solar.ts` |
 | GET | `/api/v1/panel/solar/notices` | operator | `routes/panel_solar.ts` |
 | POST | `/api/v1/panel/solar/service` | operator | `routes/panel_solar.ts` |
+| POST | `/api/v1/panel/solar/voice` | operator | `routes/panel_solar.ts` |
 | GET | `/api/v1/panel/summary` | operator | `routes/system.ts` |
 | GET | `/api/v1/preferences` | none here | `routes/preferences.ts` |
 | PUT | `/api/v1/preferences` | none here | `routes/preferences.ts` |
