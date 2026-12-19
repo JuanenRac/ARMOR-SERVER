@@ -22,7 +22,7 @@ export type EnergyAlarmSettings = {
   balancing_minutes: number;
 };
 
-export const ENERGY_ALARM_DEFAULTS: EnergyAlarmSettings = { soc_low: 20, soc_ok: 30, cell_spread_mv: 100, cell_spread_minutes: 0, battery_temp_high_c: 55, battery_temp_low_c: 0, heatsink_high_c: 85, health_low_percent: 60, balancing_minutes: 0 };
+export const ENERGY_ALARM_DEFAULTS: EnergyAlarmSettings = { soc_low: 20, soc_ok: 30, cell_spread_mv: 100, cell_spread_minutes: 0, battery_temp_high_c: 55, battery_temp_low_c: 0, heatsink_high_c: 85, health_low_percent: 60, balancing_minutes: 120 };
 
 const RANGES: Record<keyof EnergyAlarmSettings, readonly [number, number]> = {
   soc_low: [1, 90], soc_ok: [2, 100], cell_spread_mv: [10, 1000], cell_spread_minutes: [0, 240], battery_temp_high_c: [30, 90], battery_temp_low_c: [-20, 15], heatsink_high_c: [50, 120], health_low_percent: [10, 95], balancing_minutes: [0, 10_080],

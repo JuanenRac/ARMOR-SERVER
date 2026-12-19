@@ -41,11 +41,11 @@ export function parseCellJudgeSettings(value: unknown): CellJudgeSettings {
 }
 
 /**
- * A cell the BMS keeps balancing for a very long time is a cell that does not stay with the others. Off unless the solar alarm levels (or `balancing-alarm.json` in the data directory) give a number of
- * minutes: `minutes` is how long a cell must have been balanced (0: never), `pause_minutes` how long the balancer may leave it (it stops to measure) before the stretch starts again.
+ * A cell the BMS keeps balancing for a very long time is a cell that does not stay with the others. The solar alarm levels (or `balancing-alarm.json` in the data directory) give the
+ * minutes: `minutes` is how long a cell must have been balanced (120 unless set, 0: never), `pause_minutes` how long the balancer may leave it (it stops to measure) before the stretch starts again.
  */
 export type BalancingAlarmSettings = { minutes: number; pause_minutes: number };
-export const BALANCING_ALARM_DEFAULTS: BalancingAlarmSettings = { minutes: 0, pause_minutes: 10 };
+export const BALANCING_ALARM_DEFAULTS: BalancingAlarmSettings = { minutes: 120, pause_minutes: 10 };
 
 /** The settings of a file's content: each value that is missing or out of its range keeps its default. */
 export function parseBalancingAlarmSettings(value: unknown): BalancingAlarmSettings {
