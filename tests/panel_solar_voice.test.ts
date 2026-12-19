@@ -1,4 +1,4 @@
-// A spoken order of the solar wall screen is only written down: the route is closed unless the server was started with ARMOR_PANEL_VOICE=1 and panel.solar is on, takes the account of a
+// A spoken order of the solar wall screen is only written down: the route is closed unless panel.voice (or ARMOR_PANEL_VOICE=1) and panel.solar are on, takes the account of a
 // wall panel only, hands the closed list of phrases to the voice gateway and gives back what it heard. Nothing is carried out and the words are not kept.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import assert from "node:assert/strict";
@@ -51,6 +51,12 @@ test("a spoken order of the solar screen is closed by default and only written d
     assert.equal((await fetch(`${off.base}/api/v1/security/settings`, { method: "PUT", headers: who.admin, body: JSON.stringify({ "panel.solar": true }) })).status, 200);
     assert.equal((await speak(off, who.panel)).status, 403);
     assert.equal(fake.seen.length, 0);
+    const turn = async (on: boolean) => assert.equal((await fetch(`${off.base}/api/v1/security/settings`, { method: "PUT", headers: who.admin, body: JSON.stringify({ "panel.voice": on }) })).status, 200);
+    await turn(true);
+    assert.equal((await speak(off, who.panel)).status, 200);
+    await turn(false);
+    assert.equal((await speak(off, who.panel)).status, 403);
+    fake.seen.length = 0;
   } finally { await off.stop(); }
   const on = await startServer({ ARMOR_VOICE_URL: fake.url, ARMOR_VOICE_TOKEN: TOKEN, ARMOR_PANEL_VOICE: "1" });
   try {

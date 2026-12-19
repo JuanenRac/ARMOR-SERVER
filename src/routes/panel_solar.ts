@@ -10,10 +10,10 @@
  * house or the VPN while the option solar.service is on; the origin is the screen's, the rights are an operator's (retiring or moving a battery stays with an administrator) and a command taken
  * before is not sent again.
  *
- * A spoken order (POST /api/v1/panel/solar/voice, only with ARMOR_PANEL_VOICE=1 and panel.solar): the screen sends a few seconds of audio and the closed list of phrases it understands; the
+ * A spoken order (POST /api/v1/panel/solar/voice, only with panel.voice and panel.solar on): the screen sends a few seconds of audio and the closed list of phrases it understands; the
  * voice gateway writes down which of them it heard and the screen decides what it does. Nothing is carried out here, and neither the audio nor the words are kept.
  *
- * Silencing a battery notice (POST /api/v1/panel/solar/notices/silence, only with ARMOR_PANEL_SILENCE=1 and panel.solar): the same act as POST /api/v1/solar/battery-notices/silence of an operator,
+ * Silencing a battery notice (POST /api/v1/panel/solar/notices/silence, only with panel.silence and panel.solar on): the same act as POST /api/v1/solar/battery-notices/silence of an operator,
  * for the account of a wall panel, from the house or the VPN, with the PIN of that account typed each time (the lockout of disarming; the duress PIN goes through and raises its silent alarm).
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
@@ -115,7 +115,7 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     };
     if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel silences from here; an operator uses the battery notices of Studio");
     if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen silences from the house or the VPN only");
-    if (!context.config.panelSilence || !securitySettings.get("panel.solar")) return deny(403, "panel_silence_disabled", "silencing from the solar screen is not turned on in this server");
+    if (!securitySettings.get("panel.silence") || !securitySettings.get("panel.solar")) return deny(403, "panel_silence_disabled", "silencing from the solar screen is not turned on in this server");
     const input = body(request);
     if (typeof input.pin !== "string" || input.pin === "") return deny(400, "pin_required", "type the PIN");
     const result = await users.verifyPinLater(user.id, input.pin);
@@ -219,7 +219,7 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     };
     if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel speaks from here");
     if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen speaks from the house or the VPN only");
-    if (!config.panelVoice || !securitySettings.get("panel.solar")) return deny(403, "panel_voice_disabled", "spoken orders of the solar screen are not turned on in this server");
+    if (!securitySettings.get("panel.voice") || !securitySettings.get("panel.solar")) return deny(403, "panel_voice_disabled", "spoken orders of the solar screen are not turned on in this server");
     if (!config.voice) return deny(503, "voice_unavailable", "there is no voice gateway");
     return next();
   };

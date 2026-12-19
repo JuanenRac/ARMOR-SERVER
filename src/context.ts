@@ -360,7 +360,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   });
   const securityChanged: { tell?: (changes: Record<string, unknown>) => void } = {};
   const securitySettings = new SecuritySettings(path.join(config.dataDir, "security-settings.json"), {
-    environment: () => ({ "alarm.disarm_pin": config.disarmPinEnv, ...(config.visionServiceToken !== "" ? { "vision.service_token_set": true } : {}) }),
+    environment: () => ({ "alarm.disarm_pin": config.disarmPinEnv, "panel.voice": config.panelVoiceEnv, "panel.silence": config.panelSilenceEnv, ...(config.visionServiceToken !== "" ? { "vision.service_token_set": true } : {}) }),
     initial: { "nodes.maintenance_max_s": config.nodeMaintenanceMaxS, "nodes.ingest_strict": config.ingestStrict, "solar.battery_write": config.batteryWrite, "admin.cm5_update": config.cm5Update, "admin.update_bundle": config.updateBundle, "admin.app_updates": config.appUpdates, "admin.firmware_store": config.firmwareStore.enabled, "admin.firmware_screen_push": config.firmwareScreenPush.enabled, "admin.firmware_unsigned_bench": config.firmwareUnsignedUploads, "voice.turn_max_bytes": config.voiceTurnMaxBytes, "voice.reply_audio_max_bytes": config.voiceReplyAudioMaxBytes, "summary.log_days": config.dailyLogDays, "summary.reading_every_s": config.dailyLogReadingEveryS, "summary.power_every_s": config.dailyLogPowerEveryS, "summary.false_alarm_s": config.dailyFalseAlarmS, "reports.timeout_s": config.reportTimeoutS, "reports.queue_max": config.reportQueueMax, "reports.requests_per_minute": config.reportRequestsPerMinute, "vision.service_url": config.visionServiceUrl, "media.retention_snapshot_days": Math.round(config.mediaRetentionSnapshotMs / 86_400_000), "media.retention_recording_days": Math.round(config.mediaRetentionRecordingMs / 86_400_000) },
     onChange: changes => securityChanged.tell?.(changes),
   });
@@ -796,10 +796,10 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     || (/^(POST \/api\/v1\/panel\/solar\/battery-ops(\/[^/]+\/execute)?|GET \/api\/v1\/panel\/solar\/battery-ops\/[^/]+)$/.test(key) && securitySettings.get("solar.panel_battery_ops"))
     // and the orders of the battery service mode that a screen kept while it could not reach the server (its route takes the account of a wall panel and gives an operator's rights)
     || (key === "POST /api/v1/panel/solar/service" && securitySettings.get("solar.service"))
-    // and the writing down of an order said to the solar screen, only where the installation turned it on (ARMOR_PANEL_VOICE) and the screen may read the solar equipment
-    || (key === "POST /api/v1/panel/solar/voice" && config.panelVoice && securitySettings.get("panel.solar"))
-    // and the silencing of one battery notice from the solar screen (its route asks the PIN of the account), only where the installation turned it on (ARMOR_PANEL_SILENCE)
-    || (key === "POST /api/v1/panel/solar/notices/silence" && config.panelSilence && securitySettings.get("panel.solar"));
+    // and the writing down of an order said to the solar screen, only while panel.voice is on and the screen may read the solar equipment
+    || (key === "POST /api/v1/panel/solar/voice" && securitySettings.get("panel.voice") && securitySettings.get("panel.solar"))
+    // and the silencing of one battery notice from the solar screen (its route asks the PIN of the account), only while panel.silence is on
+    || (key === "POST /api/v1/panel/solar/notices/silence" && securitySettings.get("panel.silence") && securitySettings.get("panel.solar"));
   const operatorAuthorized = (request: HeaderSource): boolean => {
     if (hasBearer(request, config.operatorToken) || operatorSessions.has(request)) return true;
     const user = studioUser(request);
