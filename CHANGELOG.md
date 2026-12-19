@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
+
 - The README files state the current number of automated tests (1685) and of security settings (107).
 
 - **A cell balancing for too long is its own alarm:** `solar_cells_balancing_long` instead of the warning of unbalanced cells, with `balancing_minutes` in the solar alarm levels (`PUT /api/v1/solar/alarms`, 0: never) so that Studio can set it; `balancing-alarm.json` still gives the pause and the minutes while nothing was saved.
