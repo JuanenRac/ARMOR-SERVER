@@ -573,7 +573,7 @@ export class AlarmRules {
         else if (message.state !== "charging" || message.temperature_min_c >= level.battery_temp_low_c + 2) this.centre.clear(`${base}:cold`);
       }
       for (const module of message.stack) {
-        // a cell the BMS has been balancing for longer than the owner allows (off unless set): its own warning, with the cells and the time
+        // a cell the BMS has been balancing for longer than the owner allows (0: never): its own warning, with the cells and the time
         if (level.balancing_minutes <= 0) this.centre.clear(`${base}:balancing:${module.n}`);
         const balanced = module.present ? this.#balancing.note(`${id}/${module.n}`, module.cells_balancing, message.timestamp_ms, { minutes: level.balancing_minutes, pause_minutes: this.balancingPauseMinutes }) : undefined;
         if (balanced) {

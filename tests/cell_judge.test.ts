@@ -83,12 +83,14 @@ test("outside the window a gap neither raises nor clears the alarm", () => {
   assert.equal(open(), true);
 });
 
-test("the alarm of a long balancing is off unless the file gives its minutes", () => {
+test("the alarm of a long balancing starts at 120 minutes, and 0 in the file turns it off", () => {
   assert.deepEqual(parseBalancingAlarmSettings(undefined), BALANCING_ALARM_DEFAULTS);
-  assert.equal(BALANCING_ALARM_DEFAULTS.minutes, 0);
-  assert.deepEqual(parseBalancingAlarmSettings({ minutes: 120, pause_minutes: 0 }), { minutes: 120, pause_minutes: 10 });
-  assert.deepEqual(parseBalancingAlarmSettings({ minutes: -1, pause_minutes: 30 }), { minutes: 0, pause_minutes: 30 });
-  assert.equal(new LongBalancing().note("a", [1], 0, BALANCING_ALARM_DEFAULTS), undefined);
+  assert.equal(BALANCING_ALARM_DEFAULTS.minutes, 120);
+  assert.equal(ENERGY_ALARM_DEFAULTS.balancing_minutes, 120);
+  assert.deepEqual(parseBalancingAlarmSettings({ minutes: 240, pause_minutes: 0 }), { minutes: 240, pause_minutes: 10 });
+  assert.deepEqual(parseBalancingAlarmSettings({ minutes: -1, pause_minutes: 30 }), { minutes: 120, pause_minutes: 30 });
+  assert.deepEqual(parseBalancingAlarmSettings({ minutes: 0 }), { minutes: 0, pause_minutes: 10 });
+  assert.equal(new LongBalancing().note("a", [1], 0, { ...BALANCING_ALARM_DEFAULTS, minutes: 0 }), undefined);
 });
 
 test("a cell balanced without a long pause for the minutes set is told, and ends when the balancer leaves it", () => {
@@ -103,9 +105,9 @@ test("a cell balanced without a long pause for the minutes set is told, and ends
   assert.deepEqual(note(42, [4])?.long, []);                                  // and starts again
 });
 
-test("a long balancing raises the cells warning with the cell and the minutes, only when it is set", () => {
+test("a long balancing raises the cells warning with the cell and the minutes, not when it is 0", () => {
   const centre = new AlarmCentre({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "armor-balance-")), "alarms.json") });
-  let level = { ...ENERGY_ALARM_DEFAULTS };
+  let level = { ...ENERGY_ALARM_DEFAULTS, balancing_minutes: 0 };
   const rules = new AlarmRules(centre, () => "disarmed", () => level);
   let at = 1_000_000;
   const send = (cells: number[]) => {
@@ -114,7 +116,7 @@ test("a long balancing raises the cells warning with the cell and the minutes, o
   };
   const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_balancing_long" && !alarm.cleared_at);
   for (let i = 0; i < 10; i += 1) send([2]);
-  assert.equal(open().length, 0);                                             // off by default
+  assert.equal(open().length, 0);                                             // 0: never
   level = { ...level, balancing_minutes: 15 };
   rules.balancingPauseMinutes = 8;
   for (let i = 0; i < 4; i += 1) send([2]);
@@ -136,4 +138,21 @@ test("the minutes of the balancing alarm come from the file until the levels are
   store.set({ balancing_minutes: 0 });
   assert.equal(new EnergyAlarmStore(file, { balancing_minutes: 240 }).get().balancing_minutes, 0, "what was saved wins");
   assert.throws(() => store.set({ balancing_minutes: 10_081 }), /balancing_minutes/);
+});
+
+test("with nothing set a cell balanced for 120 minutes is told, and what was saved is kept", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "armor-balance-"));
+  const centre = new AlarmCentre({ file: path.join(dir, "alarms.json") });
+  const rules = new AlarmRules(centre, () => "disarmed", () => ENERGY_ALARM_DEFAULTS);
+  const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_balancing_long" && !alarm.cleared_at);
+  for (let minute = 0; minute <= 120; minute += 5) {
+    assert.equal(open().length, 0);
+    rules.handleSolar({ kind: "battery", node_id: "solar-1", device: "bank-1", timestamp_ms: 1_000_000 + minute * 60_000, modules: 1, stack: [{ n: 1, present: true, cells_balancing: [2] }] });
+  }
+  assert.equal(open().length, 1);
+  const file = path.join(dir, "energy-alarms.json");
+  fs.writeFileSync(file, JSON.stringify({ soc_low: 25 }));
+  assert.equal(new EnergyAlarmStore(file).get().balancing_minutes, 120, "a file saved without the minutes");
+  fs.writeFileSync(file, JSON.stringify({ balancing_minutes: 0 }));
+  assert.equal(new EnergyAlarmStore(file).get().balancing_minutes, 0, "a saved 0 stays off");
 });

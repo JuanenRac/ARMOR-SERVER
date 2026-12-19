@@ -155,7 +155,7 @@ For a wall screen that only shows the energy side (ARMOR-NODE-SOLAR-HMI). The fi
 
 ## A cell balanced for too long
 
-A battery message may say which cells its BMS is balancing (`cells_balancing`). A cell that is balanced for hours on end is a cell that does not stay with the others, and the server can say so. **It is off** until a number of minutes is set: in Studio with the other solar alarm levels (`balancing_minutes` of `PUT /api/v1/solar/alarms`, kept in `energy-alarms.json`), or in the file `balancing-alarm.json` in the data directory (read when the server starts; it counts while the levels have not been saved):
+A battery message may say which cells its BMS is balancing (`cells_balancing`). A cell that is balanced for hours on end is a cell that does not stay with the others, and the server can say so. It does so after **120 minutes** unless another number is set (0: never): in Studio with the other solar alarm levels (`balancing_minutes` of `PUT /api/v1/solar/alarms`, kept in `energy-alarms.json`), or in the file `balancing-alarm.json` in the data directory (read when the server starts; it counts while the levels have not been saved):
 
 ```json
 { "minutes": 240, "pause_minutes": 10 }
@@ -163,10 +163,10 @@ A battery message may say which cells its BMS is balancing (`cells_balancing`). 
 
 | Key | Default | What it is |
 | --- | --- | --- |
-| `minutes` | 0 (off) | How long a cell must have been balanced to be told (0 to 10080) |
+| `minutes` | 120 | How long a cell must have been balanced to be told (0 to 10080; 0: never) |
 | `pause_minutes` | 10 | How long the balancer may leave the cell before the stretch starts again (1 to 240); it pauses to measure |
 
-The warning is its own (`solar_cells_balancing_long`), one per module, with the module, the cells counted from 1 and the minutes in its detail; it ends when the balancer leaves those cells for longer than the pause. The time is kept in memory: after a restart it counts from the beginning. 240 is only an example, not a maker's figure. A battery that does not say which cells it balances is not judged.
+The warning is its own (`solar_cells_balancing_long`), one per module, with the module, the cells counted from 1 and the minutes in its detail; it ends when the balancer leaves those cells for longer than the pause. The time is kept in memory: after a restart it counts from the beginning. Neither 120 nor the 240 of the example is a maker's figure. A battery that does not say which cells it balances is not judged.
 
 ## The Wi-Fi dongle of an inverter, read locally
 
