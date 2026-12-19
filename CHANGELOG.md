@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The README figures state the current number of automated tests.
+
 - **The two permissions of the solar wall screen are switched from Studio:** `panel.voice` (spoken orders) and `panel.silence` (silencing a battery notice) are security options stored by the server, both off by default and changed with the same administrator check as the others (`PUT /api/v1/security/settings`). `ARMOR_PANEL_VOICE` and `ARMOR_PANEL_SILENCE`, when they are set, still decide (`1` on, any other value off) and the option is shown as fixed by the environment.
 
 ## [0.8.4.5] - Spoken orders and notice silencing for the solar screen, both off by default
