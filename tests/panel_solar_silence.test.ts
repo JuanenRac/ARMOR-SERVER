@@ -1,4 +1,4 @@
-// Silencing a battery notice from the solar wall screen: closed unless the server was started with ARMOR_PANEL_SILENCE=1 and panel.solar is on, only the account of a wall panel, and the
+// Silencing a battery notice from the solar wall screen: closed unless panel.silence (or ARMOR_PANEL_SILENCE=1) and panel.solar are on, only the account of a wall panel, and the
 // PIN of that account each time.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import assert from "node:assert/strict";
@@ -22,6 +22,21 @@ const silence = async (running: Running, headers: Record<string, string>, body: 
   const answer = await fetch(`${running.base}/api/v1/panel/solar/notices/silence`, { method: "POST", headers, body: JSON.stringify(body) });
   return { status: answer.status, body: (await answer.json().catch(() => ({}))) as Record<string, any> };
 };
+
+test("panel.silence set in Studio opens and closes the route", async () => {
+  const running = await startServer();
+  try {
+    const who = await accounts(running);
+    const set = async (change: Record<string, boolean>) => assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: who.admin, body: JSON.stringify(change) })).status, 200);
+    const order = { id: "solar-1/pack-1/2", silenced: true, pin: "4821" };
+    await set({ "panel.solar": true });
+    assert.equal((await silence(running, who.panel, order)).status, 403);
+    await set({ "panel.silence": true });
+    assert.equal((await silence(running, who.panel, order)).body.code, "pin_not_set");   // past the switch: the PIN is what is missing now
+    await set({ "panel.silence": false });
+    assert.equal((await silence(running, who.panel, order)).status, 403);
+  } finally { await running.stop(); }
+});
 
 test("a battery notice is silenced from the solar screen only when it is turned on, and with the PIN of the panel account", async () => {
   const running = await startServer({ ARMOR_PANEL_SILENCE: "1" });

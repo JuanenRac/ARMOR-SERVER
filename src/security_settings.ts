@@ -54,6 +54,8 @@
  *   panel.preflight              on | off                  the account of a wall panel may read the check before arming (GET /api/v1/preflight) to show what is wrong when the person presses Arm (off, the default: it answers 403 and the panel arms as before)
  *   panel.firmware               on | off                  the account of a wall panel may ask the firmware store for a newer version of the solar screen and download it, read only (GET /api/v1/panel/firmware and /image; the store has to be on too; off, the default: 403)
  *   panel.solar                  on | off                  the account of a wall panel may read the solar equipment cut down for a small screen (GET /api/v1/panel/solar and below; off, the default: 403)
+ *   panel.voice                  on | off                  the solar wall screen may have the voice gateway write down an order said to it, out of the list of phrases the screen sends (POST /api/v1/panel/solar/voice; nothing is carried out by the server; panel.solar has to be on too; off, the default: 403). ARMOR_PANEL_VOICE, when set, fixes it
+ *   panel.silence                on | off                  the solar wall screen may silence a battery notice, or make it alert again, with the PIN of its account typed each time (POST /api/v1/panel/solar/notices/silence; panel.solar has to be on too; off, the default: 403). ARMOR_PANEL_SILENCE, when set, fixes it
  *   solar.panel_battery_ops      on | off                  the account of a wall panel may reset the statistics counters of a battery or clear its errors (and nothing else), with its PIN at every step, while solar.battery_write is on too (POST /api/v1/panel/solar/battery-ops; off, the default: 403)
  *   panel.solar_serials          on | off                  the answer of one solar device to a small screen (GET /api/v1/panel/solar/devices/{node}/{device}) also gives the serial numbers of the equipment (off, the default: none)
  *   solar.wifi_dongle            on | off                  the server listens for the Wi-Fi dongle of an inverter (SmartESS, WatchPower Wi-Fi ...) and reads it, only the addresses of solar-wifi-dongle.json (off, the default: no port is open); the protocol has no authentication, and this server only reads (see solar_dongle.ts)
@@ -236,6 +238,8 @@ export type SecuritySettingsValues = {
   "panel.firmware": boolean;
   "panel.solar": boolean;
   "panel.solar_serials": boolean;
+  "panel.voice": boolean;
+  "panel.silence": boolean;
   "solar.panel_battery_ops": boolean;
   "solar.wifi_dongle": boolean;
   "live.events": boolean;
@@ -346,6 +350,8 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "panel.firmware": false,
   "panel.solar": false,
   "panel.solar_serials": false,
+  "panel.voice": false,
+  "panel.silence": false,
   "solar.panel_battery_ops": false,
   "solar.wifi_dongle": false,
   "live.events": true,
@@ -511,6 +517,7 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "panel.preflight" || key === "panel.camera_view") return from === false && to === true;   // letting the account of a wall panel read more than the summary is the loss
   if (key === "panel.firmware") return from === false && to === true;   // images of the screen handed to the account of a wall panel
   if (key === "panel.solar_serials") return from === false && to === true;   // serial numbers of the equipment shown on a wall and sent to who may read it
+  if (key === "panel.voice" || key === "panel.silence") return from === false && to === true;   // one more thing the account of a wall panel may ask of the server: a spoken order taken down, or a battery notice silenced
   if (key === "panel.solar" || key === "solar.panel_battery_ops") return from === false && to === true;   // more for the account of a wall panel to read, or a way for it to write to a battery
   if (key === "solar.wifi_dongle") return from === false && to === true;   // a port opened for a device whose protocol has no authentication: turning it on is the loss
   if (key === "admin.firmware_rollout") return false;   // it only makes an update gentler: fewer nodes at a time, and a way back
