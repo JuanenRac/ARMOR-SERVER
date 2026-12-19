@@ -795,7 +795,11 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     || (/^GET \/api\/v1\/energy\/(subjects|history|topology)$/.test(key) && securitySettings.get("panel.solar"))
     || (/^(POST \/api\/v1\/panel\/solar\/battery-ops(\/[^/]+\/execute)?|GET \/api\/v1\/panel\/solar\/battery-ops\/[^/]+)$/.test(key) && securitySettings.get("solar.panel_battery_ops"))
     // and the orders of the battery service mode that a screen kept while it could not reach the server (its route takes the account of a wall panel and gives an operator's rights)
-    || (key === "POST /api/v1/panel/solar/service" && securitySettings.get("solar.service"));
+    || (key === "POST /api/v1/panel/solar/service" && securitySettings.get("solar.service"))
+    // and the writing down of an order said to the solar screen, only where the installation turned it on (ARMOR_PANEL_VOICE) and the screen may read the solar equipment
+    || (key === "POST /api/v1/panel/solar/voice" && config.panelVoice && securitySettings.get("panel.solar"))
+    // and the silencing of one battery notice from the solar screen (its route asks the PIN of the account), only where the installation turned it on (ARMOR_PANEL_SILENCE)
+    || (key === "POST /api/v1/panel/solar/notices/silence" && config.panelSilence && securitySettings.get("panel.solar"));
   const operatorAuthorized = (request: HeaderSource): boolean => {
     if (hasBearer(request, config.operatorToken) || operatorSessions.has(request)) return true;
     const user = studioUser(request);

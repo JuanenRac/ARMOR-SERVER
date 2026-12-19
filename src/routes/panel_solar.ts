@@ -9,21 +9,32 @@
  * The service mode of a battery group (POST /api/v1/panel/solar/service): the orders a screen kept while it could not reach the server, handed over one by one by the account of a wall panel from the
  * house or the VPN while the option solar.service is on; the origin is the screen's, the rights are an operator's (retiring or moving a battery stays with an administrator) and a command taken
  * before is not sent again.
+ *
+ * A spoken order (POST /api/v1/panel/solar/voice, only with ARMOR_PANEL_VOICE=1 and panel.solar): the screen sends a few seconds of audio and the closed list of phrases it understands; the
+ * voice gateway writes down which of them it heard and the screen decides what it does. Nothing is carried out here, and neither the audio nor the words are kept.
+ *
+ * Silencing a battery notice (POST /api/v1/panel/solar/notices/silence, only with ARMOR_PANEL_SILENCE=1 and panel.solar): the same act as POST /api/v1/solar/battery-notices/silence of an operator,
+ * for the account of a wall panel, from the house or the VPN, with the PIN of that account typed each time (the lockout of disarming; the duress PIN goes through and raises its silent alarm).
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
-import type { Express, Request, Response } from "express";
+import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
 import { BatteryOpsError } from "../battery_ops.js";
 import { BatteryServiceError, type ServiceOrder } from "../battery_service.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
-import { BATTERY_CODES } from "../battery_notices.js";
+import { BATTERY_CODES, BatteryNoticesInvalid } from "../battery_notices.js";
+import { isVoiceLanguage, readCapped } from "../voice.js";
 import { PANEL_HISTORY_MINUTES, panelDevice, panelDevices, panelHistory, panelNotices } from "../panel_solar.js";
 
 const NODE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DEVICE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const ID = /^[a-z0-9]{8,32}$/;
+/** The most audio one spoken order of the solar screen may carry: ten seconds of 16 kHz 16-bit mono. */
+export const PANEL_VOICE_MAX_BYTES = 320_000;
+/** The closed list of phrases travels in a header as base64 of a JSON array; this is the longest one taken. */
+const PANEL_GRAMMAR = /^[A-Za-z0-9+/]{4,8192}={0,2}$/;
 /** The first operation a wall screen may order (the one taken when it names none). */
 export const PANEL_BATTERY_OPERATION = "clear_stats";
 /** The two operations a wall screen may order: resetting the statistics counters and clearing the errors of a battery (after the screen has read it again several times). Firmware and
@@ -38,7 +49,7 @@ const shown = (operation: BatteryOperation) => ({
 });
 
 export function registerPanelSolarRoutes(app: Express, context: AppContext): void {
-  const { solar, solarRegistry, batteryHistory, batteryWrite, batteryService, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
+  const { config, solar, solarRegistry, batteryHistory, batteryWrite, batteryService, securitySettings, studioUser, studioSessions, users, requireOperator, audit } = context;
   const body = (request: Request): Record<string, unknown> => (typeof request.body === "object" && request.body !== null ? request.body as Record<string, unknown> : {});
   const nameOf = (node: string, device: string): string | undefined => solarRegistry.get(node, device)?.name;
 
@@ -90,6 +101,37 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     const registered = solarRegistry.get(node, device);
     const options = { serials: securitySettings.get("panel.solar_serials"), moduleSerials: may(request), ...(registered ? { registration: { ...registered, ...(registered.kind === "inverter" ? { protocol: INVERTER_FAMILIES[registered.model]?.dialect } : {}) } } : {}) };
     return response.json({ devices: [panelDevice(view, registered?.name, options)], totals: solar.totals() });
+  });
+
+  // ---- silencing one battery notice -----------------------------------------------------------------------------------------------------------
+
+  const silenceLimit = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many requests", code: "rate_limited" } });
+
+  app.post("/api/v1/panel/solar/notices/silence", requireOperator, silenceLimit, async (request, response) => {
+    const user = studioUser(request);
+    const deny = (status: number, code: string, error: string, extra: Record<string, unknown> = {}): void => {
+      audit.record({ action: "panel.solar_silence", outcome: "denied", actor: user?.username, detail: code });
+      response.status(status).json({ error, code, ...extra });
+    };
+    if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel silences from here; an operator uses the battery notices of Studio");
+    if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen silences from the house or the VPN only");
+    if (!context.config.panelSilence || !securitySettings.get("panel.solar")) return deny(403, "panel_silence_disabled", "silencing from the solar screen is not turned on in this server");
+    const input = body(request);
+    if (typeof input.pin !== "string" || input.pin === "") return deny(400, "pin_required", "type the PIN");
+    const result = await users.verifyPinLater(user.id, input.pin);
+    if (result === "none") return deny(403, "pin_not_set", "this account has no PIN; an administrator sets it");
+    if (result === "locked") return deny(429, "pin_locked", "too many wrong PINs; try again later", { retry_after_s: users.pinLockedFor(user.id) });
+    if (result === "bad") return deny(403, "wrong_pin", "the PIN is not right");
+    if (result === "duress") context.raiseDuress(request, user.username, "pin");
+    try {
+      context.batteryNotices.silence(input.id, input.silenced, user.username);
+    } catch (error) {
+      if (error instanceof BatteryNoticesInvalid) return deny(400, "invalid_request", error.message);
+      return void response.status(500).json({ error: "internal error" });
+    }
+    audit.record({ action: "panel.solar_silence", outcome: "allowed", actor: user.username, target: String(input.id), detail: String(input.silenced) });
+    context.live.notify("alarm", "battery-notices");
+    return void response.status(200).json({ id: input.id, silenced: input.silenced });
   });
 
   // ---- the one operation --------------------------------------------------------------------------------------------------------------------
@@ -162,6 +204,51 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     if (!operation) return void response.status(404).json({ error: "no such operation", code: "unknown_operation" });
     if (!await pinPassed(request, response, user)) return;
     try { response.status(202).json(shown(batteryWrite.execute(user.username, operation.id, body(request).serial))); } catch (error) { fail(response, error); }
+  });
+
+  // ---- an order said to the screen: only written down --------------------------------------------------------------------------------------------
+
+  const voiceLimit = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many spoken orders", code: "rate_limited" } });
+  const voiceBody = express.raw({ type: () => true, limit: PANEL_VOICE_MAX_BYTES });
+
+  const voiceGate = (request: Request, response: Response, next: NextFunction) => {
+    const user = studioUser(request);
+    const deny = (status: number, code: string, error: string) => {
+      audit.record({ action: "panel.solar_voice", outcome: "denied", actor: user?.username, detail: code });
+      response.status(status).json({ error, code });
+    };
+    if (user?.role !== "panel") return deny(403, "panel_account_only", "only the account of a wall panel speaks from here");
+    if (studioSessions.originOf(request) === "remote") return deny(403, "panel_local_only", "a wall screen speaks from the house or the VPN only");
+    if (!config.panelVoice || !securitySettings.get("panel.solar")) return deny(403, "panel_voice_disabled", "spoken orders of the solar screen are not turned on in this server");
+    if (!config.voice) return deny(503, "voice_unavailable", "there is no voice gateway");
+    return next();
+  };
+
+  app.post("/api/v1/panel/solar/voice", requireOperator, voiceLimit, voiceGate, (request, response, next) => voiceBody(request, response, (error?: unknown) => {
+    if (!error) return next();
+    return response.status((error as { status?: number }).status === 413 ? 413 : 400).json({ error: "the audio is too long", code: "audio_too_large" });
+  }), async (request, response) => {
+    const gateway = config.voice!;   // voiceGate has answered 503 when there is none
+    const audio = Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0);
+    const language = String(request.headers["x-armor-language"] ?? "en");
+    const grammar = String(request.headers["x-armor-grammar"] ?? "");
+    if (audio.length === 0) return void response.status(411).json({ error: "bad audio length", code: "bad_audio" });
+    if (!isVoiceLanguage(language)) return void response.status(422).json({ error: "invalid language", code: "invalid_language" });
+    if (!PANEL_GRAMMAR.test(grammar)) return void response.status(422).json({ error: "the list of phrases is required", code: "invalid_grammar" });
+    try {
+      const reply = await fetch(`${gateway.url.replace(/\/$/, "")}/v1/transcribe`, {
+        method: "POST", body: new Uint8Array(audio), signal: AbortSignal.timeout(20_000),
+        headers: { "Content-Type": "audio/L16;rate=16000", "X-Armor-Voice-Token": gateway.token, "X-Armor-Language": language, "X-Armor-Grammar": grammar },
+      });
+      const text = await readCapped(reply, 4_000);
+      const heard = reply.ok && text !== undefined ? (JSON.parse(text) as { heard?: unknown }).heard : undefined;
+      // neither the audio nor the words are written down: only that one was taken and how it went
+      audit.record({ action: "panel.solar_voice", outcome: typeof heard === "string" ? "allowed" : "denied", actor: studioUser(request)?.username, detail: String(reply.status) });
+      if (typeof heard !== "string") return void response.status(502).json({ error: "the voice gateway did not write it down", code: "voice_bad_reply" });
+      return void response.status(200).json({ heard: heard.slice(0, 200) });
+    } catch {
+      return void response.status(503).json({ error: "the voice gateway does not answer", code: "voice_not_answering" });
+    }
   });
 
   // ---- the orders of the service mode that a screen kept ---------------------------------------------------------------------------------------
