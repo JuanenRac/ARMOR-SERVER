@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **More tests of the battery order routes and of what a node says about itself:** the HTTP routes of the battery service mode, of the book of batteries and of the firmware campaigns are now tried as a client meets them (nobody signed in, a service token, no fresh proof, the option off, the broker away, the rate limit, an id that is not one), and the parsers of the boot report, the memory gate, the core dump, the sensors and the radar facts are refused one wrong field at a time. No change in behaviour.
+
 - **The server's table of equipment protocols has the Growatt BMS mode again in step with the shared one:** `src/solar_protocols.ts` now carries the `growatt-bms` entry (a Pylontech-style battery set to the Growatt BMS mode) that the shared catalogue of ARMOR-COMMON already lists, so `the server's table of protocols is the shared table` passes next to the current ARMOR-COMMON and Studio gets the protocol from the server.
 
 - **A Dyness B4850 / Turbo Energy can be declared under its own name:** the battery catalogue has the model `dyness-b4850` ("Dyness B4850 / Turbo Energy 2.4 kWh", one module, 48 V nominal), so such a battery is no longer declared as a Pylontech model or as the generic "Battery". Only the shape of its example reading (15 cells, 50 Ah) comes from the catalogue; no charge window, temperature or group size is judged for it. A new test checks the catalogue entry and that the message the node publishes for a Dyness read over RS-485 (simulated: no model, serial number, chip or alarms, 15 and 16 cells) is accepted.
