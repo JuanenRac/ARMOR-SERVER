@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The README files state the current number of automated tests (1685) and of security settings (107).
+
 - **A cell balancing for too long is its own alarm:** `solar_cells_balancing_long` instead of the warning of unbalanced cells, with `balancing_minutes` in the solar alarm levels (`PUT /api/v1/solar/alarms`, 0: never) so that Studio can set it; `balancing-alarm.json` still gives the pause and the minutes while nothing was saved.
 
 - **The long balancing alarm starts at 120 minutes** instead of off: it applies where nothing was set. 0 still turns it off, and minutes already saved (in Studio or in `balancing-alarm.json`, 0 included) are kept.
