@@ -1,4 +1,5 @@
 // The conditions under which a cell gap is judged, and the record of the full charges. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+import { ENERGY_ALARM_DEFAULTS, EnergyAlarmStore } from "../src/energy_alarms.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -104,18 +105,35 @@ test("a cell balanced without a long pause for the minutes set is told, and ends
 
 test("a long balancing raises the cells warning with the cell and the minutes, only when it is set", () => {
   const centre = new AlarmCentre({ file: path.join(fs.mkdtempSync(path.join(os.tmpdir(), "armor-balance-")), "alarms.json") });
-  const rules = new AlarmRules(centre, () => "disarmed");
+  let level = { ...ENERGY_ALARM_DEFAULTS };
+  const rules = new AlarmRules(centre, () => "disarmed", () => level);
   let at = 1_000_000;
   const send = (cells: number[]) => {
     at += 5 * 60_000;
     rules.handleSolar({ kind: "battery", node_id: "solar-1", device: "bank-1", timestamp_ms: at, modules: 1, stack: [{ n: 1, present: true, cells_balancing: cells }] });
   };
-  const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_unbalanced" && !alarm.cleared_at);
+  const open = () => centre.active().filter(alarm => alarm.code === "solar_cells_balancing_long" && !alarm.cleared_at);
   for (let i = 0; i < 10; i += 1) send([2]);
   assert.equal(open().length, 0);                                             // off by default
-  rules.balancingAlarm = { minutes: 15, pause_minutes: 8 };
+  level = { ...level, balancing_minutes: 15 };
+  rules.balancingPauseMinutes = 8;
   for (let i = 0; i < 4; i += 1) send([2]);
   assert.deepEqual([open().length, open()[0]!.detail?.cell, open()[0]!.detail?.module, open()[0]!.detail?.balancing_minutes], [1, "3", 1, 15]);
   send([]); send([]);
   assert.equal(open().length, 0);
+  for (let i = 0; i < 4; i += 1) send([2]);
+  assert.equal(open().length, 1);
+  level = { ...level, balancing_minutes: 0 };
+  send([2]);
+  assert.equal(open().length, 0, "turning the limit off ends the alarm");
+});
+
+test("the minutes of the balancing alarm come from the file until the levels are saved", () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "armor-balance-")), "energy-alarms.json");
+  const store = new EnergyAlarmStore(file, { balancing_minutes: 240 });
+  assert.equal(store.get().balancing_minutes, 240);
+  assert.equal(store.set({ soc_low: 25 }).balancing_minutes, 240, "a request that does not say them keeps them");
+  store.set({ balancing_minutes: 0 });
+  assert.equal(new EnergyAlarmStore(file, { balancing_minutes: 240 }).get().balancing_minutes, 0, "what was saved wins");
+  assert.throws(() => store.set({ balancing_minutes: 10_081 }), /balancing_minutes/);
 });

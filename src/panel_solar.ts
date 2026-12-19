@@ -1,6 +1,6 @@
 /**
  * What a small wall screen reads of the solar equipment (GET /api/v1/panel/solar and below): the same field names as GET /api/v1/solar, kept well under what the reader of a node takes
- * (64 KB, 4096 values): a list of devices with their main figures, then one device at a time with everything it tells (serial numbers only while panel.solar_serials is on), and a history
+ * (64 KB, 4096 values): a list of devices with their main figures, then one device at a time with everything it tells (serial numbers included), and a history
  * of a few points.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
  */
@@ -26,7 +26,7 @@ const BATTERY_DETAIL = [...BATTERY_SUMMARY, "cycles", "health_percent", "charge_
 const INVERTER_DETAIL = [...INVERTER_SUMMARY, "out_va", "bus_v", "total_out_w", "total_out_va", "total_load_percent",
   "total_charging_a", "ac_charging", "pv_charging", "load_on", "warnings_known", "firmware", "ratings", "defaults", "options_on", "options_off", "charge_current_options_a",
   "ac_charge_current_options_a", "bms", "clamped", "phases"] as const;
-// A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is private and is added only on purpose.
+// A list of what is given, not of what is left out: a field added to the reading never reaches a wall screen by itself. The serial number is added on purpose, to each module, inverter and unit.
 const MODULE_FIELDS = ["n", "console_port", "present", "model", "state", "voltage_v", "current_a", "temperature_c", "soc_percent", "cells_v", "temperatures_c", "capacity_ah", "full_capacity_ah", "cycles",
   "health_percent", "counters", "manufacturer", "manufacturer_source", "flags", "cells_unread", "cells_balancing", "left_out", "absent", "board_version", "main_soft_version", "soft_version",
   "board", "chip", "specification", "boot_version", "comm_version", "release_date", "cell_count", "max_charge_a", "max_discharge_a", "console_baud", "soh_counts", "soh_abnormal",
@@ -57,13 +57,13 @@ export function panelDevices(views: readonly SolarDeviceView[], nameOf: (node: s
   return { devices, omitted: Math.max(0, views.length - PANEL_MAX_DEVICES) };
 }
 
-export type PanelDeviceOptions = { serials?: boolean; moduleSerials?: boolean; registration?: { model: string; connection: string; protocol?: string } };
+export type PanelDeviceOptions = { registration?: { model: string; connection: string; protocol?: string } };
 
-/** One device with everything it tells: a battery with its modules, cells and versions, an inverter with all its figures. Serial numbers only when asked for (panel.solar_serials). */
+/** One device with everything it tells: a battery with its modules, cells and versions, an inverter with all its figures, and their serial numbers. */
 export function panelDevice(view: SolarDeviceView, name: string | undefined, options: PanelDeviceOptions = {}): PanelSolarDevice {
   const serialOf = (source: object, out: Record<string, unknown>): Record<string, unknown> => {
     const serial = (source as Record<string, unknown>).serial;
-    if (options.serials && serial !== undefined) out.serial = serial;
+    if (serial !== undefined) out.serial = serial;
     return out;
   };
   const registration = options.registration ? { registration: { model: options.registration.model, connection: options.registration.connection, ...(options.registration.protocol ? { protocol: options.registration.protocol } : {}) } } : {};
@@ -74,8 +74,7 @@ export function panelDevice(view: SolarDeviceView, name: string | undefined, opt
     return { ...entry(view, reading, name), ...registration };
   }
   const stack = view.reading.stack.slice(0, 16).map(module => {
-    // a screen that may order a battery is given the serial number of each module, so that it does not have to be typed (moduleSerials)
-    const out = options.moduleSerials && !options.serials ? (() => { const kept = pick(module, MODULE_FIELDS); const serial = (module as Record<string, unknown>).serial; if (serial !== undefined) kept.serial = serial; return kept; })() : serialOf(module, pick(module, MODULE_FIELDS));
+    const out = serialOf(module, pick(module, MODULE_FIELDS));
     if (module.flags) out.flags = module.flags.slice(0, PANEL_MAX_FLAGS);
     return out;
   });

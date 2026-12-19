@@ -18,7 +18,7 @@ import { HEALTH_CODES, type NodeHealthView } from "./node_health.js";
 import { ENERGY_ALARM_DEFAULTS, type EnergyAlarmSettings } from "./energy_alarms.js";
 import type { SecurityMode } from "./store.js";
 import { BATTERY_NOTICE_DEFAULTS, GapGate, type BatteryNoticeSettings } from "./battery_notices.js";
-import { BALANCING_ALARM_DEFAULTS, CELL_JUDGE_DEFAULTS, LongBalancing, gapCanBeJudged, type BalancingAlarmSettings, type CellJudgeSettings } from "./cell_judge.js";
+import { BALANCING_ALARM_DEFAULTS, CELL_JUDGE_DEFAULTS, LongBalancing, gapCanBeJudged, type CellJudgeSettings } from "./cell_judge.js";
 import { firstProtection, moduleFault, UnreadCells } from "./battery_faults.js";
 import { durableRename, readKept } from "./durable.js";
 
@@ -341,8 +341,8 @@ export class AlarmRules {
   readonly #unread = new UnreadCells();
   /** When a cell gap says something (`cell-judge.json`). Set by the context. */
   cellJudge: CellJudgeSettings = CELL_JUDGE_DEFAULTS;
-  /** When a cell balanced for too long is an alarm (`balancing-alarm.json`; off by default). Set by the context. */
-  balancingAlarm: BalancingAlarmSettings = BALANCING_ALARM_DEFAULTS;
+  /** How long the balancer may leave a cell before its stretch starts again (`balancing-alarm.json`). Set by the context. */
+  balancingPauseMinutes: number = BALANCING_ALARM_DEFAULTS.pause_minutes;
   readonly #balancing = new LongBalancing();
 
   /** Since when each network node has seen the name of the house point elsewhere than its public address (the time of the first message of the stretch). */
@@ -573,13 +573,14 @@ export class AlarmRules {
         else if (message.state !== "charging" || message.temperature_min_c >= level.battery_temp_low_c + 2) this.centre.clear(`${base}:cold`);
       }
       for (const module of message.stack) {
-        // a cell the BMS has been balancing for longer than the owner allows (off unless set): the same warning as a gap between cells, with the cells and the time
-        const balanced = module.present ? this.#balancing.note(`${id}/${module.n}`, module.cells_balancing, message.timestamp_ms, this.balancingAlarm) : undefined;
+        // a cell the BMS has been balancing for longer than the owner allows (off unless set): its own warning, with the cells and the time
+        if (level.balancing_minutes <= 0) this.centre.clear(`${base}:balancing:${module.n}`);
+        const balanced = module.present ? this.#balancing.note(`${id}/${module.n}`, module.cells_balancing, message.timestamp_ms, { minutes: level.balancing_minutes, pause_minutes: this.balancingPauseMinutes }) : undefined;
         if (balanced) {
           const key = `${base}:balancing:${module.n}`;
           if (balanced.long.length > 0) {
             const detail = { module: module.n, cell: balanced.long.map(cell => cell + 1).join(", "), balancing_minutes: balanced.minutes };
-            this.centre.raise(key, { source, severity: "warning", code: "solar_cells_unbalanced", detail });
+            this.centre.raise(key, { source, severity: "warning", code: "solar_cells_balancing_long", detail });
             this.centre.update(key, detail);
             this.batteryWorse?.(key, this.centre.openId(key), balanced.long.map(String));
           } else if (balanced.over) this.centre.clear(key);

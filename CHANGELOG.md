@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A cell balancing for too long is its own alarm:** `solar_cells_balancing_long` instead of the warning of unbalanced cells, with `balancing_minutes` in the solar alarm levels (`PUT /api/v1/solar/alarms`, 0: never, the default) so that Studio can set it; `balancing-alarm.json` still gives the pause and the minutes while nothing was saved.
+
+- **The serial numbers of the equipment are always given to the solar wall screen:** the security setting `panel.solar_serials` is gone; a saved value is ignored.
+
+- **A device command URL that points at the server itself is now refused by default** (`devices.refuse_local_command_url` starts on): only when a device is made or its commands change; a URL already saved keeps working, and a setting already saved is respected.
+
+- A test holds that a silenced battery still announces a fault of its battery management system.
+
 - The README figures state the current number of automated tests.
 
 - **The two permissions of the solar wall screen are switched from Studio:** `panel.voice` (spoken orders) and `panel.silence` (silencing a battery notice) are security options stored by the server, both off by default and changed with the same administrator check as the others (`PUT /api/v1/security/settings`). `ARMOR_PANEL_VOICE` and `ARMOR_PANEL_SILENCE`, when they are set, still decide (`1` on, any other value off) and the option is shown as fixed by the environment.

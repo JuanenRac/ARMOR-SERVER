@@ -8,8 +8,8 @@ import { tempDir } from "./helpers.js";
 
 const plug = (url: string, extra: Record<string, unknown> = {}) => ({ name: "Plug", kind: "smart_plug" as const, commands: { http: { on: url, off: "http://192.168.0.7/off" } }, ...extra });
 
-test("the option is off by default and turning it off again is told as a loss", () => {
-  assert.equal(SECURITY_DEFAULTS["devices.refuse_local_command_url"], false);
+test("the option is on by default and turning it off is told as a loss", () => {
+  assert.equal(SECURITY_DEFAULTS["devices.refuse_local_command_url"], true);
   assert.equal(lowers("devices.refuse_local_command_url", true, false), true);
   assert.equal(lowers("devices.refuse_local_command_url", false, true), false);
 });

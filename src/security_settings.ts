@@ -28,7 +28,7 @@
  *   server.zone_feed             on | off                  the server tells the panels the state of their Zigbee zones
  *   server.zone_feed_signature   on | off                  every zone message is signed, so a panel can tell it came from this server
  *   server.alarm_state_signature on | off                  the server publishes a signed copy of each alarm state it hears, so a reader on the broker (the safety zones of a HYDRA-UMC cell) can tell who sent it (off, the default)
- *   devices.refuse_local_command_url  on | off          a device command URL that points at the machine of the server itself (localhost, 127.x) is refused when a device is made or changed (off, the default; URLs already saved are kept). 
+ *   devices.refuse_local_command_url  on | off          a device command URL that points at the machine of the server itself (localhost, 127.x) is refused when a device is made or changed (on, the default; URLs already saved are kept). 
  *   nodes.admin_only_changes     on | off                  forgetting a node (DELETE /api/v1/nodes/:id) and replacing the rules of the zones (PUT /api/v1/rules) ask for an administrator signed in to Studio, as the cameras do: an operator account and a service token are refused (off, the default: an operator may, as it always was)
  *   cameras.allow_public_hosts   on | off                  the server may open connections for a camera at any address (on; the audit trail notes a camera saved at an address outside the house). Off, the default: only an address of the house (10/8, 172.16/12, 192.168/16, a unique local IPv6 address) is accepted for a camera and connected to, the host name checked on the address it resolves to; the loopback, the link-local range and public addresses are refused
  *   admin.firmware_refuse_downgrade  on | off              a firmware job from GitHub refuses to put on a node a version older than the one it runs, unless the job says it may (allow_downgrade, written in the audit trail); on, the default
@@ -57,7 +57,6 @@
  *   panel.voice                  on | off                  the solar wall screen may have the voice gateway write down an order said to it, out of the list of phrases the screen sends (POST /api/v1/panel/solar/voice; nothing is carried out by the server; panel.solar has to be on too; off, the default: 403). ARMOR_PANEL_VOICE, when set, fixes it
  *   panel.silence                on | off                  the solar wall screen may silence a battery notice, or make it alert again, with the PIN of its account typed each time (POST /api/v1/panel/solar/notices/silence; panel.solar has to be on too; off, the default: 403). ARMOR_PANEL_SILENCE, when set, fixes it
  *   solar.panel_battery_ops      on | off                  the account of a wall panel may reset the statistics counters of a battery or clear its errors (and nothing else), with its PIN at every step, while solar.battery_write is on too (POST /api/v1/panel/solar/battery-ops; off, the default: 403)
- *   panel.solar_serials          on | off                  the answer of one solar device to a small screen (GET /api/v1/panel/solar/devices/{node}/{device}) also gives the serial numbers of the equipment (off, the default: none)
  *   solar.wifi_dongle            on | off                  the server listens for the Wi-Fi dongle of an inverter (SmartESS, WatchPower Wi-Fi ...) and reads it, only the addresses of solar-wifi-dongle.json (off, the default: no port is open); the protocol has no authentication, and this server only reads (see solar_dongle.ts)
  *   panel.camera_view            on | off                  the account of a wall panel may read a still picture of a camera (GET /api/v1/cameras/:id/snapshot), at most one every two seconds for each camera (off, the default: it answers 403)
  *   live.events                 on | off                 besides the whole state, the console channel (/api/v1/events) tells the consoles that an alarm, a device, the solar plant, the network or a design changed ({type, id, version} and nothing more; on, the default; off: the state only, as before)
@@ -237,7 +236,6 @@ export type SecuritySettingsValues = {
   "panel.camera_view": boolean;
   "panel.firmware": boolean;
   "panel.solar": boolean;
-  "panel.solar_serials": boolean;
   "panel.voice": boolean;
   "panel.silence": boolean;
   "solar.panel_battery_ops": boolean;
@@ -305,7 +303,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "server.alarm_state_signature_node_only": false,
   "media.rtsp_proxy": true,
   "cameras.allow_public_hosts": false,
-  "devices.refuse_local_command_url": false,
+  "devices.refuse_local_command_url": true,
   "nodes.admin_only_changes": false,
   "network.login_secure_only": false,
   "remote.console_second_factor": true,
@@ -349,7 +347,6 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "panel.camera_view": false,
   "panel.firmware": false,
   "panel.solar": false,
-  "panel.solar_serials": false,
   "panel.voice": false,
   "panel.silence": false,
   "solar.panel_battery_ops": false,
@@ -516,7 +513,6 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "voice.wake_word" || key === "voice.mobile_turn") return from === false && to === true;   // a panel that listens for its word all the time is the loss, even if the audio never leaves the house
   if (key === "panel.preflight" || key === "panel.camera_view") return from === false && to === true;   // letting the account of a wall panel read more than the summary is the loss
   if (key === "panel.firmware") return from === false && to === true;   // images of the screen handed to the account of a wall panel
-  if (key === "panel.solar_serials") return from === false && to === true;   // serial numbers of the equipment shown on a wall and sent to who may read it
   if (key === "panel.voice" || key === "panel.silence") return from === false && to === true;   // one more thing the account of a wall panel may ask of the server: a spoken order taken down, or a battery notice silenced
   if (key === "panel.solar" || key === "solar.panel_battery_ops") return from === false && to === true;   // more for the account of a wall panel to read, or a way for it to write to a battery
   if (key === "solar.wifi_dongle") return from === false && to === true;   // a port opened for a device whose protocol has no authentication: turning it on is the loss
