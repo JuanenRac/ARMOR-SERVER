@@ -38,7 +38,7 @@ async function accounts(running: Running) {
 }
 
 const speak = async (running: Running, cookie: string, extra: Record<string, string> = {}, body: Uint8Array = new Uint8Array(640)) => {
-  const answer = await fetch(`${running.base}/api/v1/panel/solar/voice`, { method: "POST", body,
+  const answer = await fetch(`${running.base}/api/v1/panel/solar/voice`, { method: "POST", body: new Uint8Array(body),
     headers: { cookie, "Content-Type": "audio/L16;rate=16000", "X-Requested-With": "armor", "X-Armor-Language": "en", "X-Armor-Grammar": GRAMMAR, ...extra } });
   return { status: answer.status, body: (await answer.json().catch(() => ({}))) as Record<string, any> };
 };
