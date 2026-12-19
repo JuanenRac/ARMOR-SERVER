@@ -42,17 +42,15 @@ test("one device carries its modules and cells, and the biggest stack fits the r
   assert.ok("counters" in modules[0]);
   assert.equal(modules[0].board_version, "B1");
   assert.equal(modules[0].soft_version, "V3.0");
-  assert.ok(!JSON.stringify(one).includes("PRIVATE-SERIAL"), "a serial number is private: a wall screen is not given it unless the setting says so");
-  const told = panelDevice(view(1), undefined, { serials: true, registration: { model: "us5000", connection: "rs232" } });
+  assert.equal(modules[0].serial, "PRIVATE-SERIAL-0001", "the serial number of each module is always given");
+  const told = panelDevice(view(1), undefined, { registration: { model: "us5000", connection: "rs232" } });
   assert.equal((told.reading.stack as Array<Record<string, unknown>>)[0].serial, "PRIVATE-SERIAL-0001");
   assert.deepEqual(told.registration, { model: "us5000", connection: "rs232" });
   assert.ok(JSON.stringify(told).length < 60_000);
-  // a screen that may order a battery is given the serial number of each module only (not of the stack or of an inverter), so that nobody types it
   const withPort = view(1);
   (withPort.reading as SolarBattery).stack[0].console_port = 3;   // the console port of the node the module answers on
-  const ordering = panelDevice(withPort, undefined, { moduleSerials: true });
+  const ordering = panelDevice(withPort, undefined);
   assert.equal((ordering.reading.stack as Array<Record<string, unknown>>)[0].console_port, 3);
-  assert.equal((ordering.reading.stack as Array<Record<string, unknown>>)[0].serial, "PRIVATE-SERIAL-0001");
   assert.ok(count(told) < 4_000);
   assert.ok(JSON.stringify(one).length < 60_000);
   assert.ok(count(one) < 4_000);
@@ -108,7 +106,7 @@ test("a history is thinned evenly and keeps the newest point", () => {
 });
 
 test("both options are off by default and turning one on counts as lowering a protection", () => {
-  for (const key of ["panel.solar", "solar.panel_battery_ops", "panel.solar_serials"] as const) {
+  for (const key of ["panel.solar", "solar.panel_battery_ops"] as const) {
     assert.equal(SECURITY_DEFAULTS[key], false, key);
     assert.equal(lowers(key, false, true), true, key);
     assert.equal(lowers(key, true, false), false, key);
@@ -162,7 +160,8 @@ test("a wall screen reads the solar equipment only while the option is on", asyn
     assert.equal(list.body.devices.length, 1);
     assert.equal(list.body.totals.batteries, 1);
     const one = await call(running, who.panel, "GET", "/api/v1/panel/solar/devices/solar-1/pack-1");
-    assert.ok(![list, one].some(answer => JSON.stringify(answer.body).includes("PRIVATE-SERIAL")), "no serial number leaves by these routes");
+    assert.ok(!JSON.stringify(list.body).includes("PRIVATE-SERIAL"), "the list carries no module");
+    assert.equal(one.body.devices[0].reading.stack[0].serial, "PRIVATE-SERIAL-0001");
     assert.equal(one.body.devices[0].reading.stack.length, 2);
     const history = await call(running, who.panel, "GET", "/api/v1/panel/solar/history?node=solar-1&device=pack-1");
     assert.equal(history.status, 200);
@@ -298,7 +297,7 @@ test("the duress PIN lets the order through and raises the silent alarm", async 
   } finally { await running.stop(); }
 });
 
-test("an inverter on its own is told with all its figures, and its serials only when asked for", () => {
+test("an inverter on its own is told with all its figures and its serial numbers", () => {
   const unit = { unit: 1, serial: "PRIVATESERIAL002", mode: "line", out_w: 5 };
   const inverter = { node_id: "solar-1", device: "inv-1", kind: "inverter", received_at: "2030-01-01T00:00:00.000Z", stale: false, example: false,
     reading: { kind: "inverter", node_id: "solar-1", device: "inv-1", timestamp_ms: 1, mode: "line", grid_hz: 50, pv_v: 103.8, firmware: "72.40", serial: "PRIVATESERIAL001", ratings: { out_rating_va: 5000 }, units: [unit] } } as unknown as SolarDeviceView;
@@ -306,10 +305,8 @@ test("an inverter on its own is told with all its figures, and its serials only 
   assert.equal(plain.reading.firmware, "72.40");
   assert.equal(plain.reading.grid_hz, 50);
   assert.deepEqual(plain.reading.ratings, { out_rating_va: 5000 });
-  assert.ok(!JSON.stringify(plain).includes("PRIVATESERIAL"));
-  const told = panelDevice(inverter, undefined, { serials: true });
-  assert.equal(told.reading.serial, "PRIVATESERIAL001");
-  assert.equal((told.reading.units as Array<Record<string, unknown>>)[0].serial, "PRIVATESERIAL002");
+  assert.equal(plain.reading.serial, "PRIVATESERIAL001");
+  assert.equal((plain.reading.units as Array<Record<string, unknown>>)[0].serial, "PRIVATESERIAL002");
 });
 
 // ---- the battery notices of a screen ---------------------------------------------------------------------------------------------------------

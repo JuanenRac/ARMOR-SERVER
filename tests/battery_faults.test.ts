@@ -56,6 +56,8 @@ test("three cells the node says it does not read are one fault that names them, 
   rules.handleSolar(message(2000, { cells_v: cells([3, 4, 5]), cells_unread: [3, 4, 5] }, { alarm: true }));
   assert.equal(open("solar_battery_fault").length, 1, "silencing takes the sound away, never the fault");
   assert.equal(notices.view(open("solar_battery_fault")[0]!).quiet, "silenced");
+  assert.equal(notices.unannounced(open("solar_battery_fault")[0]!), undefined, "a silenced battery still announces a fault of its management system");
+  assert.equal(notices.unannounced(open("solar_battery_alarm")[0]!), "silenced", "its other notices stay silenced");
   rules.handleSolar(message(3000, {}));
   assert.equal(open("solar_battery_fault").length, 0);
   assert.equal(centre.active().some(alarm => alarm.code === "solar_battery_fault" && alarm.cleared_at !== undefined), true);

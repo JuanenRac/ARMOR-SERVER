@@ -18,22 +18,24 @@ export type EnergyAlarmSettings = {
   heatsink_high_c: number;
   /** A battery that holds less than this of what it was made to (percent) is worn. */
   health_low_percent: number;
+  /** A cell the BMS has been balancing for this many minutes raises its own alarm (0: never). */
+  balancing_minutes: number;
 };
 
-export const ENERGY_ALARM_DEFAULTS: EnergyAlarmSettings = { soc_low: 20, soc_ok: 30, cell_spread_mv: 100, cell_spread_minutes: 0, battery_temp_high_c: 55, battery_temp_low_c: 0, heatsink_high_c: 85, health_low_percent: 60 };
+export const ENERGY_ALARM_DEFAULTS: EnergyAlarmSettings = { soc_low: 20, soc_ok: 30, cell_spread_mv: 100, cell_spread_minutes: 0, battery_temp_high_c: 55, battery_temp_low_c: 0, heatsink_high_c: 85, health_low_percent: 60, balancing_minutes: 0 };
 
 const RANGES: Record<keyof EnergyAlarmSettings, readonly [number, number]> = {
-  soc_low: [1, 90], soc_ok: [2, 100], cell_spread_mv: [10, 1000], cell_spread_minutes: [0, 240], battery_temp_high_c: [30, 90], battery_temp_low_c: [-20, 15], heatsink_high_c: [50, 120], health_low_percent: [10, 95],
+  soc_low: [1, 90], soc_ok: [2, 100], cell_spread_mv: [10, 1000], cell_spread_minutes: [0, 240], battery_temp_high_c: [30, 90], battery_temp_low_c: [-20, 15], heatsink_high_c: [50, 120], health_low_percent: [10, 95], balancing_minutes: [0, 10_080],
 };
 
 export class EnergySettingsInvalid extends Error {}
 
-/** The settings in `value` (a field that is left out keeps its default), or throws what is wrong. */
-export function parseEnergyAlarmSettings(value: unknown): EnergyAlarmSettings {
+/** The settings in `value` (a field that is left out keeps the one of `base`), or throws what is wrong. */
+export function parseEnergyAlarmSettings(value: unknown, base: EnergyAlarmSettings = ENERGY_ALARM_DEFAULTS): EnergyAlarmSettings {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new EnergySettingsInvalid("the settings must be an object");
   const body = value as Record<string, unknown>;
   for (const key of Object.keys(body)) if (!(key in RANGES)) throw new EnergySettingsInvalid(`unknown setting: ${key}`);
-  const out = { ...ENERGY_ALARM_DEFAULTS };
+  const out = { ...base };
   for (const key of Object.keys(RANGES) as Array<keyof EnergyAlarmSettings>) {
     if (!(key in body)) continue;
     const item = body[key], [low, high] = RANGES[key];
@@ -45,20 +47,25 @@ export function parseEnergyAlarmSettings(value: unknown): EnergyAlarmSettings {
 }
 
 export class EnergyAlarmStore {
-  #settings: EnergyAlarmSettings = { ...ENERGY_ALARM_DEFAULTS };
+  #settings: EnergyAlarmSettings;
   readonly #file?: JsonFile<EnergyAlarmSettings>;
 
-  constructor(file?: string) {
+  readonly #base: EnergyAlarmSettings;
+
+  /** `base` gives the value of what neither the saved file nor a request says. */
+  constructor(file?: string, base: Partial<EnergyAlarmSettings> = {}) {
+    this.#base = { ...ENERGY_ALARM_DEFAULTS, ...base };
+    this.#settings = this.#base;
     if (!file) return;
     this.#file = new JsonFile<EnergyAlarmSettings>(file);
     const saved = this.#file.read();
-    if (saved) { try { this.#settings = parseEnergyAlarmSettings(saved); } catch { /* a damaged file: the defaults */ } }
+    if (saved) { try { this.#settings = parseEnergyAlarmSettings(saved, this.#base); } catch { /* a damaged file: the defaults */ } }
   }
 
   get(): EnergyAlarmSettings { return this.#settings; }
 
   set(value: unknown): EnergyAlarmSettings {
-    this.#settings = parseEnergyAlarmSettings(value);
+    this.#settings = parseEnergyAlarmSettings(value, this.#base);
     this.#file?.write(this.#settings);
     return this.#settings;
   }

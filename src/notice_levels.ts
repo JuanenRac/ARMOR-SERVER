@@ -83,6 +83,7 @@ export const CODE_LEVELS: Readonly<Record<string, number>> = {
   grid_export_unexpected: 5,
   consumption_appliance_stopped: 5,
   solar_cells_unbalanced: 4,
+  solar_cells_balancing_long: 4,
   solar_counter_rose: 4,
   low_battery: 4,
   meter_mismatch: 4,

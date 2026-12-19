@@ -460,7 +460,9 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   const batteryNotices = new BatteryNotices(path.join(config.dataDir, "battery-notices.json"), overrides.now);
   const alarms = new AlarmCentre({ file: path.join(config.dataDir, "alarms.json"), onEvent: record, judge: alarm => { batteryNotices.raised(alarm); return batteryNotices.unannounced(alarm); }, onRaised: alarm => automations.handleAlarm(alarm), onCleared: alarm => batteryNotices.cleared(alarm), level: (code, severity) => notices.levelOfCode(code, severity), warn });
-  const energyAlarms = new EnergyAlarmStore(path.join(config.dataDir, "energy-alarms.json"));
+  // `balancing-alarm.json` gives the minutes while nobody has saved the levels from Studio, and always the pause of the balancer
+  const balancing = parseBalancingAlarmSettings(new JsonFile<unknown>(path.join(config.dataDir, "balancing-alarm.json")).read());
+  const energyAlarms = new EnergyAlarmStore(path.join(config.dataDir, "energy-alarms.json"), { balancing_minutes: balancing.minutes });
   const cellJudge = parseCellJudgeSettings(new JsonFile<unknown>(path.join(config.dataDir, "cell-judge.json")).read());
   const fullCharges = new FullCharges(path.join(config.dataDir, "full-charges.json"), cellJudge);
   const alarmRules = new AlarmRules(alarms, () => store.snapshot().mode, () => energyAlarms.get());
@@ -564,7 +566,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   alarmRules.cellRange = () => batteryNotices.settings();
   alarmRules.cellJudge = cellJudge;
-  alarmRules.balancingAlarm = parseBalancingAlarmSettings(new JsonFile<unknown>(path.join(config.dataDir, "balancing-alarm.json")).read());
+  alarmRules.balancingPauseMinutes = balancing.pause_minutes;
   alarmRules.sirenNotice = () => securitySettings.get("alarm.siren_fault_notice");
   alarmRules.profileNotify = id => armProfiles.find(id)?.notify ?? (armProfiles.find(id) ? "urgent" : undefined);
   const diagnosticTokens = new DiagnosticTokens({ file: path.join(config.dataDir, "diagnostic_tokens.json"), now: overrides.now, audit });
