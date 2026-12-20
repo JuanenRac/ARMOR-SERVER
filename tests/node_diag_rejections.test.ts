@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // What a node says about its own health is read from the wire: each block is accepted as a whole or refused as a whole. One accepted body per block, and one change at a time that
 // makes it a lie: every change is refused for its own reason.
 import assert from "node:assert/strict";

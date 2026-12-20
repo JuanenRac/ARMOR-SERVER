@@ -1,7 +1,7 @@
 /**
  * The catalogue of the equipment protocols a solar gateway node reads: the same table as ARMOR-COMMON's solar_protocols.json (a test compares them). The server serves it to Studio and
  * takes from it the protocol of each declared family.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const SOLAR_PROTOCOLS = {
  "version": 1,

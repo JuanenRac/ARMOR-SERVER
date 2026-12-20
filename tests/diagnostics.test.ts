@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The diagnostics of the nodes: how a node says it started badly and what its sensors are (health), the events of a radar node's perimeter engine, the diagnostic package a node delivers (and that
 // no secret is in it), the read-only diagnostic token (expiry, revocation, scope, hash at rest, rate limits, audit) and the routes.
 import assert from "node:assert/strict";

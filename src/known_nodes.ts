@@ -3,7 +3,7 @@
  * after a restart a node that is dead at that moment is simply not there: nothing was ever going to tell that it had gone quiet, and the check before arming saw nothing wrong.
  * This remembers them. A node that has not spoken since the server started, once the time it is allowed to be silent has gone by, is reported as silent (see AlarmRules and
  * the preflight); the first thing it says afterwards brings it back like any other node.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

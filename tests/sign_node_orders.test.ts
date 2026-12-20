@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The orders to the nodes themselves, the battery orders and the policy of a panel, run through their services with the signer the option commands.sign_node_orders gives them:
 // what is published carries the signature of the node it names, the policy carries none of the node id, and an order that cannot be signed is not sent.
 import assert from "node:assert/strict";

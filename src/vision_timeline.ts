@@ -3,7 +3,7 @@
  * that was taken when they were seen, so that a person can go through them in Studio. It is a security option (`vision.timeline`, off by default: nothing is kept while it is off) and what
  * it keeps is bounded twice: by age (`vision.timeline_days`, an administrator changes it in Studio) and by number (ARMOR_VISION_TIMELINE_MAX_ENTRIES). It keeps no picture and no box:
  * the evidence is the id of a photo or recording of the evidence library, which has its own retention.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

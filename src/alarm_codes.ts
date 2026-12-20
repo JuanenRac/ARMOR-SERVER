@@ -1,7 +1,7 @@
 /**
  * What a person reads for each alarm code, in the eight languages: the same table as ARMOR-COMMON's alarm_codes.json (a test compares them), so that a message sent out says what happened
  * and not the code the server uses inside.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type CodeWords = Readonly<Record<"en" | "es" | "de" | "fr" | "it" | "ja" | "zh" | "pt", string>>;
 export const ALARM_CODE_WORDS: Readonly<Record<string, CodeWords>> = {

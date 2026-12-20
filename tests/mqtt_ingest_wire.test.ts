@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The MQTT door with a real client on a real socket: a tiny in-process broker hands the server a mix of good and hostile messages, and only the good ones reach the state.
 import assert from "node:assert/strict";
 import net from "node:net";

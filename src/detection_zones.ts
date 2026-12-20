@@ -5,7 +5,7 @@
  * has one profile per arming mode (away, home, night, disarmed): which zones are watched, how sensitive the detection is and whether it is told to the people the alarms go to. A mode
  * with no profile watches every zone with the normal sensitivity and tells it, so an unknown mode never silently watches less. Set in Studio by an administrator; nothing is drawn on the
  * video and the pictures, the recordings and the photos stay whole.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

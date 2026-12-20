@@ -2,7 +2,7 @@
  * Where the alarms go, and a way to try it: Telegram and Home Assistant are set up in the settings file of the server (Configuration > Settings files, `armor.env`); this says
  * which places are configured (never their secrets) and sends a test message to them, so a wrong token or a wrong address shows up now and not on the night of an alarm.
  * Administrators only; the test is in the audit trail.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";

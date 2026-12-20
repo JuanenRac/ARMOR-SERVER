@@ -3,7 +3,7 @@
  * uploaded, or the newest release of the node's repository on GitHub, downloaded here and checked against the SHA-256 the release publishes and the Ed25519 signature of its manifest) and sends it, one node at
  * a time, to the node's own update route with the node's own administrator login - used for the job and never kept or written anywhere - then waits for the node to come
  * back with the new version. So it works for every kind of node, also one with no route to the Internet.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import { splitWave, type RolloutChannel, type RolloutSettings } from "./firmware_rollout.js";

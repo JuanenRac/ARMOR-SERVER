@@ -3,7 +3,7 @@
  * still needs from Studio - restart a service, edit its settings, add the MQTT account of a new node - is done by a small separate program
  * (ARMOR-DEVOPS/scripts/armor_admin_agent.py) that listens on a Unix socket and can do only a closed list of things. This file is its client:
  * one request at a time over that socket, with the shared token, and nothing else.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import http from "node:http";
 

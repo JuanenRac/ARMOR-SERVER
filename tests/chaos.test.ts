@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * Load and chaos tests: random garbage, bursts, crashes and restarts. They are
  * seeded, so a failure reproduces exactly.

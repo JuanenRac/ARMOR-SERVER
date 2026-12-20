@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The reader of an inverter's Wi-Fi dongle against a simulated dongle on this machine: off by default (no port), the strict file, who may connect, the limits, that only reading
 // questions can be built, and the readings of a PI30 and a PI18 inverter reaching the solar store. No real dongle or inverter has been tried.
 import assert from "node:assert/strict";

@@ -14,7 +14,7 @@
  *     to less than half of the others'.
  * What it finds is told as a warning in the alarm centre with its own code (grid_export_unexpected, meter_mismatch, consumption_appliance_stopped, consumption_standby_high,
  * consumption_phase_down), once while it lasts. The settings are a file (`energy-balance.json`); the thresholds are not in the code.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

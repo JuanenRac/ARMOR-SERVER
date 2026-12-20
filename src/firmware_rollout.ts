@@ -6,7 +6,7 @@
  * The settings live in the file `firmware-rollout.json`: `channel`, `percent` (1 to 100), `rollback` (a node that took the image and did not come back with it is asked to start from its
  * previous slot again) and `halt_on_failure` (after a node failed, the nodes still to come are left alone). The nodes of a job are put in a fixed order by a hash of their id and of the
  * version, so for one version the same nodes go first, and a larger percent in a later job only adds nodes; the nodes left out are listed as deferred, never touched.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";

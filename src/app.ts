@@ -1,7 +1,7 @@
 /**
  * A.R.M.O.R. HTTP + WebSocket application, assembled from a configuration so a
  * test can build an isolated server on an ephemeral port.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import path from "node:path";
 import cors from "cors";

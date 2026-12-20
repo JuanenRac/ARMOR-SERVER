@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The solar routes of a small wall screen: what they cut down to, who may read, and the one operation on a battery: off by default, the account of a wall panel only, with its PIN at every
 // step, the lockout, the duress PIN and the audit. No node that writes to a battery exists here: the order stops at the publication.
 import assert from "node:assert/strict";

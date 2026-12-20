@@ -1,7 +1,7 @@
 /**
  * Studio users: an administrator lists, creates, renames, re-keys, re-roles and removes them; any signed-in user can change their
  * own name and password (proving the current password first). Sessions of a user whose password, role or existence changed are ended.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Response } from "express";
 import rateLimit from "express-rate-limit";

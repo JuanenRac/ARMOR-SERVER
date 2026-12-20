@@ -5,7 +5,7 @@
  *   GET /api/v1/energy/topology/check   what the inverters say their battery took and gave against the sum of their groups, and the paths of one inverter that disagree
  *   GET /api/v1/energy/export           every hour that is kept, with the declared installation, as gzipped JSON lines
  * Nothing here reads, writes or switches any equipment.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { Readable, pipeline } from "node:stream";
 import { createGzip } from "node:zlib";

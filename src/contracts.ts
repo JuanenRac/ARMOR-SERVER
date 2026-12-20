@@ -2,7 +2,7 @@
  * A.R.M.O.R. trusted boundary validation. These parsers implement the published
  * contracts in ARMOR-COMMON exactly; tests/conformance.test.ts runs the shared
  * vectors against them so the two can not drift apart.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { checkMessage, type MessageName } from "./armor-parsers.js";
 import { MAX_LUX, MAX_TARGETS, NODE_ID_PATTERN, type Health, type Info, type RadarTrack, type Telemetry } from "./armor-contracts.js";

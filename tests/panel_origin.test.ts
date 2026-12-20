@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The panels of the nodes served from a second origin (panel.separate_origin): the way in is a ticket of one use that dies in seconds, the cookie of the panel origin is its own and
 // opens one node only, the API has nothing to do with that origin and the panel origin has nothing of the API.
 import assert from "node:assert/strict";

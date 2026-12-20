@@ -4,7 +4,7 @@
  *   PUT /api/v1/security/settings              change one or more ({ "alarm.disarm_pin": "never", ... }); the audit trail says which ones lowered the security
  *   GET /api/v1/security/lan-ca               the public certificate of the local CA of the LAN (PEM), for an administrator, while network.lan_ca is on and ARMOR_LAN_CA_FILE names it; never a key
  *   GET /api/v1/alarm/zone-feed/key/{node}  the key of one panel for the signature of its zone messages (an administrator who proved themselves again if they came from outside)
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import type { Express } from "express";

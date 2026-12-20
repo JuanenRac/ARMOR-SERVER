@@ -2,7 +2,7 @@
  * Where the server listens and where Studio is served, as an administrator sets it from Studio: kept in `connection.json` beside the other data, read when the server starts
  * (so a change needs a restart) and winning over the environment for the address and the ports only. A file that cannot be read or makes no sense is ignored, never fatal:
  * a wrong value typed in a page must not leave the server unable to start.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

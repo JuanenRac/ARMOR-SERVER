@@ -2,7 +2,7 @@
  * The counting lines of a camera: segments drawn on the picture that the observation service counts a crossing of, in both directions, for the objects it follows. Each camera has up
  * to sixteen lines, set in Studio by an administrator; a line has a name, two different ends as [x, y] fractions of the picture (from the top left) and, optionally, the labels it
  * counts (all of them when it says none). Nothing is drawn on the video: the pictures, the recordings and the photos stay whole.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

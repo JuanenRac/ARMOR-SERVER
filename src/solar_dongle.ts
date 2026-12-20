@@ -8,7 +8,7 @@
  * NOTHING here has been tried on a real dongle.
  *
  * The transport follows ha-dessmonitor (MIT, see the notice in solar_dongle_protocol.ts).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import net from "node:net";

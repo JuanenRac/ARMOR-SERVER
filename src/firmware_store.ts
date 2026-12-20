@@ -4,7 +4,7 @@
  * `armor-fw/1|<project>|<board>|<version>|<sha256>` is signed with the key of the releases is taken (the check the nodes make themselves, see firmware.ts); the last `keep` versions
  * of each type and board stay, the older ones are moved to an archive folder and never deleted. Packages arrive by upload or from a folder of this machine that is only read,
  * and only when asked. Off unless ARMOR_FIRMWARE_STORE=1.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";

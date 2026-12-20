@@ -4,7 +4,7 @@
  * whether it records and for how long, and how long a camera is left alone after one capture so that a person walking in front of it does not fill the disk. It only ever uses
  * the evidence library's own snapshot and recording (the same ones a person starts by hand), it is told by the observation route and nothing else, and what it does not manage to
  * take is audited, never raised as an alarm of its own.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

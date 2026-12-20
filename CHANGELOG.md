@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The name and e-mail of the author are now in the file headers and at the start of the README.
+
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
 
 - The README files state the current number of automated tests (1685) and of security settings (107).

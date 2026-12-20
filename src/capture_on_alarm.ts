@@ -5,7 +5,7 @@
  * `CaptureOnDetect` (so its settings and the cooldown of each camera apply). It is behind a security option that is off by default (`capture.on_alarm`) and it starts at most
  * `capture.on_alarm_per_min` captures a minute in all, so a burst of alarms cannot fill the disk. A silent (duress) alarm never starts one: nothing about it may be visible. A camera the design
  * cannot place is left alone (the link between alarm and camera is the design, never a guess). What is not taken is audited, never raised as an alarm of its own.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AuditLog } from "./audit.js";
 import type { CameraConnection } from "./cameras/model.js";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * The real call to the live vision service (fetchVisionService), against a stand-in service on the loopback address: a service that drips its answer, one that closes in the middle of it
  * and one that answers more than the limit must each end in `null` within the time given, and a good answer must come back whole. The time given is for the whole answer, not for each pause.

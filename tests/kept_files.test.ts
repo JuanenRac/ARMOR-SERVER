@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A data file that is there and cannot be read is not a first run: it is kept, and the second factor stays on.
 import assert from "node:assert/strict";
 import fs from "node:fs";

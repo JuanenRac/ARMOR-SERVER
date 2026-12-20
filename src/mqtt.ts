@@ -1,6 +1,6 @@
 /**
  * A.R.M.O.R. MQTT ingress adapter.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { connect, type MqttClient } from "mqtt";
 import { forwardCompatible, parseHealth, parseInfo, parseTelemetry } from "./contracts.js";

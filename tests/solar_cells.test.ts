@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The extremes of the cells of each battery module over the day, and the alarm that wants the gap between the cells to last.
 import assert from "node:assert/strict";
 import test from "node:test";

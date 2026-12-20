@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The edges of account management over HTTP: what an administrator cannot do to themselves, what a person does to their own account, and what never leaves the server.
 import assert from "node:assert/strict";
 import fs from "node:fs";

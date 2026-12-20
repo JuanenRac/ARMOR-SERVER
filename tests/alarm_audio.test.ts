@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The sound of an alarm for the wall panel: the sentence is made of closed lists in eight languages, a sound is read byte by byte and reduced to its samples, the spoken alarm and the
 // uploaded sounds are off until an administrator turns them on, and the panel (an account of the panel role) can read them but not write them.
 import assert from "node:assert/strict";

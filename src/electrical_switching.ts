@@ -12,7 +12,7 @@
  *     a response, an audit line or a log.
  * What it does not do: decide anything about the installation. What a switch shows is what the node's reading says; a command that was accepted is not a switch that
  * closed. Nothing here has ever been connected to a node that switches.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { AuditLog } from "./audit.js";

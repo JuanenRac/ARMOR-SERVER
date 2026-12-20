@@ -2,7 +2,7 @@
  * Solar inverters and batteries as gateway nodes report them (armor/solar/{node_id}/{device}/state): the strict parsers of the two
  * messages, and the store that keeps the latest reading of every device, a short history of a few numbers, and the sums Studio shows.
  * The parsers implement ARMOR-COMMON's solar_inverter and solar_battery schemas exactly (tests/conformance.test.ts runs the shared vectors).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type * as Generated from "./armor-contracts.js";
 import { CellExtremes, type CellsFile, type DayCells } from "./solar_cells.js";

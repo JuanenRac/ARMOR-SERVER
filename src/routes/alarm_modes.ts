@@ -2,7 +2,7 @@
  * The arming modes (away, home, night): anybody signed in reads what is in force and how each mode is defined, an administrator replaces the definitions and the timetable. Changing the
  * mode itself is POST /api/v1/mode (routes/alarms.ts), with the same PIN, lockout and audit as arming and disarming. Editing a definition arms nothing and changes nothing in the mode that
  * is in force; the definitions can be prepared while the modes are still turned off (setting alarm.arming_modes).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import type { AppContext } from "../context.js";

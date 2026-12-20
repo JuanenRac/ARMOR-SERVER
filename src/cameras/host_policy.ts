@@ -3,7 +3,7 @@
  * be the loopback, the metadata service of a cloud machine or a host on the Internet, with the stored login sent to it. While the option `cameras.allow_public_hosts` is on
  * nothing is checked; with it off (the default) a connection is made only to an address of the house (10/8, 172.16/12, 192.168/16, a unique local IPv6 address): the
  * loopback, the link-local range and every public address are refused, and a host NAME is checked on the address it resolves to when the connection is made.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import dns from "node:dns";
 import { isIP, type LookupFunction } from "node:net";

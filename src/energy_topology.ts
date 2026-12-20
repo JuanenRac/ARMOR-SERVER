@@ -9,7 +9,7 @@
  * never added together; for each magnitude the principal path is used and, when it is silent, the next one.
  *
  * This is bookkeeping only: nothing here reads, writes or switches any equipment.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

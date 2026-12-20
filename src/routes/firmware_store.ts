@@ -11,7 +11,7 @@
  *   GET  /api/v1/firmware/store/check                "is there a version newer than mine?": a node or the screen asks with its own token, only when it is told to
  *   GET  /api/v1/firmware/store/available            the versions held for a type and board, with the SHA-256 and the signature
  *   GET  /api/v1/firmware/store/:id/image            the image, with its SHA-256 and its signature in the headers
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request, type Response } from "express";
 import type { AppContext } from "../context.js";

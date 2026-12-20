@@ -4,7 +4,7 @@
  * Off unless the security option solar.service is on; the node and the broker have to allow it too. The node keeps the live state (it says it on armor/solar/{node}/service/session);
  * this server gives the orders, follows the answers and keeps the BOOK OF BATTERIES by serial number: the history of each module (put in, taken out, retired, replaced). The book
  * changes only when a session is closed or the owner answers; a serial is never registered by itself. A module that is taken out is retired, never deleted.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

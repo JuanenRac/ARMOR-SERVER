@@ -2,7 +2,7 @@
  * A serial port of a solar gateway node that hears bytes and reads nothing. The node says it in one log line, which its health report carries as the last error, such as
  * "armor-ports: port 3 unreadable flat 115200bd rx16 tx15 n230 [00 00 00 00 00 00]" (ARMOR-NODE-SOLAR, core/port_diag.hpp). This module reads that line back, so a console can say
  * it in words, and keeps what each port said last: a report carries only one line, so with several ports they take turns.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const PORT_CAUSES = ["flat", "echo", "noise", "text", "frames", "slave"] as const;
 export type PortCause = (typeof PORT_CAUSES)[number];

@@ -2,7 +2,7 @@
  * A.R.M.O.R. state persistence: the security mode and the last observation of
  * every node survive a restart. The file is written atomically; a damaged or
  * foreign file is ignored, never trusted.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

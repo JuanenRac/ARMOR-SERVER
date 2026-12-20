@@ -1,7 +1,7 @@
 /**
  * HTTP/RTSP Digest authentication (RFC 7616, also RFC 2617 clients): MD5 and
  * SHA-256, with or without qop=auth, cnonce and nonce-count.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, randomBytes } from "node:crypto";
 

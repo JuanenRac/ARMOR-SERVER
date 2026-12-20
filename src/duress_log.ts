@@ -3,7 +3,7 @@
  * and, for the latest ones, when, who and how. With the option alarm.duress_hide_trail on, the audit trail and the history show a duress disarm exactly as a normal one, so what tells the two
  * apart lives only here, and only an administrator with a recent proof of identity reads it (GET /api/v1/alarm/duress-log). Nothing here is ever shown to a console, a panel or a place
  * the alarms go to.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

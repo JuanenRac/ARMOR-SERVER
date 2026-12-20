@@ -1,7 +1,7 @@
 /**
  * A.R.M.O.R. server configuration: one place that reads the environment, checks
  * every value and refuses to start on a weak or inconsistent one.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { ALERT_LANGUAGES, isAlertLanguage, type AlertLanguage } from "./alert_text.js";
 import { validTelegramChat, validTelegramToken, validWebhookId } from "./channels.js";

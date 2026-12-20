@@ -4,7 +4,7 @@
  * `sig` added: HMAC-SHA256 over `armor-alarm-state|node_id|timestamp_ms|phase|mode|siren|locked_out|commands_enabled|open_zones|zones|seq` with the key of the installation, a file of
  * this server that never travels on the broker (the format is in ARMOR-COMMON, docs/CONTRACTS.md, and its vectors in conformance/signatures/alarm_state.json). `seq` is the time in
  * milliseconds and only goes up. The copy changes nothing the server itself does: it ignores a state whose signature is its own.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

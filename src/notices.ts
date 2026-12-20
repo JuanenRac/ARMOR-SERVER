@@ -3,7 +3,7 @@
  * and shown in the history and on the screens: it is only not sent to the phones and to the other places the alarms go. Critical alarms, the duress PIN, the panic button and escalations are
  * told whatever the minimum. Repeated lesser alarms are held for a moment and told as one summary. A device of the network an administrator silenced raises no notice for the ports it opens.
  * The settings are kept in `notice-settings.json` of the data directory; each person may raise or lower the minimum of their own phones.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

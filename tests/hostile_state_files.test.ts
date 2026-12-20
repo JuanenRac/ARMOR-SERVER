@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Every file the server keeps may be damaged, cut short, emptied or replaced by something of another shape (a full disk, a power cut, a hand edit): the server must still
 // start, with that part empty, and must not take the others down with it.
 import assert from "node:assert/strict";

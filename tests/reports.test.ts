@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The summary of a day and the activity heat map: off by default, only for administrators and operators, nothing of the server's secrets given to the Python commands and nothing of what they
 // say on their error output given back, and the answer checked before it leaves. The matrix is role x switch x whether the data exists.
 import assert from "node:assert/strict";

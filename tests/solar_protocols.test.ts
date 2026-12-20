@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The catalogue of the equipment protocols: the server's table is ARMOR-COMMON's, and every inverter family points at a variant a node knows.
 import assert from "node:assert/strict";
 import fs from "node:fs";

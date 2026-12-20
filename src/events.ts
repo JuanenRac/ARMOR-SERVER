@@ -2,7 +2,7 @@
  * A.R.M.O.R. event history: what changed and when (alert level, node status,
  * security mode). One JSON line per event in the data directory with rotation,
  * plus a bounded in-memory window for the API. Never holds a secret.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

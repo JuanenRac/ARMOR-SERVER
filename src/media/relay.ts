@@ -1,7 +1,7 @@
 /**
  * Live-video relay: one FFmpeg process per camera turns RTSP into MJPEG for
  * every viewer of that camera. The RTSP source stays inside this process.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";

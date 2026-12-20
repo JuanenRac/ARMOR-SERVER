@@ -3,7 +3,7 @@
  * `requireAdmin` is administering, so one added tomorrow is closed from outside by default. With the policy `operate` the administrator may still look (except at the secrets) and
  * may do the few things that operate the house (arm and disarm, switch a circuit, change the arming mode); with `view` nothing of it is open. The policy `full` and the house itself
  * are not touched. The option `remote.gate_by_route` turns this gate off (on, the default).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 
 /** The routes with `requireAdmin` that operate the house and stay open to an administrator from outside under the policy `operate`: `METHOD /pattern` as the route is written. */

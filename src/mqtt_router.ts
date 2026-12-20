@@ -1,7 +1,7 @@
 /**
  * One table of what the server listens to on the broker: for each kind of message the topics to subscribe to, how the node is named by the topic, how the body is read, and what is done
  * with it. The rule is the same for all of them - the broker's access list lets a node write only its own topics, so a body that names another node is refused - and it lives here once.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { MqttClient } from "mqtt";
 import { forwardCompatible } from "./contracts.js";

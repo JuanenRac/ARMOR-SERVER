@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The second factor under pressure: wrong codes wait longer and longer, an expired or unknown challenge gives nothing, a stolen password is not a new proof from outside
 // the house when the second factor is on, and ending the other sessions leaves only the current one.
 import assert from "node:assert/strict";

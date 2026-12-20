@@ -11,7 +11,7 @@
  * difference, the transcript the node sent, already without the password) so that the history can show who did what to which battery and how it ended.
  * What it does not do: decide anything about the battery. An accepted order is not an operation that worked; only the node's final answer, with its read-back, says that.
  * Nothing here has ever been connected to a node that writes to a battery.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { AuditLog } from "./audit.js";

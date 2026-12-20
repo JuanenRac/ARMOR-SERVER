@@ -2,7 +2,7 @@
  * The logins an administrator keeps for the web administration of the devices of the network (a router, a camera, a NAS), so that "look at it with its login" can be ordered
  * without typing them again. They are kept encrypted (AES-256-GCM, a key derived from the same secret as the cameras', under its own label) in a file written atomically, are
  * never sent to Studio (only the user name and the fact that there is one), and leave the server only inside one `inspect` order to the node, handed out once.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";

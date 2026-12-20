@@ -8,7 +8,7 @@
  * says on its error output is never passed on (it can name a path), and what it prints is checked before it leaves: the summary must have exactly the keys of a report. The heat map is asked of
  * the live service of ARMOR-VISION, which keeps the activity engine in memory (a GET with nothing of this server in it, to the loopback address unless `vision.service_remote` is on; with a token, ARMOR_VISION_SERVICE_TOKEN or its file, sent to that service and to nobody else), and a map
  * that says it holds a picture is refused. Anything that is not understood is a 502, never a partial answer.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { execFile } from "node:child_process";
 import fs from "node:fs";

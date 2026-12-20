@@ -1,7 +1,7 @@
 /**
  * A.R.M.O.R. event projection: the current state of the perimeter, the events
  * that describe its changes, and (through an adapter) its persistence.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Health, Info, RadarTrack, Telemetry } from "./contracts.js";
 import type { ArmorEventBody, NodeStatus } from "./events.js";

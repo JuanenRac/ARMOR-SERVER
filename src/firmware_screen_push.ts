@@ -8,7 +8,7 @@
  * it is an image of the screen's program, it is of a size the screen's application slot takes, and it is newer than what the screen runs. The screen itself checks the signature, the
  * board and the version again, writes the image to its OTHER slot, starts it only when everything holds and goes back to the previous slot by itself when it does not start: so a
  * transfer that breaks half way leaves the screen on the version it had. One job at a time.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import { versionOlder } from "./firmware.js";

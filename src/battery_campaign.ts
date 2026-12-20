@@ -3,7 +3,7 @@
  * order; every step is an ordinary battery operation (battery_write.ts) with all its locks: `check` arms a firmware update for exactly the serial number of the current module (a console
  * with another battery answers serial_mismatch and nothing happens), `execute` confirms it with the serial typed again. A module that fails, a doubtful chip or an image that does not fit
  * stops the campaign; nothing forces it. The campaign is kept in a file so that it can be taken up later. Nothing here has run against a real battery.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { AuditLog } from "./audit.js";

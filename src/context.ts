@@ -2,7 +2,7 @@
  * The shared context every route module receives: configuration, stores and
  * the two authorisation checks. Building it in one place keeps the routes small
  * and lets tests assemble an isolated server.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import type { RequestHandler } from "express";

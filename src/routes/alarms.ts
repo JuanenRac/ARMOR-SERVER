@@ -1,7 +1,7 @@
 /**
  * Alarms (list, acknowledge), automations (list, create, edit, delete, run now), the system mode for a signed-in operator, and the site
  * design kept on the server.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Response } from "express";
 import type { AppContext } from "../context.js";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The arming profiles: the parser against the shared vectors, the store (defaults, the list as a whole, the reserved ones, conflicts, a restart), the way a profile travels inside the arm
 // command (only to a node that understands it, always the contract's command), how loudly the server tells people, and the routes. No alarm node exists on a board yet: the states here
 // are made by the tests.

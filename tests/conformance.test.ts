@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The TypeScript boundary must accept and reject exactly what the published
 // contracts (ARMOR-COMMON/conformance) accept and reject.
 import assert from "node:assert/strict";

@@ -8,7 +8,7 @@
  *   GET  /api/v1/admin/update-bundle           the switch, the file that was looked at and waits for an answer, and what happened the last time
  *   POST /api/v1/admin/update-bundle/upload    the file (application/octet-stream): it is checked and what it would change is answered; nothing is installed
  *   POST /api/v1/admin/update-bundle/install   installs what was looked at: its identifier, a recent proof of identity and, in the header X-Armor-Maint-Totp, the administrator's one-time code
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

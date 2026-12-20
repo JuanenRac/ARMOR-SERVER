@@ -3,7 +3,7 @@
  * ARMOR_HEARTBEAT_INTERVAL_S seconds. A service outside the house (healthchecks.io, ntfy, a Home Assistant webhook) that stops hearing it tells the owner that the server is
  * down, which nothing inside a dead server can do. The request carries nothing of the installation: no name, state or token, only the address itself (which may hold the
  * secret path some of those services use, so it is never shown, logged or put in the settings). A failure is counted and never reaches what the server does.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type HeartbeatState = { enabled: boolean; configured: boolean; last_ok_at: string | null; last_error: string | null; sent: number; failed: number };
 

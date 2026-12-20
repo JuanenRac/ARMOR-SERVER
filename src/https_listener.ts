@@ -5,7 +5,7 @@
  * - A certificate that is not there yet is waited for, and a renewed one is taken without a restart; neither ever stops the HTTP port.
  * - Cookies are not tied to a port, so this listener keeps its session cookies under names of their own (`__Host-` / `__Secure-`, always Secure): translated here, at the edge.
  * - No Strict-Transport-Security is sent from it: the browser would then refuse the HTTP port of the same name.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";

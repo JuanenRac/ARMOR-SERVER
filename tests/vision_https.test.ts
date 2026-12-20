@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * The token for the vision service never goes in clear to another machine: with the service allowed to be remote and a token held, a plain-http address
  * of a host that is not this machine is refused when it is saved, and a request to such an address (saved before the rule) never leaves. Loopback stays plain http.

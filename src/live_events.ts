@@ -5,7 +5,7 @@
  * is never announced. `version` goes up with every notice of the server (for a design it is the revision that was saved), so a client can tell it missed some and read everything again.
  * A client that does not know a type ignores it (the older ones only know `state`), and polling stays as the slow safety net. A burst of notices about the same thing is one notice
  * (the newest) per window. The administrator can turn the notices off (`live.events`); the channel then carries the state only, as before.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const LIVE_KINDS = ["alarm", "device", "solar", "network", "design"] as const;
 export type LiveKind = typeof LIVE_KINDS[number];

@@ -3,7 +3,7 @@
 *****************************************************************************
 * A.R.M.O.R. - armor_project_tool.py
 * Shared build, test, run and release-version workflow for A.R.M.O.R. repos.
-* Copyright (C) 2026 JuanenRac (Electro Hobby 3D)
+* Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 * GPL-3.0-or-later - see LICENSE
 *****************************************************************************
 """

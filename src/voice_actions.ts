@@ -2,7 +2,7 @@
  * What the commands of the voice gateway that ask - the alarms, the nodes, the cameras, the radars, the solar equipment, the consumption, the network, the time, the help - answer
  * from what this server already knows, and the one that does (the lights on and off) - told in the language of the person. Arming, disarming, the state and the silence of the
  * alarms are in routes/voice.ts. Nothing here reads more than the person could read in the console.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AppContext } from "./context.js";
 import { spokenResult, type VoiceLanguage } from "./voice.js";

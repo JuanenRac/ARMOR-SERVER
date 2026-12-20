@@ -2,7 +2,7 @@
  * Administration from Studio: the A.R.M.O.R. services (state, start, stop, restart), their settings files, the accounts of the MQTT broker, and
  * the one-step adoption of a field node (its broker account made and written into the node). Administrators only, every action in the audit trail.
  * Nothing here is privileged: the privileged part is the admin agent (ARMOR-DEVOPS), which this file asks over a Unix socket and which can do only a closed list of things.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request, type Response } from "express";
 import type { AppContext } from "../context.js";

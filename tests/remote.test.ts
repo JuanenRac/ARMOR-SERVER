@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Using the server from outside the house: where a request comes from, the second factor, the sessions of a person and the new proof the critical actions ask for.
 import assert from "node:assert/strict";
 import test from "node:test";

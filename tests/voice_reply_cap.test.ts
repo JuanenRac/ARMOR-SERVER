@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /** A voice gateway's answer is read up to a limit: a longer one, declared or not, is refused without being held in memory, and a normal one is read whole. */
 import assert from "node:assert/strict";
 import http from "node:http";

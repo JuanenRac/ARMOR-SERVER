@@ -1,7 +1,7 @@
 /**
  * The countries each person has signed in from outside the house, kept in the data directory so that a restart does not forget them. The first country of a person is just learned (there is
  * nothing to compare it with); a different one afterwards is "new" once, and is learned too, so it is told one time and not at every sign-in.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

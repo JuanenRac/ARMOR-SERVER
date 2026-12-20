@@ -12,7 +12,7 @@
  *   - node_wifi_jam        a radar node suspects the Wi-Fi is being jammed.
  * A report is information: it never moves anything. A node that falls silent is the business of the checks that already exist (the radar's heartbeat, the state of each family);
  * here it is only shown as "no report" after a few minutes.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { checkAgainstContract, onlyKnown, record } from "./contracts.js";
 import type { MaintenanceReason } from "./node_control.js";

@@ -10,7 +10,7 @@
  *   - the token never leaves this object: it is not in a response, an audit line, the history, a log or the file the operations are kept in.
  * What it does not do: decide anything about a node. An order that was sent is not an order that was done; only the node's own answer says that, and for a restart only its next report.
  * There is no operation that erases a node's settings, none that puts it to deep sleep and none that sets a wake timer: the contract has no such word.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { AuditLog } from "./audit.js";

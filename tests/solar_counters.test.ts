@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The counters of the life of a battery module (what its console prints in `stat`): they are checked on arrival, and a protection counter that goes up is told.
 import assert from "node:assert/strict";
 import path from "node:path";

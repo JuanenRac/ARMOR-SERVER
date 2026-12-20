@@ -1,7 +1,7 @@
 /**
  * The areas to ignore that the observation service proposes (a tree that waves, a road) while the setting `ai.learn` is on. One proposal waits per camera until an administrator accepts it
  * (its rectangles are added to the areas the camera ignores) or rejects it (it is dropped and the same rectangles are not proposed again). Nothing is applied by itself.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

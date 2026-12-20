@@ -1,7 +1,7 @@
 /**
  * A.R.M.O.R. camera model: the stored connection, its public projections and
  * strict validation of operator input.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type CameraSecrets = { username: string; password: string };
 

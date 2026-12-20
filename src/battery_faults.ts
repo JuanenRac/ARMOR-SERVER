@@ -2,7 +2,7 @@
  * What is wrong with a battery module, in three levels, from what the node sends: a notice (the battery's own "High" or "Low": not an alarm), a protection or an alarm (OV, UV, OC,
  * temperature, and any word that is not known: nothing a BMS says is hidden) and a fault of the battery's electronics (SysError, or cells it does not read). The words are the
  * battery's own. A cell that reads 0 V is a fault when the node says so (`cells_unread`) or when it reads 0 V in two readings in a row: one spoiled reading is not a fault.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { SolarModule } from "./solar.js";
 

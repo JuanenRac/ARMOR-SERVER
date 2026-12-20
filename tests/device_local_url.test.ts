@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // With devices.refuse_local_command_url on, a device order cannot point at the machine of the server itself; what is saved stays.
 import assert from "node:assert/strict";
 import path from "node:path";

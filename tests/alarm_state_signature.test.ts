@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The signed copy of an alarm state: the bytes are the ones the shared vectors of ARMOR-COMMON hold, the key is made only when it is needed, the copy is made only while the setting is on,
 // and the server does not take its own copy as a new state.
 import assert from "node:assert/strict";

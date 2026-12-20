@@ -7,7 +7,7 @@
  *   GET    /api/v1/apps/:app/apk              the file (app: phone or watch)
  *   POST   /api/v1/admin/apps/upload          an APK (application/octet-stream), optionally with its published SHA-256 in X-Armor-Sha256
  *   DELETE /api/v1/admin/apps/:app            removes the one that was uploaded
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

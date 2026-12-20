@@ -2,7 +2,7 @@
  * The binary voice turn between the wall panel and this server: a `multipart/form-data` request with the audio as raw bytes (and an optional `meta` part), and the `multipart/mixed` answer with the spoken
  * reply as a part instead of base64. The rules (parts, framing, limits, errors) are ARMOR-COMMON's contract (docs/CONTRACTS.md, "Voice turn"); this reader is checked against the same byte-level
  * cases as its reference (`armor_common.voice`). It is strict on purpose: exactly the parts of the contract, each once, the headers it needs and nothing else, and the sizes checked before anything is copied.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 

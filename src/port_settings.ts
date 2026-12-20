@@ -2,7 +2,7 @@
  * Changing the settings a solar node keeps for a battery port: the chemistry of its cells, the nominal voltage of the pack and the cell limits it judges them by (what the node's own
  * web panel edits). Nothing is sent to a battery. Off unless the security option solar.port_settings is on; the node and the broker have to allow it too. The order is checked against
  * the shared contract, published once (never retained) and followed until the node answers or a time runs out. The list is kept in memory: the audit trail is the record that stays.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { SolarPortSettingsCommand, SolarPortSettingsResult } from "./armor-contracts.js";

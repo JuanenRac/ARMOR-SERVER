@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * The security options an administrator can turn on or off from Studio, kept in `security-settings.json` with the rest of the server's data. Each has a default that is the way the
  * server always behaved (or the more careful way when the option is new and nothing depends on it), a closed list of values, and a rule about who may change it (an administrator,

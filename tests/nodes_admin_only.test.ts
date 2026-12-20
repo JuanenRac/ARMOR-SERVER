@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // With nodes.admin_only_changes on, forgetting a node and replacing the rules of the zones are an administrator's; off (the default) an operator may, as it always was.
 import assert from "node:assert/strict";
 import fs from "node:fs";

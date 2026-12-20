@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A browser that leaves while the panel of a node is still answering must not leave the server holding the connection to the node open.
 import assert from "node:assert/strict";
 import http from "node:http";

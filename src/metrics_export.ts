@@ -2,7 +2,7 @@
  * The numbers of the server in the text form that Prometheus (and anything that reads that form) scrapes: the machine, the nodes, the alarms and what the broker handed over,
  * per topic. Read only, and no name, address, token or message text is ever in it: only counts and sizes. The route is off until an administrator turns on the option
  * `metrics.prometheus` in Studio, and it answers only to the bearer token the server was given in its environment (ARMOR_METRICS_TOKEN or ARMOR_METRICS_TOKEN_FILE).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IngestEntry } from "./ingest_log.js";

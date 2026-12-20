@@ -1,7 +1,7 @@
 /**
  * Push to the phones through Firebase (see ../push_fcm.ts): a phone registers the token of its app with its signed-in session (a viewer too: it is the family's phone that wants the
  * alarms), takes it back when the person signs out, and an administrator asks whether it is on and how many phones are registered. It is only on when the installation has its own service account.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";

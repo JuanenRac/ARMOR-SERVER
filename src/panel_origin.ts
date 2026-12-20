@@ -5,7 +5,7 @@
  *
  * The way in is a ticket: the administrator asks the API for one (it checks the session, the proof of identity and the panel), it is good for one use and a few seconds, and the
  * panel origin exchanges it for a cookie of its own, valid for that node only, and sends the browser on to the panel with the ticket gone from the address.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";

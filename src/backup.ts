@@ -12,7 +12,7 @@
  * The settings file `backup.json` also holds `allowed_roots` (the places a destination may be under; /media, /mnt and /run/media at first): it can only be changed by editing the file, never
  * from the console. A destination outside them, or one with `..` in it, is refused. With `require_mount` (the default) the destination must be on another device than the data
  * directory, so that a USB drive that was not plugged in does not fill the disk of the machine.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

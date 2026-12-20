@@ -2,7 +2,7 @@
  * Camera routes: configuration, discovery, PTZ, live video and evidence
  * capture. Every route that configures, moves, captures or records needs an
  * operator; live video also accepts a short-lived camera-bound ticket.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { CaptureSettingsInvalid } from "../capture_on_detect.js";
 import { IgnoreZonesInvalid } from "../ignore_zones.js";

@@ -3,7 +3,7 @@
  * same window and the evidence files made in it (camera, name, size, time and SHA-256, never the picture itself), signed with the same key as a proof of custody. Anyone who has the
  * server can ask whether the document is genuine and whether a file still has the digest it lists. Read only; it holds no password, token or camera login, and the audit lines are the
  * ones the server keeps (who did what, never the content of a request).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";

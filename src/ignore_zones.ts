@@ -2,7 +2,7 @@
  * The parts of a camera's picture that the observation service must not look at: a tree that waves, a road, a screen. Each camera has up to sixteen rectangles, as fractions of the
  * picture (x, y, width, height from the top left), set in Studio by an administrator and handed to the observation service with the camera, which takes those pixels out of its
  * movement detection. Nothing is drawn on the video and nothing is cut from it: the pictures, the recordings and the photos stay whole.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

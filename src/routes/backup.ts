@@ -5,7 +5,7 @@
  *   POST /api/v1/admin/backup/run      make a backup now
  *   POST /api/v1/admin/backup/verify   prove a backup: open it, check every hash and write it to a temporary folder that is removed (the newest, or `name`)
  * While the security option `admin.backup` is off (the default) the three that act answer 403 `backup_disabled` and the first says so. The passphrase is never returned, kept or written to the audit trail.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import type { AppContext } from "../context.js";

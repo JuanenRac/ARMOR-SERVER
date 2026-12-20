@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * Every parser of a message or a document that the server takes from outside is fed deterministic garbage: whatever it is given it must either answer or refuse with
  * its own error, never crash with a TypeError or a RangeError of the language (an unguarded property read) and never hang. The generator is seeded, so a failure repeats.

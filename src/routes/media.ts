@@ -1,7 +1,7 @@
 /**
  * Evidence routes: catalogue, playback, protection, chain-of-custody hash and
  * deletion. All of them need an operator.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request, type RequestHandler } from "express";
 import fs from "node:fs";

@@ -5,7 +5,7 @@
  *   GET  /api/v1/admin/firmware/screen-push        whether it is on, the screens it can reach (registered panels over https whose certificate is trusted) and the last job
  *   POST /api/v1/admin/firmware/screen-push        {panel_id, store_id, panel_user, panel_password}: starts the job (202 {id}); the login of the screen is used for the job only
  *   GET  /api/v1/admin/firmware/screen-push/:id    how the job is going
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import path from "node:path";
 import type { Express, Request } from "express";

@@ -6,7 +6,7 @@
  *    person or a device typed reaches the speech engine, and the number of different sentences is finite (so they are cached).
  *  - A sound is a 16 kHz, 16-bit, mono PCM WAVE file, nothing else: it is parsed here byte by byte, only its samples are kept (the file itself is thrown away), its size and its duration
  *    are limited, and a silent one is refused. What is stored is raw samples, never something that could be run.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";

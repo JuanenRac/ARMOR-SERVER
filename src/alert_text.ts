@@ -1,7 +1,7 @@
 /**
  * What an alarm says, in words, for the places that show text to a person (Telegram, the notification of Home Assistant): the same events as alertMessageFor() in notify.ts,
  * told in the language the installation asks for (ARMOR_ALERT_LANGUAGE; Spanish when it is not set).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AlertMessage } from "./notify.js";
 import { alarmCodeWords } from "./alarm_codes.js";

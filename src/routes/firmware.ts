@@ -2,7 +2,7 @@
  * Firmware of the field nodes, from Studio: upload an image (or take the newest release of the node's repository on GitHub) and update one node, or every node of a kind,
  * one at a time, with the login of the nodes' own panel - used for the job only, never kept and never written in the audit trail. Administrators only.
  * See ../firmware.ts for how a node is updated.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request } from "express";
 import type { AppContext } from "../context.js";

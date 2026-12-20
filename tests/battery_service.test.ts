@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /** The battery service mode: off by default, checked before it is sent, followed with a simulated node, and the book of batteries by serial number. */
 import assert from "node:assert/strict";
 import fs from "node:fs";

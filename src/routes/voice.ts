@@ -2,7 +2,7 @@
  * Written and spoken commands from the console and the phone: POST /api/v1/voice/command takes what the person said (as text), asks the voice gateway what it means
  * (see ../voice.ts) and carries out what was accepted - arm, disarm, say the state, silence the alarms - with the session of the person, in the audit trail. Arming and
  * disarming need a second turn: the first answers `confirmation-needed` with a token, the second repeats the phrase with it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request } from "express";
 import rateLimit from "express-rate-limit";

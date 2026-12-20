@@ -6,7 +6,7 @@
  *   DELETE /api/v1/vision/timeline/:id     delete one entry (an administrator)
  *
  * While the option `vision.timeline` is off the list answers `{ enabled: false, days, items: [] }` and nothing is kept. The evidence files are not touched: they follow the retention of the evidence library.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import type { AppContext } from "../context.js";

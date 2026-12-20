@@ -2,7 +2,7 @@
  * A proof of custody for one piece of evidence: what the file is (its size and SHA-256 now), when and by which camera it was made, and every line of the audit trail that touched it
  * (who protected it, who looked at its hash...), all signed by the server. A person can hand it over with the file; anyone who has the server can ask it whether the document is genuine
  * (the signature is a keyed hash, so it cannot be checked without the server's key) and whether the file still has the same digest. Nothing in it is secret.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 

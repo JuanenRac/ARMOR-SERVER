@@ -2,7 +2,7 @@
  * Studio users: who may sign in, with which role, and how their password is kept. Passwords are never stored: only a salted scrypt
  * hash. The first start seeds an administrator from ARMOR_STUDIO_USERNAME / ARMOR_STUDIO_PASSWORD; after that the file in the data
  * directory is the source of truth, so a name or password changed in Studio is not undone by a restart.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";

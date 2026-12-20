@@ -6,7 +6,7 @@
  * so a setting command (POP, PCP, PBT, ^S...) cannot be put together, and neither can the datagram that points a dongle at another server (this server never sends it).
  * The decoders follow ARMOR-NODE-SOLAR's, so a reading through the dongle and one through the node's serial port are the same message. NOTHING here has been tried on a real dongle.
  *
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  *
  * The transport (header, heartbeat, forwarding, device codes and routes) is adapted from ha-dessmonitor (https://github.com/andreas-glaser/ha-dessmonitor), under the MIT License:
  *

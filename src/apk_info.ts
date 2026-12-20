@@ -2,7 +2,7 @@
  * What an APK says about itself, read without running or unpacking it: the application id and the version of its manifest, whether it is an app for a watch, and the SHA-256 of
  * the certificates in its signing block (APK Signature Scheme v2 or v3). The signature itself is not verified here: the system installer of the phone and of the watch does
  * that, and the apps compare the certificate with their own before they offer the file to it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";

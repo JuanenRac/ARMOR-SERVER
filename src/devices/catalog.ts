@@ -2,7 +2,7 @@
  * The kinds of device A.R.M.O.R. knows how to supervise and control, the state each one reports, and what counts as an alarm for it.
  * A device speaks in a few canonical fields, whatever its make or radio: `triggered`, `open`, `on`, `locked`, `tamper` (true / false)
  * and numbers such as `temperature`, `humidity`, `battery`. A device's own payload is translated into these (see `mapping.ts`).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type Severity = "critical" | "high" | "warning";
 

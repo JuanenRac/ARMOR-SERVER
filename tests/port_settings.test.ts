@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /** Changing the settings of a battery port: off by default, checked before it is sent, followed until the node answers. */
 import assert from "node:assert/strict";
 import { test as it } from "node:test";

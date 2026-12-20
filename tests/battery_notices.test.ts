@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Battery alarms told once and discreet, silenced batteries, and a single spoiled reading that must not fix the day's widest gap.
 import assert from "node:assert/strict";
 import path from "node:path";

@@ -2,7 +2,7 @@
  * Where else an alarm is sent, besides the signed webhook and MQTT: a Telegram chat (through a bot of the installation) and Home Assistant (through the address of one of its
  * webhooks, which an automation of Home Assistant listens to). Each channel makes one attempt; the notifier (notify.ts) retries and audits.
  * A secret - the bot token, the id of the webhook - is part of the address it is sent to, so it is never written in the audit trail or in an error.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { alertTitle, type AlertLanguage } from "./alert_text.js";
 import type { AlertMessage } from "./notify.js";

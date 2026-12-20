@@ -2,7 +2,7 @@
  * How the machine the server runs on is doing: the processor, the memory, the temperatures, the disks (the card, a USB stick, an NVMe over PCIe) and the network cards, sampled every
  * few seconds and kept for a few minutes, so that Studio can draw them as a task manager does. Linux reads /proc and /sys (the CM5 and the Jetson); any other system gets what Node
  * itself can say (processor load, memory), and what is not there is simply left out. Read only: nothing here changes anything.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import os from "node:os";

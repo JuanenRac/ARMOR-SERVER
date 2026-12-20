@@ -3,7 +3,7 @@
  * with validated names, capacity and age limits, protection against pruning
  * and a SHA-256 for chain of custody. Camera credentials never enter a file
  * name, a catalogue entry or a log line.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";

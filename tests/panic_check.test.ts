@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The panic phrase on the spoken turn of the wall panel: the voice gateway transcribes and, before it interprets the order, asks this route whether the words are somebody's panic phrase.
 // The answer is always the same; a match only raises the silent alarm (option on, once per quiet time) and the trail never holds the words.
 import assert from "node:assert/strict";

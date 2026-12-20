@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A panel that does not confirm the arming mode is an alarm in the alarm centre (code mode_panel_sync_failed), and arming by the control API or by voice is arming the mode away, with the
 // same panel sync. First what the server did before (characterization), then the matrix and the properties of the alarm, then the routes.
 import assert from "node:assert/strict";

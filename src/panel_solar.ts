@@ -2,7 +2,7 @@
  * What a small wall screen reads of the solar equipment (GET /api/v1/panel/solar and below): the same field names as GET /api/v1/solar, kept well under what the reader of a node takes
  * (64 KB, 4096 values): a list of devices with their main figures, then one device at a time with everything it tells (serial numbers included), and a history
  * of a few points.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { SolarDeviceView, SolarSample } from "./solar.js";
 import { averageSteps } from "./history.js";

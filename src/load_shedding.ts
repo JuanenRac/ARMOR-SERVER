@@ -8,7 +8,7 @@
  * The limits live in the settings file `load-shedding.json`: `limit_w` (shed above it), `restore_w` (switch on again below it: the hysteresis, at least `min_gap_w` under the limit),
  * `hold_s` (how long the draw must stay beyond a limit before anything is done), `step_s` (the least time between two actions) and `loads` (up to 16 devices, the first is the first to
  * be shed). A reading that is old or missing does nothing; turning the option off, or removing a load from the list, switches back on what was shed.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

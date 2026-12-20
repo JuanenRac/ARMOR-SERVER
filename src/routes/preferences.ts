@@ -1,7 +1,7 @@
 /**
  * Per-account interface preferences: language, theme, the saved weather place. Tied to the signed-in
  * user, not the browser, so they travel with the person regardless of which address reached the server.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import type { AppContext } from "../context.js";

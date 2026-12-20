@@ -2,7 +2,7 @@
  * A secret sealed for one node. The login of a device of the network crosses plain HTTP to the node that inspects it, so it is sealed with a key made from that node's own token:
  * a keystream from HMAC-SHA256 (nonce and block counter) xor-ed over the text, and an HMAC-SHA256 tag over nonce and cipher text that is checked before anything is opened. The node
  * opens it with the Python standard library alone (ARMOR-NETWORK, seal.py); both sides must give the same bytes for the same input, and a test holds the format.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 

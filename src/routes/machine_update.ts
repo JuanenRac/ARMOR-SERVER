@@ -3,7 +3,7 @@
  * against the newest release; nothing changes) and hands out a plan; the second is the APPLY, which wants that plan, the name of the project typed again, a recent proof of identity
  * (`requireElevated`) and the administrator's one-time code, which is passed on to the agent and never kept. Off unless ARMOR_CM5_UPDATE=1. Administrators only, every call in the audit
  * trail, at most one apply every five minutes, and the agent forces the signature policy `require`: what is not signed is never put in place. Nothing here runs a command.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, Response } from "express";
 import type { AppContext } from "../context.js";

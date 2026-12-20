@@ -3,7 +3,7 @@
  * nothing shows on the phone or the panel, the mode is not touched, and the answer is the same `{ ok: true }` whether an alarm was raised or the quiet time of that person had not ended.
  * While the option `client.panic_gesture` is off (the default) the route answers 404, as if it did not exist, so the apps do not offer the gesture and a probe learns nothing. Only a person with
  * a session of their own can do it (not a service token). The quiet time is `voice.panic_cooldown_s`, per person; only the fact is written to the audit trail.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";

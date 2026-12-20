@@ -2,7 +2,7 @@
  * The latest diagnostic package and the latest log each node delivered when an administrator asked for them (a `diagnostics` order with `detail` package or log). They are kept in memory only: a
  * restart of the server forgets them, and nothing here is written to a file. What is kept is exactly what the strict reader accepted (see node_diag_contract.ts), so a member a node added on its
  * own is not here; a diagnostic token (see diagnostic_tokens.ts) reads this and nothing else of the node.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { DiagnosticPackage } from "./node_diag_contract.js";
 

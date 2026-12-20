@@ -2,7 +2,7 @@
  * The energy of every electrical channel, day by day. The meters (the PZEM family) count energy since they were last reset and wrap to zero at 9,999.99 kWh, and a node can lose power and
  * start from zero: summing what a reading says would be wrong at exactly those moments. This keeps the last reading of each channel and adds up only the difference between two readings,
  * so a counter that wraps or is reset adds what it counted since, never a negative day and never the whole total again. A day is a calendar day of the server's clock.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const METER_WRAP_KWH = 9999.99;
 const KEEP_DAYS = 400;

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The readings of the ARMOR-NODE-ELECTRICAL nodes: the parser against the shared vectors, the store, and the routes.
 import assert from "node:assert/strict";
 import fs from "node:fs";

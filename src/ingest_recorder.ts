@@ -4,7 +4,7 @@
  * It writes only while the option ingest.recording is on (off by default), keeps the file under a size limit and rotates it (ARMOR_INGEST_RECORD_MAX_BYTES, ARMOR_INGEST_RECORD_FILES),
  * and never writes what looks like a secret: orders to the nodes are not copied at all, and a field named like a token, a key, a password or a PIN is left out of the copy.
  * A serial number (of a battery module or an inverter) is private: the copy has a row of zeros in its place, so the message can still be played.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

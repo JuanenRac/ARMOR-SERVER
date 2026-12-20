@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The state of the local network that the ARMOR-NETWORK nodes report: the parser against the shared vectors, the store (events told once, outages kept), the notes of the
 // devices, the alarms, and the routes.
 import assert from "node:assert/strict";

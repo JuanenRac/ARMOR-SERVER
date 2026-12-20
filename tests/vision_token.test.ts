@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The optional token of the live vision service: given by the environment or by a file (never in the settings), sent only to the service the settings name, never shown in the settings,
 // the audit trail or an error, and shown to Studio only as "there is one" or "there is none".
 import assert from "node:assert/strict";

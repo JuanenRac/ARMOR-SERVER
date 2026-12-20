@@ -1,7 +1,7 @@
 /**
  * The PIN that stands between a signed-in user and a disarm, for every route that can disarm (the mode of the system, and a command to an alarm node) and for silencing the siren of a panel: the PIN of the user is asked
  * whenever the user has one (setting alarm.disarm_pin: `if_set`, the default), never (`never`), or also of a user without one, who then cannot disarm (`always`, or ARMOR_DISARM_PIN=required, which wins over the setting). The duress PIN lets the disarm through and raises a critical alarm in silence.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AppContext } from "../context.js";
 

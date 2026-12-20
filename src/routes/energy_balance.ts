@@ -3,7 +3,7 @@
  *   GET /api/v1/electrical/balance   production, consumption, import, export, self-consumption and autarky now, the findings that are open and the settings (operators and administrators)
  *   PUT /api/v1/electrical/balance   the settings (an administrator; a new proof of identity from outside the house)
  * While the option `electrical.balance` is off (the default) both answer 404 `balance_off`: nothing is worked out or watched.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import type { AppContext } from "../context.js";

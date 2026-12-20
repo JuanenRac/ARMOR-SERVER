@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Controlling the nodes from Studio and the phone: the shared vectors, the words of the contract, the rolling schedule, every operation of the service from the arm to the node's answer with a
 // fake broker, the refusals, the one-time token (never in an answer, a log, the history or the file), the restart that comes back or does not, maintenance, persistence and the routes.
 import assert from "node:assert/strict";

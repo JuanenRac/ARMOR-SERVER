@@ -7,7 +7,7 @@
  * the request says nothing) or is revoked. What it cannot do: order anything to any node, change anything, read another node, read anything of the house (alarms, cameras, users, settings),
  * issue or revoke a token, or reach the panel of a node. It never reaches a node at all: it reads what the server already holds.
  * Every issue, revocation, first use (and one use in ten minutes after that) and every refusal goes to the audit trail and the History; the token itself goes nowhere.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { AuditLog } from "./audit.js";

@@ -2,7 +2,7 @@
  * The health of the nodes, in the same words for every family: a node sends its report to POST /api/v1/node-health (or over MQTT to armor/health/{node}); an operator reads them all,
  * one node with its history and its restarts, and an administrator can forget a node that was taken away. Reading never moves anything; the warnings the reports raise are in the alarm
  * centre (see ../node_health.ts for what is judged and how).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";

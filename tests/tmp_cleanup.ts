@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Loaded before every test file (see the "test" script of package.json): every folder that a test makes in the temporary folder of the system
 // with fs.mkdtempSync is removed when the process of that test file ends, so a run leaves nothing behind. tests/helpers.ts does the same for tempDir().
 import fs from "node:fs";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The second HTTPS listener (ARMOR_HTTPS=1): off by default, HTTP untouched, its own session cookies, Studio's HTTPS page admitted, WSS, and a certificate that arrives or changes later.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
