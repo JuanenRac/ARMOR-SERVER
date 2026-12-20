@@ -2,7 +2,7 @@
  * A.R.M.O.R. audit trail: one JSON line per security-relevant action, written
  * to the data directory and to the console. Never records a secret, a camera
  * password, a token or a stream URL.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

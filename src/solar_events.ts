@@ -2,7 +2,7 @@
  * The event log of the battery modules, as far as the solar node has read it: a node asks each module for the newest entry of its own log now and then, so a message carries one entry
  * per module (last_event). Here every entry that is new (a different item index) is kept, newest first, with the time the server saw it, so Studio and the app can show a short log
  * that is read-only and keeps the console's own words (the mnemonics of the protections are never decoded). The log is bounded in modules, in entries and in time.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { SolarEvent, SolarMessage } from "./solar.js";
 

@@ -6,7 +6,7 @@
  *   vision.heatmap  GET /api/v1/vision/counts  the crossings of the counting lines of each camera, as numbers, counted by ARMOR-VISION
  *
  * With its switch off a route answers 404 to everybody who may ask, whatever the data. A viewer, a wall panel and a service with its own token are refused before anything is read.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, Response } from "express";
 import rateLimit from "express-rate-limit";

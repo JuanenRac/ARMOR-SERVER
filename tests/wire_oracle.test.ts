@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The readers of the messages against the oracle of ARMOR-COMMON: the verdict of the Python validator for the valid vectors and seeded mutations of them (conformance/wire_cases.tsv).
 // The generated parsers (src/armor-parsers.ts) must agree on every case, and each reader written by hand for a message must accept what the contract accepts.
 import assert from "node:assert/strict";

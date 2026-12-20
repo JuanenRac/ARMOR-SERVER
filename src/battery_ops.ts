@@ -1,7 +1,7 @@
 /**
  * Writing to a Pylontech battery, the server's part that needs no state: the values of an operation checked against the table, the answers of a node read strictly, the header of a
  * firmware image, and the small pieces of text work (the difference between two reads, the state an output had).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash } from "node:crypto";
 import { BATTERY_CATALOG } from "./battery_catalog.js";

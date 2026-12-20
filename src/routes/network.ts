@@ -2,7 +2,7 @@
  * The local network as the ARMOR-NETWORK nodes see it: the state the nodes send over HTTP (over MQTT it arrives in app.ts), what Studio and the phone read (the devices with the
  * names an operator gave them, the internet, the events, the outages, the history), the notes an operator keeps about a device, and the network design drawn in Studio's Network
  * Designer. Observation only: nothing here sends anything to a node or to a device of the network.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express } from "express";
 import rateLimit from "express-rate-limit";

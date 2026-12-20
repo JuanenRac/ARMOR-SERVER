@@ -1,7 +1,7 @@
 /**
  * The still picture a camera gives at its snapshot address, fetched by the server with the camera's own login so that a console never needs
  * (or sees) that login: the address stored for the camera carries none.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";

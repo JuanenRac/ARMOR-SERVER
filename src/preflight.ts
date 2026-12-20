@@ -2,7 +2,7 @@
  * The check before arming: what would make the perimeter blind or noisy the moment it is armed. A radar node that does not answer, an alarm panel that is silent or has a zone open, a
  * camera that does not answer, a door or window that is open, an alarm nobody has seen. Each finding says whether it should stop the person (`block`) or only be known (`warn`).
  * It reads state and changes nothing.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { isTriggered, type DeviceKind } from "./devices/catalog.js";
 

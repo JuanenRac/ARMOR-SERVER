@@ -3,7 +3,7 @@
  * described once (retained, under `<prefix>/<component>/<id>/config`) so that Home Assistant, which reads the same broker, finds them by itself. Optional and off by default
  * (ARMOR_HA_DISCOVERY=1), and read-only: every entity is a sensor or a binary sensor that reads the topic the node already publishes (armor/solar/..., armor/electrical/...,
  * armor/alarm/...), with a value template that picks one field out of the JSON. Nothing here commands anything: Home Assistant can look at the installation and cannot move it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AlarmNodeView } from "./alarm.js";
 import { SOLAR_FAULTS } from "./alarms.js";

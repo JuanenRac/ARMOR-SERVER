@@ -2,7 +2,7 @@
  * The alarm design: the house's alarm drawn in Studio's Alarm Designer (the panels, the sensors of the doors and windows, the sirens, the keypads and how they are joined). It is kept
  * the way the electrical and network drawings are: one document with a revision, so two browsers never overwrite each other silently, and the earlier versions are kept. It is a drawing:
  * nothing here arms, disarms or sounds anything.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express } from "express";
 import type { AppContext } from "../context.js";

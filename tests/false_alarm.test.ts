@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A person can say an alarm was a false alarm (or that it was not): administrators and operators only, audited, kept with the alarm, and counted by the summary of a day, which
 // otherwise infers it from the disarm that ended an intrusion alarm. Written as a characterization of the inference first.
 import assert from "node:assert/strict";

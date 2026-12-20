@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The profile each arming mode arms is checked when the definition is SAVED, against the profiles that exist; a panel the list names that does not exist (yet) is saved and is a failed
 // panel with its alarm at the first arming, never a silent skip.
 import assert from "node:assert/strict";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Solar inverters and batteries: the store, the routes and the alarms they raise.
 import assert from "node:assert/strict";
 import test from "node:test";

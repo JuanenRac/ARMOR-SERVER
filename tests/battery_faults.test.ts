@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The three levels of a battery's states, and a module that does not read three of its cells (invented figures), from the node's message to the alarm.
 import assert from "node:assert/strict";
 import path from "node:path";

@@ -7,7 +7,7 @@
  * panic and tamper never depend on the mode. A mode that defends nothing is refused ("no zones assigned") unless the caller confirms it, so the system is never armed in silence while
  * defending nothing. Going to a mode that defends LESS than the current one is the same act as disarming for the part that was defended and no longer is: it asks for the PIN (setting
  * alarm.mode_downgrade_pin, "required" by default). Disarming always works.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

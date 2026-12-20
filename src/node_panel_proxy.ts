@@ -3,7 +3,7 @@
  * the node being published anywhere. The server decides where the request goes (the address of the node comes from a list kept by an administrator, never from the request, so
  * the proxy cannot be used to reach the router or any other machine), talks to the node over HTTPS pinned to the fingerprint of its certificate, keeps the cookie of the node on
  * its own side (the browser never sees it and the node never sees the cookies of the server) and writes down every change.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import http from "node:http";

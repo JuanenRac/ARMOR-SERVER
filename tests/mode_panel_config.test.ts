@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The owner chooses how the arming modes reach the alarm panels: which profile each mode arms (default away->away, home->stay, night->night) and which panels are asked (default all of them),
 // both kept in the arming-modes document and both behind the existing setting alarm.mode_panel_sync. Characterization of the defaults first, then the document, the engine and the route.
 import assert from "node:assert/strict";

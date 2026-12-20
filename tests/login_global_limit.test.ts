@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // One limit of refused sign-in tries for the whole server, on top of the one per place and the one per person and place.
 import assert from "node:assert/strict";
 import test from "node:test";

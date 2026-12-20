@@ -2,7 +2,7 @@
  * What a Studio session from outside the house may do (ARMOR_REMOTE_POLICY), as one pure decision. The route guards (`requireOperator`, `requireAdmin`) ask it for every request that
  * carries a session from outside, so a route added tomorrow with a guard is covered without a second list; the few routes that have no guard of that kind and are still closed from
  * outside are named in REMOTE_BACKSTOP and covered by one small middleware in app.ts. A test walks every registered route and fails when one of them is in neither place.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { gatePath } from "./gate_path.js";
 import type { RemotePolicy } from "./remote_admin_gate.js";

@@ -2,7 +2,7 @@
  * Second factor for the sign-in: a time-based one-time code (RFC 6238: the six digits of Google Authenticator, Aegis, and the like) and ten recovery codes for the day the phone is lost.
  * The secret of a user is kept encrypted (AES-256-GCM, a key derived from the installation's secret under its own label) in a file written atomically; the recovery codes are kept only as
  * hashes; a code that was accepted once is not accepted again (no replay inside its thirty seconds).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";

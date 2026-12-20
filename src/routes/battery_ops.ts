@@ -1,7 +1,7 @@
 /**
  * Writing to a Pylontech battery from Studio and the phone: arm, execute, cancel, restore and the list of what was done. Every route is for an administrator who proved themselves again a
  * moment ago (the password or the second factor, whatever the origin), and the whole is off unless the server runs with ARMOR_BATTERY_WRITE=1. See ../battery_write.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request, type RequestHandler } from "express";
 import rateLimit from "express-rate-limit";

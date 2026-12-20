@@ -2,7 +2,7 @@
  * The word "home" or "away" that the phone of each signed-in person tells the server (security option `presence.by_user`, off by default). Only the word and the moment it was told are kept:
  * the position of the phone never reaches the server. A word older than a day is not counted (a phone that went silent says nothing). The sum of the fresh words is what the automations with a
  * presence trigger follow: `everyone_away` when there is at least one fresh word and all of them are away, `someone_home` when one is home, `unknown` when there is none.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

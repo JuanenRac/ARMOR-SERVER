@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A camera is made, changed and removed by an administrator only, and a viewer reads the cameras without their login and address.
 import assert from "node:assert/strict";
 import test from "node:test";

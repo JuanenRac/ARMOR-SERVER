@@ -3,7 +3,7 @@
  * would stay at their last state and arming the panel would protect nothing. An administrator links a device of the registry to a zone of a node; every time that device changes, and
  * every `refreshMs` meanwhile (so that a panel that restarts or a lost message heals), the server publishes the zone's state on armor/alarm/{node}/zigbee. The panel takes it only while it
  * does not hold the radio itself (ARMOR-NODE-ALARM, docs/FAILOVER.md). It is information towards the panel and never a command: it cannot arm, disarm or sound anything by itself.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

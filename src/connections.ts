@@ -2,7 +2,7 @@
  * Who connects to the server, and what happens to the system, for the history: the clients (a Studio session, the Android app, the panel of a node, the voice service, anything else) with when each was
  * first and last seen, and the events of both kinds ("connection" and "system" in events.ts). It never holds a password, a token, a cookie, a PIN or a recovery code: a client is described by its kind,
  * the user it signed in as, the version it says it is, and (for administrators only) its address and user agent.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";

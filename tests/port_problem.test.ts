@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // A serial port of a solar node that hears bytes and reads nothing: the line the node writes is read back, kept while the node repeats it, and shown with the node's health.
 import assert from "node:assert/strict";
 import test from "node:test";

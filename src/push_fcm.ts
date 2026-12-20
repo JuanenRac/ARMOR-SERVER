@@ -4,7 +4,7 @@
  * Firebase gave its app (POST /api/v1/push/register, with its signed-in session); the server keeps the tokens in its data directory and drops one that Firebase says is gone. The access
  * token for Firebase is made from the service account's private key (a signed JWT exchanged at Google's token endpoint) and kept for most of its hour. Nothing here is written to a log
  * with a token, a key or an address in it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createSign } from "node:crypto";
 import fs from "node:fs";

@@ -3,7 +3,7 @@
  * readers of both, the rules of a request (which operation needs the node's name typed, how long a pause may last) and the rolling schedule of a restart of every node.
  * The operations are restart, pause, resume, standby, identify, diagnostics, maintenance_on and maintenance_off. There is no operation that erases a node's settings or credentials, none
  * that puts it into deep sleep and none that sets a wake timer: the list below is closed, and the readers refuse every other word.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { checkAgainstContract, integer, onlyKnown, record } from "./contracts.js";
 import { parseDiagnosticPackage, type DiagnosticPackage } from "./node_diag_contract.js";

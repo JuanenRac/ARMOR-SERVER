@@ -4,7 +4,7 @@
  *   GET  /api/v1/ignore-proposals              an operator: the proposals that wait for a decision (empty while ai.learn is off)
  *   POST /api/v1/ignore-proposals/:id   an administrator accepts (the rectangles join the areas the camera ignores) or rejects (dropped, not proposed again)
  * Nothing is applied until an administrator accepts it, and the decision is written in the audit trail.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import rateLimit from "express-rate-limit";

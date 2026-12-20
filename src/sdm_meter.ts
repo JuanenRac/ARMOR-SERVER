@@ -4,7 +4,7 @@
  * them the meter to put on the connection to the grid for the balance of the house. This is the decoder (registers in, a channel of the electrical contract out) and the simulation
  * (a meter whose power and energy are set by the test and whose answer is the bytes a real one would send); the driver in the node's firmware reads the same addresses.
  * Not yet proved on a real meter.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const SDM_REGISTERS = {
   voltage_v: 0x0000, current_a: 0x0006, active_power_w: 0x000C, apparent_power_va: 0x0012, reactive_power_var: 0x0018, power_factor: 0x001E, frequency_hz: 0x0046,

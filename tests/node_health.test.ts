@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The health of the nodes: the parser against the shared vectors, the store (restarts, the four warnings and their levels, what a restart of the server keeps), the alarms the warnings raise
 // and the routes. No node sends these reports yet from a board: the reports here are made by the tests.
 import assert from "node:assert/strict";

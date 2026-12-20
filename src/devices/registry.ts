@@ -2,7 +2,7 @@
  * The device registry: every sensor and actuator A.R.M.O.R. supervises besides the radars and the cameras. It keeps what each one is
  * (kind, radio, where it reports, how to command it) and the last state it reported, tells the rest of the server when a state changes,
  * and marks devices that go silent. Persisted in the data directory; a device's own state is written a moment after it changes.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

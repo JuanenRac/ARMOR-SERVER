@@ -3,7 +3,7 @@
  * opened while armed, a camera or a device that stopped answering, a low battery), stays on the list until someone acknowledges it AND
  * its cause has ended, and is kept afterwards as a record. The centre decides nothing on its own about sirens or lights: that is what
  * automations are for. Persisted in the data directory.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

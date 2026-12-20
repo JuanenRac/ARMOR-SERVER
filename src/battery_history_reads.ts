@@ -6,7 +6,7 @@
  * It only reads: the node checks the command against the console's list of readings and sends nothing else but the keys of the console's pager. Who may ask is the route's business
  * (an operator or an administrator, never a wall panel); here one read at a time per node and port, a limit of points the contract allows, and a read that hears nothing for a while
  * is called timed out, with the points that came. Every request is audited. Nothing here has run against a real battery.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { SolarHistoryPoint, SolarHistoryResult } from "./armor-contracts.js";

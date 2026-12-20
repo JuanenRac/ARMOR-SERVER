@@ -1,6 +1,6 @@
 /**
  * Solar inverters and batteries: the messages the gateway nodes send over HTTP (over MQTT they arrive in app.ts), and what Studio and the phone read.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Response } from "express";
 import rateLimit from "express-rate-limit";

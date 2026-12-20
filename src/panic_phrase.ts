@@ -5,7 +5,7 @@
  *
  * The phrase is compared after a language-independent normalisation (Unicode NFKC, lower case, punctuation dropped, spaces collapsed), so the same phrase is recognised whatever
  * the language of the console, and it can be chosen in any of the eight languages. This file holds only the rules of the phrase; the hash lives in users.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 
 /** The fewest words of a phrase (3), or, for a script written without spaces (Japanese, Chinese), the fewest characters (8): a short phrase is said by accident. */

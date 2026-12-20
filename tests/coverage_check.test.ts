@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The check of the coverage floor (tools/coverage_check.mjs): how it reads the floor, the totals of the report of Node, and what falls under it.
 import assert from "node:assert/strict";
 import fs from "node:fs";

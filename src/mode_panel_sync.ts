@@ -11,7 +11,7 @@
  *     node's own `server.commands`, the broker list), so a refusal there is a failed panel, never a bypass.
  *   - Disarming the server does not disarm a panel (that needs a PIN and is a separate decision): the report is cleared and the panel keeps what it has.
  *   - A report that says `failed` is also an alarm in the alarm centre (mode_panel_sync_failed), open exactly while the report says so; it ends with a new try, a confirmation, a disarm or the setting turned off.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AuditLog } from "./audit.js";
 import type { ArmProfile } from "./arm_profiles.js";

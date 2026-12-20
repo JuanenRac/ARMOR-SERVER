@@ -2,7 +2,7 @@
  * Which radar nodes watch what a camera sees, from the site design: a camera and a radar are placed on the plan (as a percentage of its width and depth), so a radar that stands
  * within a camera's reach (its range plus what the radar itself reaches) covers it. The observation service weighs the movement of a camera against these nodes only, and not against the
  * targets of every radar of the house: a person at the other end of the house must not turn a branch moving in front of one camera into a high alert.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 const CAMERA_REACH_M = 12;   // the default reach of a camera's view in the design
 const RADAR_REACH_M = 6;     // what a radar sees (HLK-LD2450: 6 m)

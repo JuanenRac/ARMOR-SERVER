@@ -1,7 +1,7 @@
 /**
  * The table of the typed operations that write to a Pylontech battery: the same table as ARMOR-COMMON's battery_ops.json (a test compares them), which the node, the server and the
  * clients all follow. Nothing in the server sends a battery a line that is not built from it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const BATTERY_CATALOG = {
  "version": 1,

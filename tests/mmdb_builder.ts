@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * Makes small MaxMind DB files for the tests: a search tree of 24-bit records over the prefixes given, and a data section where every address leads to `{ country: { iso_code } }`
  * (the key "country" is written once and pointed at, so the pointer form of the format is read too).

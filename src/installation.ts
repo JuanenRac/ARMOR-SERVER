@@ -7,7 +7,7 @@
  * the alarm levels REPLACE what is there (the designs keep their versions, so a mistake is one version away from being undone), and everything that is a list of things with an
  * identifier (cameras, automations, devices, solar equipment) ADDS only what is missing and leaves what exists exactly as it is. A part that is not asked for is not touched, and a
  * part that does not check out is reported and skipped without spoiling the others.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { cameraPublic, parseCameraInput, type CameraConnection } from "./cameras/model.js";
 import type { AppContext } from "./context.js";

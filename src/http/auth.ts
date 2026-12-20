@@ -1,7 +1,7 @@
 /**
  * A.R.M.O.R. authentication primitives: constant-time comparison, cookie
  * parsing and bounded, expiring session tables.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";

@@ -1,7 +1,7 @@
 /**
  * The arming profiles (Away, Home, Night, the owner's own): anybody signed in reads them, an administrator replaces the list. A profile is chosen when arming a panel
  * (POST /api/v1/alarm/command with `profile`, see alarm.ts); editing one arms nothing and changes nothing on a panel that is already armed.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import type { AppContext } from "../context.js";

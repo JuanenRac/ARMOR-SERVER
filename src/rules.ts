@@ -2,7 +2,7 @@
  * A.R.M.O.R. alert rules: how long a condition must persist before it
  * escalates, and rectangular zones whose targets are ignored (a road, a tree
  * that sways). Zone coordinates are in the reporting sensor's own frame.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

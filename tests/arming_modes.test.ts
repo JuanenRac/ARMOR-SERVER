@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The arming modes (away, home, night): what the system did before them (characterization, with the modes OFF), then the matrix mode x sensor x event, the properties that must hold
 // whatever the definitions are, and the access control (role, PIN, duress PIN, lockout, audit) of changing the mode.
 import assert from "node:assert/strict";

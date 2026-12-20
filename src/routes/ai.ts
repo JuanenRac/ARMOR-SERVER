@@ -1,7 +1,7 @@
 /**
  * The observation service's routes (ARMOR-SERVER-AI): what it may ask - the context, one tiny grey frame of a camera - and what it may say - an observation, which raises an
  * alarm only while the system is armed. Its own token opens these and nothing else. See ../ai.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import rateLimit from "express-rate-limit";

@@ -1,7 +1,7 @@
 /**
  * The long memory of the readings: a fine history (one sample every few seconds, kept for a day) and, behind it, the same numbers averaged over five minutes and kept for a month, so the
  * charts can reach back days. It is kept in a file and read again when the server starts, so a restart does not empty the charts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

@@ -6,7 +6,7 @@
  * node should see (the logins of the network inspection).
  * The tokens that older versions handed out were HMAC-SHA256(shared ingest token, "armor-node:" + node id). While the strict mode is off they are still taken, but as the shared token
  * is (they prove nothing a board with the shared token could not prove), and the node is listed as one that still has to be given its new token; with the strict mode on they are refused.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

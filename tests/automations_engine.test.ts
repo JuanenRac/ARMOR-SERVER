@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The automation engine on its own, with a fake clock and a recording runner: when it fires, when it must not, and what it refuses to store.
 import assert from "node:assert/strict";
 import fs from "node:fs";

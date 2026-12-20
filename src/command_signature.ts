@@ -12,7 +12,7 @@
  * travels on the broker and is never given to a node: a node holds only the key of its own id, which an administrator reads once with the token of the node (see routes/admin.ts), so a
  * node that is lost or opened cannot sign for another. A node also checks that `timestamp_ms` is recent when it has a valid clock and keeps the recent nonces. With the option off (the
  * default) the commands are published as before, with no signature.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

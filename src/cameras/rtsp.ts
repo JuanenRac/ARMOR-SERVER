@@ -1,7 +1,7 @@
 /**
  * RTSP stream-path discovery: bounded, authenticated DESCRIBE requests that
  * never send a movement command and never put credentials in the request URI.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createConnection } from "node:net";
 import { cameraTarget } from "./host_policy.js";

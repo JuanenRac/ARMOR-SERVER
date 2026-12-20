@@ -5,7 +5,7 @@
  *
  * Format (https://maxmind.github.io/MaxMind-DB/): a binary search tree of `node_count` nodes of two records each (24, 28 or 32 bits), sixteen zero bytes, a data section, and after a marker
  * the metadata map. A record below `node_count` is the next node, equal to it means "nothing here", above it points into the data section. Only what a country needs is read.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import net from "node:net";

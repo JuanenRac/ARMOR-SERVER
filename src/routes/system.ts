@@ -1,6 +1,6 @@
 /**
  * The system page: what the server is, how busy and how full it is, and (for an administrator) the audit trail of who did what.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

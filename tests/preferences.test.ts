@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Per-account interface preferences: what is kept, what is refused, that each person has their own, and that a damaged file never stops the server.
 import assert from "node:assert/strict";
 import fs from "node:fs";

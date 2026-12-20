@@ -6,7 +6,7 @@
  *   - Even when it is on, such a request must have come over TLS (the server's own certificate),
  *     and the server must have strong secrets (control token of 32 characters or more, sign-in password of 12 or more); if not, the answer is 403 `public_access_unsafe` with the reasons.
  *   - Failed sign-ins from outside are counted by address: ARMOR_PUBLIC_LOGIN_ATTEMPTS failures inside ARMOR_PUBLIC_LOGIN_WINDOW_S seconds close that address with 429 until the window passes.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 
 export interface PublicAccessFacts {

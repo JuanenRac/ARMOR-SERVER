@@ -5,7 +5,7 @@
  * `/api/v1/panel/events`, which sends exactly that document (`{ "type": "summary", "summary": {...} }`) when a socket opens and again whenever something in it changed, and nothing else:
  * a panel that listens gets no more than a panel that asks. It is read-only (the panel arms, disarms and acknowledges through the same routes as before) and it is the administrator's
  * to turn off (`panel.live_events`); a panel then goes back to asking.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { AppContext } from "./context.js";
 import type { SolarTotals } from "./solar.js";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * Light load test of the daily log: a log that is full (every day at its event limit) must still take a sample in a small, steady time; the size bound must not make each sample pay for
  * serialising the whole log. The bounds themselves (days, bytes, events per day) must keep holding under a long run of samples.

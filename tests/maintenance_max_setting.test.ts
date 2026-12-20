@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The cap on the maintenance a node may announce is a setting of Studio (nodes.maintenance_max_s): its range, its start from the environment, the cut of a longer report and the value in force.
 import assert from "node:assert/strict";
 import test from "node:test";

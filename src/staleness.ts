@@ -1,7 +1,7 @@
 /**
  * The silence of a node, the same rule for every family that keeps what its nodes last said (electrical, alarm, network, solar): an entry that has said nothing for longer than the time
  * it is allowed to be quiet is marked stale and told once; the first message after that brings it back (each store does that where it takes the message).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type Stalable = { stale: boolean; receivedAtMs: number };
 

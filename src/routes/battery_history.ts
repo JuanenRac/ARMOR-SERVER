@@ -1,7 +1,7 @@
 /**
  * Reading the history a Pylontech battery keeps itself, from Studio: ask for it, list the reads and fetch one with its points. On demand only, and it only reads. Asking is for an
  * operator or an administrator (never a wall panel, never a viewer); looking at what was read follows the usual rules of the operator's routes. See ../battery_history_reads.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import rateLimit from "express-rate-limit";

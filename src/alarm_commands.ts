@@ -8,7 +8,7 @@
  *   - the node is not stale, and says in its own state that it accepts commands (`commands_enabled`);
  *   - one command at a time per node.
  * What it does not do: decide anything about the installation. A command that was accepted is not an alarm that is armed: only the node's state says that.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import type { AuditLog } from "./audit.js";

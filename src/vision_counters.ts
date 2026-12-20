@@ -1,7 +1,7 @@
 /**
  * How many events the vision service handed over, by kind (a zone alert, a detection zone, an activity event) and by what the server did with each (raised an alarm, only recorded,
  * ignored), kept in memory since the start and offered as counters on the Prometheus page. Only these fixed names are ever counted, so the page cannot grow with what a camera sees.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const VISION_KINDS = ["alert", "detection", "activity"] as const;
 export const VISION_OUTCOMES = ["raised", "recorded", "ignored"] as const;

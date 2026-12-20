@@ -3,7 +3,7 @@
  *   GET /api/v1/electrical/load-shedding   whether the option is on, the settings, the devices shed now, the grid draw and the log (operators and administrators)
  *   PUT /api/v1/electrical/load-shedding   the settings (an administrator; a new proof of identity from outside the house)
  * The settings can be saved while the option `electrical.load_shedding` is off; nothing is shed until it is on.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import type { AppContext } from "../context.js";

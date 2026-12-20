@@ -1,7 +1,7 @@
 /**
  * Which version of the shared contracts each node says its firmware was checked against, put next to the one this server speaks. The nodes say it in their health report; this is the
  * answer an operator, the doctor of the maintenance tools and Studio read without having to compare the numbers by hand.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type ContractRelation = "current" | "older" | "newer" | "unknown";
 

@@ -1,7 +1,7 @@
 /**
  * Escalation: a critical alarm that nobody has acknowledged after a set number of minutes is told again, once, to every place the alarms go (the webhook, MQTT, Telegram, Home Assistant),
  * worded as unattended, so that it reaches another person or another channel than the first message did. It stops being watched as soon as it is acknowledged or ends.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Alarm } from "./alarms.js";
 import type { AlertMessage } from "./notify.js";

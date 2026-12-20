@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The small modules every other part leans on, tested on their own: the path the gates read, the durable rename and the backup copy, the calendar day in a time zone.
 import assert from "node:assert/strict";
 import fs from "node:fs";

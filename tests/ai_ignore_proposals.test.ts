@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The two options of the observation service (both off by default) and the proposals of areas to ignore: the service proposes, an administrator accepts or rejects, nothing is applied by itself.
 import assert from "node:assert/strict";
 import fs from "node:fs";

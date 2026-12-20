@@ -3,7 +3,7 @@
  * are installed), read from systemd, and the field nodes (radars, electrical nodes, the network node's own reports), read from what they last said. Studio draws them as a list by
  * family, like HYDRA-UMC's services menu. The list itself only reads: starting, stopping, restarting and pausing go through the administration routes. Where there is no systemd (a development machine) the programs are shown
  * as "unknown" and the field nodes are still listed.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";

@@ -1,7 +1,7 @@
 /**
  * Changing the settings of a battery port of a solar node (chemistry, nominal voltage, cell limits): for an administrator who proved themselves again a moment ago, off unless the
  * security option solar.port_settings is on. See ../port_settings.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, RequestHandler } from "express";
 import rateLimit from "express-rate-limit";

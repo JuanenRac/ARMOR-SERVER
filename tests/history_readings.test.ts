@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The long memory of the readings (history.ts), tested directly: the five-minute averages (CoarseTier) and the file that holds a document whole (JsonFile).
 import assert from "node:assert/strict";
 import fs from "node:fs";

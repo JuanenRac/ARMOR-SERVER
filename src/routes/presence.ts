@@ -4,7 +4,7 @@
  *   GET /api/v1/presence/me   the last fresh word of that person
  *   GET /api/v1/presence      an administrator: the people with a fresh word and the sum that the automations with a presence trigger follow
  * When the sum becomes `everyone_away` or `someone_home`, the automations with that presence trigger run. Only the fact that a word was told goes to the audit trail, not the place.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";

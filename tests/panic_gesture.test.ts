@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The hidden panic gesture of the apps: a signed-in person asks for help without anything showing. Off by default (404), the same answer whether an alarm was raised or not, once per quiet time.
 import assert from "node:assert/strict";
 import test from "node:test";

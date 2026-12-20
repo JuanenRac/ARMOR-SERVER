@@ -4,7 +4,7 @@
  *   fine-DATE.jsonl    one point per module every `everyS` seconds, kept for the last day
  *   coarse-DATE.jsonl  five-minute averages, kept `days` days
  * A line is [key, t, voltage, current, soc, temperature, cells], with key = node/device/module.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

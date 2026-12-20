@@ -6,7 +6,7 @@
  * reads what the nodes delivered. A token (`Authorization: Bearer armor-diag-...`, no session, no cookie) can only GET the four routes under /api/v1/diagnostics/nodes, for the nodes it covers;
  * a token on any other route is no credential at all. Everything a token reads is washed a second time of anything that looks like a credential, and the node's own report is shown without the name
  * of the person who last ordered it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";

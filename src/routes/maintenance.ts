@@ -4,7 +4,7 @@
  * Nothing here is privileged: the privileged part is the maintenance agent (ARMOR-DEVOPS), asked over its own Unix socket. The console is a door that is shut twice: the agent
  * has it off unless it was turned on in its environment, and here an administrator must give the password again before the first command and every ten minutes of use
  * (and, from outside the house, a code of the second factor: remote.console_second_factor).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { timingSafeEqual } from "node:crypto";
 import type { Express, Request, Response } from "express";

@@ -1,7 +1,7 @@
 /**
  * The default notice level (1 to 10, 10 the most serious) of every alarm code and message: the same table as ARMOR-COMMON's notice_levels.json (a test compares them). An administrator may
  * change the level of any of them (see notices.ts).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export const DEFAULT_MIN_LEVEL = 5;
 export const DEFAULT_GROUP_WINDOW_S = 60;

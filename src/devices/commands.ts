@@ -1,7 +1,7 @@
 /**
  * Sending a command to an actuator: over MQTT (a payload on the device's command topic) or over HTTP (a GET to a URL on the local
  * network). A command a kind does not understand is refused before anything is sent. Nothing here ever logs a URL or a payload.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { isOpeningKind, kindInfo } from "./catalog.js";
 import { DeviceError, isLanUrl, type Device, type DeviceRegistry } from "./registry.js";

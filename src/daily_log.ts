@@ -7,7 +7,7 @@
  * the environment, the most events of a day (ARMOR_DAILY_LOG_MAX_EVENTS) and the most bytes of the file (ARMOR_DAILY_LOG_MAX_BYTES) and which fields of a sensor are readings
  * (ARMOR_DAILY_LOG_SENSORS). Past a bound the oldest day goes first and a day that is full stops taking samples. Only a name that is a plain identifier, a field on the list and a finite
  * number are ever recorded: no text, no address, no secret.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { dayOf, secondOfDay } from "./day.js";
 import { JsonFile } from "./history.js";

@@ -7,7 +7,7 @@
  * has said that word nothing it sends reaches the camera, the camera is not even connected to, and it takes none of the places: at most `maxSessions` connections that said it are
  * served. It closes when FFmpeg finishes (or when nobody came in a few seconds). Only TCP-interleaved RTSP is carried
  * (every FFmpeg call here uses `-rtsp_transport tcp`).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import { cameraTarget } from "./host_policy.js";

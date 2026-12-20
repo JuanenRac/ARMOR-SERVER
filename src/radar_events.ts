@@ -3,7 +3,7 @@
  * keeps the newest events of each node and tells a repeated one from a new one. A node sends an event live and, if the broker could not be reached, again from its own memory when it is
  * back; `boot` (random at each start of the node) and `seq` (counting inside that start) name an event, so the same pair twice is kept once.
  * The words are a fixed list and the message has no free text: nothing secret is in it, and what is kept is only what the message says.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { checkAgainstContract, onlyKnown, record } from "./contracts.js";
 

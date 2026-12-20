@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The alarm nodes: the parsers against the shared vectors, the store, the way a command reaches a panel (off by default, every refusal audited), the alarms their
 // states raise, and the routes. No alarm node exists on a board yet: the node's states and answers here are made by the tests.
 import assert from "node:assert/strict";

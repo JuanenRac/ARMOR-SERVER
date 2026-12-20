@@ -3,7 +3,7 @@
  * is told as new only the first time, or when it gets worse; the same problem again is only "known". A problem that has been over for `forget_after_h` hours is forgotten, so a reading
  * that goes up and down around a level is one problem and not many. A battery, or one module of it, can be silenced. Nothing here changes which alarms are raised or what the history keeps.
  * Also the plausible range of a cell voltage and the rule that a wide gap between cells must be seen in two readings. Kept in the data directory.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Alarm } from "./alarms.js";
 import { JsonFile } from "./history.js";

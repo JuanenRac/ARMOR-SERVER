@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /** The further readings of a solar node (chemistry of a port, identity and clock of a battery, phases of an inverter) are taken, and nothing unknown beside them. */
 import assert from "node:assert/strict";
 import test from "node:test";

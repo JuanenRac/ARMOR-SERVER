@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Every ARMOR_* variable the server reads is named in .env.example, so that nobody has to read the source to find a setting.
 import assert from "node:assert/strict";
 import fs from "node:fs";

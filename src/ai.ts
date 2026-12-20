@@ -3,7 +3,7 @@
  * routes - the context (the mode, the radar nodes and their tracks and light, the cameras), one tiny grey frame of a camera, and its observations - and nothing else:
  * it cannot arm, disarm, read the evidence or change anything. A frame is 64 x 36 grey pixels taken straight from the camera's stream (its lighter sub-stream when it has
  * one), never stored; an observation raises an alarm only while the system is armed.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { execFile } from "node:child_process";
 import type { CameraConnection } from "./cameras/model.js";

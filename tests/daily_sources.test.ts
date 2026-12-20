@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The sources of the summary of a day beyond the alarms: the lost links and the false alarms worked out from the alarms the server keeps, and the readings of the sensors and the power of
 // the house from the daily log. Written as a characterization of what the summary was first (alarms only, nothing recorded, the settings at their old values), then the log, the
 // events, the route and the properties. The AI only ever receives plain identifiers and numbers.

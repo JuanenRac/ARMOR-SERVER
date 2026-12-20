@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Writing to a Pylontech battery: the shared vectors, the table, every refusal of the service, the one-time token, the staging of a firmware image, the history and the routes (off by
 // default, always behind a fresh proof). No node that writes to a battery exists in these tests: its answers are made here.
 import assert from "node:assert/strict";

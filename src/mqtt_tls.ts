@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * The optional encryption of the link to the MQTT broker (mqtts) with the certificate of the installation's own authority.
  *

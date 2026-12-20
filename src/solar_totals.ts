@@ -2,7 +2,7 @@
  * What the sums of the solar menus count. A node adds up the capacities of a stack over the modules that happen to say each one, so the charge that is left and the full capacity can come
  * from different modules; here they are taken from the same modules. The charge of several stacks is weighted by what each one holds, an example stands in only while nothing real
  * reports, and an inverter of a parallel system counts the system's output once.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { SolarBattery, SolarInverter } from "./solar.js";
 

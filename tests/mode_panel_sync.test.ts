@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Choosing an arming mode on the server also arms the alarm panels with the profile that goes with it (away -> away, home -> stay, night -> night), behind the setting
 // alarm.mode_panel_sync. First what the server did before it (characterization, the setting OFF), then the matrix mode x profile x answer of the node (accepts, refuses, silent, cannot be
 // asked), then the route: access, audit, the state a client reads, and the fail-closed rule (the mode of the server never claims what a panel did not confirm).

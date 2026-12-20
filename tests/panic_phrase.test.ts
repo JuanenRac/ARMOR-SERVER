@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The silent panic phrase: off by default, valid only when it is long enough and not an example or a plain command, recognised through the written command route, silent, rate limited,
 // never reaching the voice gateway and never written to the trail.
 import assert from "node:assert/strict";

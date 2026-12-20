@@ -1,7 +1,7 @@
 /**
  * Event history and alert rules. Reading the history and reading or replacing
  * the rules are operator actions; every rules change is audited.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, RequestHandler } from "express";
 import type { AppContext } from "../context.js";

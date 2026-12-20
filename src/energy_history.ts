@@ -12,7 +12,7 @@
  * in what was declared for that hour, so that a change never rewrites the past.
  * Storage, for a small machine: the hours still being filled live in memory and in `open.json` (written with the rest of the history); a finished hour is appended to the file of its
  * month (`hours-YYYY-MM.jsonl`) and never rewritten. If an hour is written twice (a power cut between the two writes), the line that covers more is the one read: never both.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

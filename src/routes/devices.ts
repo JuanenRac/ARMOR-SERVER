@@ -1,7 +1,7 @@
 /**
  * Devices: the registry (an operator lists, adds, edits and removes devices), their state (pushed by a device with the ingest token, or
  * set by hand for a test), and commands to actuators.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { RISK_LEVELS } from "../devices/catalog.js";
 import type { Express, Response } from "express";

@@ -2,7 +2,7 @@
  * The solar equipment an operator declares in Studio (an inverter or a battery stack, its model, how it is connected and which gateway node reads it),
  * kept in a file so it survives a restart, and the example readings that let the menus be tried before a real gateway node reports.
  * A declared device shows as "waiting" until its gateway node sends the first real reading.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

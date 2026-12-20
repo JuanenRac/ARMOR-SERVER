@@ -4,7 +4,7 @@
  *                                       the address the phones use and the fingerprint (SHA-256) of the public certificate of the local authority of the LAN, when the server has one.
  *   GET  /api/v1/enrolment/{code}       no session: the phone reads the address and the fingerprint once. Nothing secret is in the code or in the answer, and it opens no session:
  *                                       the person still types their user and password. A used, ended or wrong code, and the option off, all answer the same 404; too many tries from one address answer 429.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";

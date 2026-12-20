@@ -4,7 +4,7 @@
  *   GET /api/v1/energy/history?kind=&subject=&step=&from=&to=&compare=   what a subject (or the total of its kind) took and gave per period, as JSON or, with format=csv, as CSV
  * A subject may also be a battery group or an inverter of the declared installation (@id) or what nobody owns (@unassigned).
  * The steps are 1h, 6h, 24h, 7d and month, in the time zone of the installation. Every period says how much of it was really covered by readings.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";

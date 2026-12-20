@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The optional copy of the node traffic: off by default, JSON lines the simulator plays, no secrets, a size limit with rotation, and an administrator-only switch that is written in the audit trail.
 import assert from "node:assert/strict";
 import fs from "node:fs";

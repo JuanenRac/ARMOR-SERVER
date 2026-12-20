@@ -1,4 +1,4 @@
-// The conditions under which a cell gap is judged, and the record of the full charges. Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+// The conditions under which a cell gap is judged, and the record of the full charges. Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
 import { ENERGY_ALARM_DEFAULTS, EnergyAlarmStore } from "../src/energy_alarms.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";

@@ -3,7 +3,7 @@
  * file, and the SHA-256 of every file in it); a checklist says what was checked and what the person must still do; nothing is written unless `--apply` is given; and what is already in
  * the target folder is copied aside first, never overwritten without a copy. A restore replaces: a file that is not in the backup does not stay (it is in the copy), so a session or a
  * user added after the backup does not survive it; only what a backup never holds is left where it is. A restore that fails half way puts back what was there. The passphrase is read from the environment or a file, never from the command line.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

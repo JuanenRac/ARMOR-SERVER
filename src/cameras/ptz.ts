@@ -2,7 +2,7 @@
  * Camera PTZ control: authenticated Hi3510 CGI and PSIA first, then ONVIF
  * Media/PTZ with a WS-Security password digest. Every movement is short and
  * bounded, and a camera can only answer for its own configured host.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { request as httpRequest } from "node:http";

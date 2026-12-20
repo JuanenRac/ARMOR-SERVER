@@ -15,7 +15,7 @@
  *
  * Silencing a battery notice (POST /api/v1/panel/solar/notices/silence, only with panel.silence and panel.solar on): the same act as POST /api/v1/solar/battery-notices/silence of an operator,
  * for the account of a wall panel, from the house or the VPN, with the PIN of that account typed each time (the lockout of disarming; the duress PIN goes through and raises its silent alarm).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";

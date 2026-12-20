@@ -1,7 +1,7 @@
 /**
  * Where a request comes from: the house (or its VPN) or the Internet. The answer decides how much is asked of a session (the second factor, the length of its life, a new proof for the
  * critical actions). It is only as good as the address the server sees: behind a reverse proxy that must be named in ARMOR_TRUST_PROXY, or every request looks like the proxy's own.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import net from "node:net";
 

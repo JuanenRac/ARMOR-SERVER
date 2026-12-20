@@ -1,7 +1,7 @@
 /**
  * What the broker (and the HTTP routes) hand to the server, kept so a person can see why a node does not show up: per topic, how many messages were taken, how many were refused,
  * which fields a newer node sent that this server does not know (they are ignored, never a reason to refuse), and the last refusal with the start of what was sent.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 export type IngestEntry = {
   topic: string; accepted: number; rejected: number;

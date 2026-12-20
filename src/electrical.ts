@@ -3,7 +3,7 @@
  * store that keeps the latest reading of every node, a short history of a few numbers per channel, and the few sums Studio shows.
  * The parser implements ARMOR-COMMON's electrical schema exactly (tests/electrical.test.ts runs the shared vectors), and so do the parsers of a command to a
  * switch and of the node's answer. Nothing in this file sends anything: the command path is electrical_switching.ts, and it is off unless the operator turned it on.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Electrical, ElectricalChannel, ElectricalCommand, ElectricalResult, ElectricalSwitch } from "./armor-contracts.js";
 import { CoarseTier } from "./history.js";

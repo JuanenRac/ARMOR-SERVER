@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The history by battery and cell: what is recorded, how long it is kept, how much room it may take and what a restart finds.
 import assert from "node:assert/strict";
 import fs from "node:fs";

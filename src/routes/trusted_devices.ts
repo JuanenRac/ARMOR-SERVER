@@ -5,7 +5,7 @@
  *   DELETE /api/v1/devices/trust/{id}               ends a phone: its owner or an administrator (outside the house, after proving oneself again)
  *   POST   /api/v1/devices/trust/challenge          { id } gives a one-time value to sign (no session needed; limited by address)
  *   POST   /api/v1/devices/trust/session            { id, challenge, signature } opens a session of the length client.trusted_session_h when the signature is right
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, RequestHandler } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";

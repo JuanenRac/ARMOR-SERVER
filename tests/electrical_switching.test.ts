@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The way a command reaches the switch of an electrical node: the parsers against the shared vectors, every refusal of the service, the one-time token, the alarms of a
 // switch, and the routes (off by default). No node that switches exists yet: the node's answers here are made by the tests.
 import assert from "node:assert/strict";

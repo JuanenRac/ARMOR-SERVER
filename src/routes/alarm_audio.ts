@@ -8,7 +8,7 @@
  *
  * Both reads answer raw 16 kHz 16-bit mono PCM (`audio/L16;rate=16000`) with its SHA-256 in `X-Armor-Audio-Sha256` (and as the ETag), so the panel checks what it got before it plays it.
  * GET /api/v1/alarm-audio tells Studio what is on and what is stored.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";

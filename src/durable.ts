@@ -1,7 +1,7 @@
 /**
  * Writing a file so that a power cut cannot leave it empty: the data are forced to the disk before the new file takes the old one's name, and the folder is forced after, so that
  * the rename itself survives. (A plain write-then-rename is atomic for a program that is killed, but a power cut on ext4 can still leave the new name on an empty file.)
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

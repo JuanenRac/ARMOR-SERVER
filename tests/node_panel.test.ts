@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The panel of a node reached through the server: where the request goes is decided by the server, the cookie of the node never leaves it, the certificate is pinned and
 // what changes the node stays in the house unless the installation allows it.
 import assert from "node:assert/strict";

@@ -1,7 +1,7 @@
 /**
  * The notice settings (see ../notices.ts): everyone signed in reads them, an administrator changes the minimum, the grouping and the level of each kind, and each person raises or lowers the
  * minimum of their own phones (a viewer too: it is the family's phone that is buzzing). Every change is in the audit trail.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request } from "express";
 import rateLimit from "express-rate-limit";

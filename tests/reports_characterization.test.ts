@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // What the server does today with the summary of a day and the heat map switched off: the options that already exist keep their defaults, and asking for either report is answered 404 to
 // everybody who may ask, whoever they are. These are written before the routes exist and must hold after.
 import assert from "node:assert/strict";

@@ -2,7 +2,7 @@
  * What a node says about how it last started, how its memory gate stands, whether it holds a core dump, what its sensors are and the diagnostic package it builds when it is asked: the strict
  * readers of those members of ARMOR-COMMON's node_health and node_control_result, with the rules that join their fields. The package is the delicate one: it is read member by member (an
  * unknown member is refused, never copied), so nothing a node adds to it ever reaches a console or a diagnostic token.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { integer, onlyKnown, record } from "./contracts.js";
 

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The HTTP routes that order something of a battery, as a client meets them: the battery service mode, the book of batteries by serial number and the firmware campaigns.
 // Who is refused (nobody signed in, a service token, an administrator without a fresh proof), what is answered when the option is off or the broker is away, and that
 // nothing is published by a refused request. No node exists here: what would be published is kept in a list.

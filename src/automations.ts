@@ -5,7 +5,7 @@
  * alarm notification. A trigger of the kind `schedule` (presence simulation, "vacation mode") fires once a day at a time of day moved by a random but repeatable amount (`jitter_min`,
  * from a seed, so that a test and a log can say why it fired when it did), on the chosen days, and only while the security option `vacation.mode` is on and the system is armed in
  * the mode away: it never runs at home. An automation can run at most a few times a minute, so a flapping sensor cannot make a light strobe or flood a phone.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

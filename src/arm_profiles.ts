@@ -5,7 +5,7 @@
  *
  * Three profiles exist from the start (away, stay and night); away and stay cannot be removed, so that an arm always has a plain way to be asked. The list has a revision, so that two
  * consoles never overwrite each other silently.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

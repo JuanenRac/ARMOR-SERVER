@@ -1,7 +1,7 @@
 /**
  * The battery service mode (a group of batteries in maintenance while a module is taken away, replaced or added) and the book of batteries by serial number: for an administrator who
  * proved themselves again a moment ago, off unless the security option solar.service is on. See ../battery_service.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, RequestHandler } from "express";
 import rateLimit from "express-rate-limit";

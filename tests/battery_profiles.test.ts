@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // What the makers' manuals say about each battery model: the catalogue's figures, the models added, and the alert over the voltage at which the battery's own protection acts.
 import assert from "node:assert/strict";
 import path from "node:path";

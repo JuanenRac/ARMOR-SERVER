@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // From outside the house, changing the machine through the administration asks for a new proof of identity first.
 import assert from "node:assert/strict";
 import test from "node:test";

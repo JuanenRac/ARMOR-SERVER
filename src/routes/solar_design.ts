@@ -2,7 +2,7 @@
  * The solar design: the solar installation drawn in Studio's Solar Designer (the panels, the inverters, the batteries, the solar nodes, the wall screen and how they are joined). It is kept
  * the way the other drawings are: one document with a revision, so two browsers never overwrite each other silently, and the earlier versions are kept. It is a drawing:
  * nothing here reads, writes or switches any equipment.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import express, { type Express } from "express";
 import type { AppContext } from "../context.js";

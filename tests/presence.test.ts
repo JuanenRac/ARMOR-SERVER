@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The presence by person: only the word home or away, off by default (404), a word that grows old is not counted, and the automations with a presence trigger follow the sum.
 import assert from "node:assert/strict";
 import fs from "node:fs";

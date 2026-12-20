@@ -2,7 +2,7 @@
  * The extremes of the cells of each battery module over the day: the lowest and the highest cell voltage seen, which cell it was and when, and the widest gap between the highest and the
  * lowest cell of the whole bank at one moment. A cell that sits at the edge for a minute is not news; one that reaches the same extreme every day is: this is what tells which module
  * to look at. The day is the server's day (day.ts), so it ends when the energy of the day ends.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { dayOf } from "./day.js";
 import type { SolarMessage, SolarModule } from "./solar.js";

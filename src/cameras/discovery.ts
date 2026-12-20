@@ -2,7 +2,7 @@
  * Local camera-service discovery: probes the ordinary camera ports of one
  * private IPv4 /24 network. It sends no credentials and no commands, runs one
  * scan at a time and can be cancelled.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createConnection } from "node:net";
 import { networkInterfaces } from "node:os";

@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The crossings of the counting lines, asked of the live service of ARMOR-VISION: behind the same switch as the heat map (off by default), for administrators and operators only, the answer
 // kept to numbers under the schema of the service, and every ask written in the audit trail.
 import assert from "node:assert/strict";

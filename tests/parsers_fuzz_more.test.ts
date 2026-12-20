@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 /**
  * Second fuzz sweep: the text parsers (system files, certificates, headers, checksums), the camera and rule parsers and the node-health and solar contracts.
  * Each one is fed seeded garbage, structured text and truncated valid text; it must answer or refuse with its own error, never crash with a TypeError or RangeError and never hang.

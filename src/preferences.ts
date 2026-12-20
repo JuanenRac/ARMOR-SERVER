@@ -2,7 +2,7 @@
  * A.R.M.O.R. per-account interface preferences: the language, the theme, and the saved weather place. Kept
  * here, tied to the signed-in user, so they travel with the person rather than with the browser or the
  * address used to reach the server (a browser's own storage is separate for every origin it visits).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

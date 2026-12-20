@@ -5,7 +5,7 @@
  * as cleared. It never hides much: a gap of `hard_factor` times the level is judged whatever the conditions, a reading that does not give the state of charge, the current
  * or the temperature is judged as before, and the protections and faults of the battery do not pass through here. The levels are those of `cell-judge.json` in the data
  * directory (they are starting values, not a maker's figures; the history of the full charges is there to compare them with).
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { JsonFile } from "./history.js";
 

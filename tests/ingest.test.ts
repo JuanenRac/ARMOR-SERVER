@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // What a node sent that the server took, ignored or refused: forward-compatible reading and the log Studio shows.
 import assert from "node:assert/strict";
 import test from "node:test";

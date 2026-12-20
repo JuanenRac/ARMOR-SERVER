@@ -5,7 +5,7 @@
  *
  * Everything a node reports is a finding about the network, never a fact the server relies on for anything but showing it and raising alarms: the kind of a device, its
  * operating system and its maker are guesses, and an address or a MAC can be lied about by whoever owns the device.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

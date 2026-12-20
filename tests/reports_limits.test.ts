@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The limits of the two report routes (how long one may run, how many may wait, how many requests a minute) are settings, not constants: they start from the environment, an
 // administrator changes them in Studio, a change counts at once, a value out of range is refused, and what they were before (20 s, 3 waiting, 30 a minute) is the default.
 // Written as a characterization of the old constants first, then the settings, then the properties.

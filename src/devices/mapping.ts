@@ -2,7 +2,7 @@
  * Turns what a device publishes into the canonical state: a dotted path into its JSON payload (or the whole payload, for a device that
  * sends a bare word such as ON) is read, converted to a boolean or number, and optionally inverted. Presets for common ecosystems
  * (Zigbee2MQTT, Tasmota, Shelly, ESPHome) are only sets of these entries, chosen in Studio.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { cleanState, STATE_FIELDS, type DeviceState } from "./catalog.js";
 

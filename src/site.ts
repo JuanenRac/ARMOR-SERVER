@@ -7,7 +7,7 @@
  * Nothing it held is ever lost to a later save: before a save changes the design, the design as it was is kept as a version (at most one every
  * five minutes, and always when the save shrinks it a lot), 48 of the latest ones plus the last of each of the past 30 days. A mistake - a
  * deleted house, a save made from a browser that had lost something - is a version away from being undone.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";

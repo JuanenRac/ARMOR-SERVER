@@ -4,7 +4,7 @@
  *   register    the signed-in person gives a name and the public key (ECDSA P-256, DER SubjectPublicKeyInfo in base64)
  *   challenge   a random value for one try, valid for one minute, tied to one device
  *   verify      the signature (ECDSA with SHA-256, DER) over "armor-device-trust-v1|<device id>|<challenge>"
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import fs from "node:fs";

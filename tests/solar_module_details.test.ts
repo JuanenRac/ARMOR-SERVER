@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // What a battery module tells about itself and its health: the model and the limits of the module, the state of health of each cell and the newest entry of its event log. They are
 // checked on arrival, an abnormal cell and a current beyond the module's limit are told, and the log keeps each new entry once.
 import assert from "node:assert/strict";

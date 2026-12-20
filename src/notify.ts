@@ -2,7 +2,7 @@
  * A.R.M.O.R. alarm output: turns the events that matter into a signed webhook
  * call and an MQTT message. Delivery never blocks ingestion, retries with
  * back-off, and its failures are audited, never thrown into the request path.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHmac } from "node:crypto";
 import type { AuditLog } from "./audit.js";

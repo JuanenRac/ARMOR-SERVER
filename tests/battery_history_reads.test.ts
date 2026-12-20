@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // Reading the history a Pylontech battery keeps itself, on demand: the shared vectors, the request the server sends, the pieces the node answers, the silence that ends a read, what is
 // kept on disk and the routes (an operator or an administrator asks; a viewer and a wall panel never do). No node answers in these tests: its pieces are made here.
 import assert from "node:assert/strict";

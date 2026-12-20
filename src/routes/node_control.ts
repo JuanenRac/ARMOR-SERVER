@@ -2,7 +2,7 @@
  * Controlling the nodes from Studio and the phone: restart, pause, resume, standby, identify, diagnostics and maintenance, for one node or for every node that reports, and the list of what
  * was ordered. Every order is for an administrator who proved themselves again a moment ago (the password or the second factor, whatever the origin), the node's name (or the word of the
  * operation for every node) is typed again where the house would be left less guarded, and the server and the CM5 are never ordered: only a node that reports is. See ../node_control_service.ts.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import type { Express, Request, RequestHandler, Response } from "express";
 import rateLimit from "express-rate-limit";

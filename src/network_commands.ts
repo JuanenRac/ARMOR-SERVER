@@ -3,7 +3,7 @@
  * results the node reports. The orders wait here until the node's next message, in whose answer they are handed out once; the node does them and reports in a following message.
  * Everything is bounded and short-lived: a queue that is not taken within two minutes is forgotten, and only the latest results are kept. Nothing here reaches a device itself:
  * the node does, on its own network, and refuses what is not on it.
- * Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
+ * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { randomBytes } from "node:crypto";
 import { COMMAND_TYPES, type CommandType, type NetworkDevice, type NetworkResult } from "./network.js";

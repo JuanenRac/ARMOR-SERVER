@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The binary voice turn: the reader agrees with the shared byte-level cases of ARMOR-COMMON, and the route takes a multipart turn, hands the audio to the gateway as before, shapes the answer as the panel asked,
 // keeps its limits (settings of the server) and can be turned off.
 import assert from "node:assert/strict";
