@@ -287,11 +287,19 @@ function defaultMap(kind: DeviceKind, payload: unknown): MapEntry[] | undefined 
   return undefined;
 }
 
-/** A URL whose host is the machine it is read on: localhost, any 127.x address, 0.0.0.0 or the IPv6 loopback. */
+/** A URL whose host is the machine it is read on or an address that is never a device: localhost, any 127.x address, 0.0.0.0, the IPv6 loopback, a link-local address (169.254.x.x, fe80::/10) or an IPv6 form that wraps one of those. */
 export function isLocalUrl(value: string): boolean {
   let host: string;
   try { host = new URL(value).hostname.toLowerCase().replace(/\.$/, ""); } catch { return false; }
-  return host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "[::]" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  if (host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "[::]" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+  if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+  if (/^\[fe[89ab][0-9a-f]?:/.test(host)) return true;
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (mapped) {
+    const high = parseInt(mapped[1] ?? "0", 16);
+    return high >> 8 === 127 || high === 0xa9fe || (high === 0 && parseInt(mapped[2] ?? "0", 16) === 0);
+  }
+  return false;
 }
 
 /** A command URL must be http(s) to a machine on the local network: never the internet, never a metadata address. */

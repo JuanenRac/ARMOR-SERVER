@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **A device command URL that points at a link-local address is now refused too** (`169.254.x.x`, `fe80::/10` and the IPv6 forms that wrap a loopback or link-local address), under the same switch `devices.refuse_local_command_url` (on by default; saved URLs are kept). A test covers each form.
+
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
