@@ -3,7 +3,6 @@
 All notable changes to this project are documented here.
 
 ## [Unreleased]
-
 ### Added
 
 - Tests hold the limits of the push registration with push on (a token of 19, 20, 4096 and 4097 characters, what is not a token, the language, the phones of one person and taking a token back) and of the proof of custody and the incident record (a file that changed, a forged document, the exact edges of the window).
@@ -11,14 +10,17 @@ All notable changes to this project are documented here.
 ### Changed
 
 - **The workflows that fetch other repositories try a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
+
 - **A device command URL that points at a link-local address is now refused too** (`169.254.x.x`, `fe80::/10` and the IPv6 forms that wrap a loopback or link-local address), under the same switch `devices.refuse_local_command_url` (on by default; saved URLs are kept). A test covers each form.
 
-- The name and e-mail of the author are now in the file headers and at the start of the README.
 - The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
+
+- The name and e-mail of the author are now in the file headers and at the start of the README.
 
 ### Security
 
 - **A device command URL aimed at the server itself is told apart in more forms:** the IPv6 loopback written out in full or inside an IPv4-mapped address (`::ffff:127.0.0.1`), the unspecified address and integer, hex or octal IPv4 forms are all refused when a device is made or changed (with `devices.refuse_local_command_url` on).
+
 - **A host name that resolves to the server itself is refused when the command is sent** (same setting): a `.lan`, `.local` or `.home.arpa` name pointing at loopback no longer reaches the server's own services; a name that does not resolve is left to the request to fail. Redirects are still never followed, and tests now hold that.
 
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
