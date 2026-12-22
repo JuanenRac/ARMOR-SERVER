@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 - **A device command URL that points at a link-local address is now refused too** (`169.254.x.x`, `fe80::/10` and the IPv6 forms that wrap a loopback or link-local address), under the same switch `devices.refuse_local_command_url` (on by default; saved URLs are kept). A test covers each form.
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
+- The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 ### Security
 
