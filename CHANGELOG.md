@@ -8,6 +8,11 @@ All notable changes to this project are documented here.
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 
+### Security
+
+- **A device command URL aimed at the server itself is told apart in more forms:** the IPv6 loopback written out in full or inside an IPv4-mapped address (`::ffff:127.0.0.1`), the unspecified address and integer, hex or octal IPv4 forms are all refused when a device is made or changed (with `devices.refuse_local_command_url` on).
+- **A host name that resolves to the server itself is refused when the command is sent** (same setting): a `.lan`, `.local` or `.home.arpa` name pointing at loopback no longer reaches the server's own services; a name that does not resolve is left to the request to fail. Redirects are still never followed, and tests now hold that.
+
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
 
 - The README files state the current number of automated tests (1685) and of security settings (107).

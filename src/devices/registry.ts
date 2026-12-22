@@ -291,7 +291,18 @@ function defaultMap(kind: DeviceKind, payload: unknown): MapEntry[] | undefined 
 export function isLocalUrl(value: string): boolean {
   let host: string;
   try { host = new URL(value).hostname.toLowerCase().replace(/\.$/, ""); } catch { return false; }
-  return host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "[::]" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  return host === "localhost" || host.endsWith(".localhost") || host === "0.0.0.0" || host === "[::]" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) || isLoopbackAddress(host.replace(/^\[|\]$/g, ""));
+}
+
+/** An address (as written by the URL parser, or as a resolver gives it) that is the machine itself: 127.x, 0.0.0.0, ::, ::1 or those inside an IPv6 address (::ffff:7f00:1). */
+export function isLoopbackAddress(address: string): boolean {
+  const value = address.toLowerCase().replace(/^\[|\]$/g, "").split("%")[0] ?? "";
+  if (value === "::" || value === "::1" || value === "0.0.0.0" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value)) return true;
+  const mapped = /^(?:0{0,4}:){2,6}(?:ffff:)?(?:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/.exec(value);
+  if (!mapped) return false;
+  if (mapped[1] !== undefined) return isLoopbackAddress(mapped[1]);
+  const high = Number.parseInt(mapped[2] ?? "", 16), low = Number.parseInt(mapped[3] ?? "", 16);
+  return (high === 0 && low === 0) || (high >> 8) === 127;
 }
 
 /** A command URL must be http(s) to a machine on the local network: never the internet, never a metadata address. */
