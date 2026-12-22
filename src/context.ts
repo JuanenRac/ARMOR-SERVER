@@ -478,7 +478,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
       alarmZoneFeed.handleDevice(change.device);
     },
   });
-  const sendDeviceCommand = (id: string, command: Command) => sendCommand(devices, id, command, { publish: (topic, payload) => { if (!deviceLink.publish) throw new Error("the MQTT broker is not connected"); deviceLink.publish(topic, payload); } });
+  const sendDeviceCommand = (id: string, command: Command) => sendCommand(devices, id, command, { refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), publish: (topic, payload) => { if (!deviceLink.publish) throw new Error("the MQTT broker is not connected"); deviceLink.publish(topic, payload); } });
   const automations: AutomationEngine = new AutomationEngine({
     file: path.join(config.dataDir, "automations.json"), warn, mode: () => store.snapshot().mode, scheduling: () => securitySettings.get("vacation.mode") && arming.modes?.current() === "away",
     run: async (action: Action, automation) => {

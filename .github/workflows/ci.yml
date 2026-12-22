@@ -89,21 +89,25 @@ jobs:
       - name: Fetch the repositories the tests compare against
         if: ${{ github.event.repository.name != 'ARMOR-COMMON' }}
         run: |
-          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-COMMON.git" ../ARMOR-COMMON
+          # a clone that fails on the network is tried again, three times in all
+          retry() { attempt=1; until "$@"; do if [ "$attempt" -ge 3 ]; then return 1; fi; attempt=$((attempt + 1)); echo "::warning::$1 $2 failed, attempt $attempt of 3 in $((attempt * 10)) s"; sleep $((attempt * 10)); done; }
+          retry git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-COMMON.git" ../ARMOR-COMMON
           # A commit of the shared contract written in .github/armor-common.ref is used instead of the tip of its default branch, so a change there does not turn this repository red by itself.
           if [ -s .github/armor-common.ref ]; then
             ref="$(tr -dc '0-9a-f' < .github/armor-common.ref)"
-            git -C ../ARMOR-COMMON fetch --depth 1 origin "$ref" && git -C ../ARMOR-COMMON checkout --quiet FETCH_HEAD
+            retry git -C ../ARMOR-COMMON fetch --depth 1 origin "$ref" && git -C ../ARMOR-COMMON checkout --quiet FETCH_HEAD
           fi
           if [ "${GITHUB_REPOSITORY#*/}" = "ARMOR-SERVER" ]; then
-            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-SIMULATOR.git" ../ARMOR-SIMULATOR
+            retry git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-SIMULATOR.git" ../ARMOR-SIMULATOR
           fi
 
       - name: Fetch the node repositories, to compare the firmware they share
         if: ${{ github.event.repository.name == 'ARMOR-COMMON' }}
         run: |
+          # a clone that fails on the network is tried again, three times in all
+          retry() { attempt=1; until "$@"; do if [ "$attempt" -ge 3 ]; then return 1; fi; attempt=$((attempt + 1)); echo "::warning::$1 $2 failed, attempt $attempt of 3 in $((attempt * 10)) s"; sleep $((attempt * 10)); done; }
           for repository in ARMOR-NODE-ALARM ARMOR-NODE-ELECTRICAL ARMOR-NODE-HMI ARMOR-NODE-RADAR ARMOR-NODE-SOLAR; do
-            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/${repository}.git" "../${repository}"
+            retry git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/${repository}.git" "../${repository}"
           done
 
       - name: Install the tools that read the HTTP contract
@@ -112,7 +116,7 @@ jobs:
 
       - name: Set up Node.js
         if: ${{ hashFiles('package.json') != '' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm

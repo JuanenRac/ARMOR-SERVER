@@ -110,6 +110,33 @@ test("a command over HTTP is a GET, sets the state and a failure is a 409", asyn
   assert.equal(devices.get(id)!.state.on, true);
 });
 
+test("a host name that resolves to the machine itself is refused when sending, only with the option on", async () => {
+  const devices = registry();
+  const id = plug(devices, { http: { on: "http://plug.lan/on" } });
+  let calls = 0;
+  const okFetch = (async () => { calls += 1; return new Response("ok", { status: 200 }); }) as typeof fetch;
+  const to = (addresses: string[]) => async () => addresses;
+  for (const loopback of [["127.0.0.1"], ["::1"], ["::ffff:7f00:1"], ["192.168.1.9", "127.0.0.2"], ["0.0.0.0"]]) {
+    assert.equal(await code(() => sendCommand(devices, id, "on", { fetchImpl: okFetch, refuseLocalCommandUrl: () => true, resolveHost: to(loopback) })), "local_command_url", loopback.join(","));
+  }
+  assert.equal(calls, 0, "nothing was sent");
+  assert.deepEqual(await sendCommand(devices, id, "on", { fetchImpl: okFetch, refuseLocalCommandUrl: () => true, resolveHost: to(["192.168.1.9"]) }), { via: "http", command: "on" });
+  assert.deepEqual(await sendCommand(devices, id, "on", { fetchImpl: okFetch, refuseLocalCommandUrl: () => true, resolveHost: async () => { throw new Error("no such host"); } }), { via: "http", command: "on" }, "a name that does not resolve is left to the request");
+  assert.deepEqual(await sendCommand(devices, id, "on", { fetchImpl: okFetch, refuseLocalCommandUrl: () => false, resolveHost: to(["127.0.0.1"]) }), { via: "http", command: "on" }, "option off: nothing changes");
+  assert.equal(calls, 3);
+});
+
+test("a command over HTTP never follows a redirect", async () => {
+  const devices = registry();
+  const id = plug(devices, { http: { on: "http://192.168.1.50/on" } });
+  let seen: RequestInit | undefined;
+  const spy = (async (_url: string | URL | Request, init?: RequestInit) => { seen = init; return new Response("ok", { status: 200 }); }) as typeof fetch;
+  await sendCommand(devices, id, "on", { fetchImpl: spy, refuseLocalCommandUrl: () => true });
+  assert.equal(seen?.redirect, "error");
+  const redirecting = (async () => { throw new TypeError("redirect mode is set to error"); }) as typeof fetch;
+  assert.equal(await code(() => sendCommand(devices, id, "on", { fetchImpl: redirecting, refuseLocalCommandUrl: () => true })), "command_failed");
+});
+
 test("a command with nothing set up for it says which command", async () => {
   const devices = registry();
   const id = plug(devices, { http: { on: "http://192.168.1.50/on" } });
