@@ -19,8 +19,10 @@ test("the option is on by default and turning it off is told as a loss", () => {
 test("what points at the machine itself is told from what does not", () => {
   for (const url of ["http://localhost/on", "http://LOCALHOST./on", "http://127.0.0.1:8080/on", "http://127.1/on", "http://2130706433/on", "http://127.255.0.3/on", "http://x.localhost/on", "http://0.0.0.0/on", "http://[::1]/on"]) assert.equal(isLocalUrl(url), true, url);
   for (const url of ["http://[::ffff:127.0.0.1]/on", "http://[::ffff:7f00:1]/on", "http://[0:0:0:0:0:0:0:1]/on", "http://[::127.0.0.1]/on", "http://[::ffff:0:0]/on", "http://[::]/on", "http://0x7f.1/on", "http://0177.0.0.1/on", "http://0/on", "http://017700000001/on", "http://localhost.localdomain.localhost/on", "http://user:pw@127.0.0.1/on"]) assert.equal(isLocalUrl(url), true, url);
-  for (const url of ["http://[::ffff:192.168.0.7]/on", "http://[fe80::1]/on", "http://[2001:db8::1]/on"]) assert.equal(isLocalUrl(url), false, url);
+  for (const url of ["http://[::ffff:192.168.0.7]/on", "http://[2001:db8::1]/on"]) assert.equal(isLocalUrl(url), false, url);
   for (const url of ["http://192.168.0.7/on", "http://plug.local/on", "http://10.0.0.1/on", "http://127.example.lan/on", "not a url"]) assert.equal(isLocalUrl(url), false, url);
+  for (const url of ["http://169.254.169.254/latest", "http://169.254.0.1/on", "http://[fe80::1]/on", "http://[febf::2]/on", "http://[::ffff:169.254.169.254]/on"]) assert.equal(isLocalUrl(url), true, url);
+  for (const url of ["http://169.253.0.1/on", "http://[fec0::1]/on"]) assert.equal(isLocalUrl(url), false, url);
 });
 
 test("a new or changed order at the server itself is refused only while the option is on, and a saved one stays", () => {
