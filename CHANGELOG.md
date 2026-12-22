@@ -7,6 +7,7 @@ All notable changes to this project are documented here.
 ### Changed
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
+- The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
 

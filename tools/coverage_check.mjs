@@ -32,6 +32,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const totals = parseTotals(report);
   if (run.status !== 0) { process.stderr.write(report.slice(-4000)); console.error("COVERAGE=FAIL the tests failed"); process.exit(1); }
   if (!totals) { console.error("COVERAGE=FAIL the report of Node has no totals"); process.exit(1); }
+  const table = /start of coverage report[\s\S]*?end of coverage report/i.exec(report);
+  console.log(table ? table[0] : report.slice(-20000));
   const under = belowFloor(totals, floor);
   console.log(`COVERAGE lines=${totals.lines}% branches=${totals.branches}% functions=${totals.functions}% floor=${floor.lines}/${floor.branches}/${floor.functions}`);
   if (under.length) { console.error(`COVERAGE=FAIL ${under.join("; ")}`); process.exit(1); }
