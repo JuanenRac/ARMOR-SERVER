@@ -3,6 +3,8 @@
 All notable changes to this project are documented here.
 
 ## [Unreleased]
+
+## [0.8.4.7] - Stricter device command addresses and more tests
 ### Added
 
 - Tests hold the limits of the push registration with push on (a token of 19, 20, 4096 and 4097 characters, what is not a token, the language, the phones of one person and taking a token back) and of the proof of custody and the incident record (a file that changed, a forged document, the exact edges of the window).
