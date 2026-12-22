@@ -45,10 +45,12 @@ jobs:
 
       - name: Fetch the other repository it runs with
         run: |
+          # a clone that fails on the network is tried again, three times in all
+          retry() { attempt=1; until "$@"; do if [ "$attempt" -ge 3 ]; then return 1; fi; attempt=$((attempt + 1)); echo "::warning::$1 $2 failed, attempt $attempt of 3 in $((attempt * 10)) s"; sleep $((attempt * 10)); done; }
           if [ "${GITHUB_REPOSITORY#*/}" = "ARMOR-STUDIO" ]; then
-            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-SERVER.git" ../ARMOR-SERVER
+            retry git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-SERVER.git" ../ARMOR-SERVER
           else
-            git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-STUDIO.git" ../ARMOR-STUDIO
+            retry git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY_OWNER/ARMOR-STUDIO.git" ../ARMOR-STUDIO
           fi
 
       - name: Set up Node.js

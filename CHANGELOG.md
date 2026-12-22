@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The workflows that fetch other repositories try a failed clone again:** up to three attempts with a short wait, so a network hiccup no longer turns the run red.
+
 - The name and e-mail of the author are now in the file headers and at the start of the README.
 
 ## [0.8.4.6] - Long balancing alarm, serial numbers always given to the wall screen and switches for its spoken orders and silencing
