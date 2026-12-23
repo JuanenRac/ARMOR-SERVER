@@ -4,7 +4,8 @@
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { isOpeningKind, kindInfo } from "./catalog.js";
-import { DeviceError, isLanUrl, type Device, type DeviceRegistry } from "./registry.js";
+import { lookup } from "node:dns/promises";
+import { DeviceError, isLanUrl, isLocalUrl, isLoopbackAddress, type Device, type DeviceRegistry } from "./registry.js";
 
 export type Command = "on" | "off" | "toggle";
 export const isCommand = (value: unknown): value is Command => value === "on" || value === "off" || value === "toggle";
@@ -13,7 +14,21 @@ export type CommandDeps = {
   publish?: (topic: string, payload: string) => Promise<void> | void;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** With this true, a host NAME that resolves to the machine itself is refused when the command is sent (a literal address saved earlier keeps working). */
+  refuseLocalCommandUrl?: () => boolean;
+  /** The addresses of a host name; the system resolver when none is given. */
+  resolveHost?: (host: string) => Promise<string[]>;
 };
+
+const defaultResolve = async (host: string): Promise<string[]> => (await lookup(host, { all: true })).map(entry => entry.address);
+
+/** True when the URL's host is a name (not an address written out) and any address it resolves to is the machine itself. A name that does not resolve is left to the request to fail. */
+async function namesThisMachine(url: string, resolveHost: (host: string) => Promise<string[]>): Promise<boolean> {
+  const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+  if (/^[\d.]+$/.test(host) || host.includes(":") || isLocalUrl(url)) return false;
+  const addresses = await resolveHost(host).catch(() => [] as string[]);
+  return addresses.some(isLoopbackAddress);
+}
 
 /** The state field a command sets (a lock is "locked", a valve "open", the rest "on"). */
 export const commandField = (device: Device): "on" | "locked" | "open" => (device.kind === "lock" ? "locked" : isOpeningKind(device.kind) ? "open" : "on");
@@ -39,6 +54,7 @@ export async function sendCommand(registry: DeviceRegistry, id: string, command:
   const url = http?.[resolved];
   if (url) {
     if (!isLanUrl(url)) throw new DeviceError("invalid_url", "the command URL is not on the local network");
+    if (deps.refuseLocalCommandUrl?.() && await namesThisMachine(url, deps.resolveHost ?? defaultResolve)) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself", 400);
     const response = await (deps.fetchImpl ?? fetch)(url, { method: "GET", signal: AbortSignal.timeout(controller), redirect: "error" }).catch(() => undefined);
     if (!response || !response.ok) throw new DeviceError("command_failed", "the device did not accept the command", 409);
     if (resolved !== "toggle") registry.applyState(id, { [commandField(device)]: resolved === "on" });
