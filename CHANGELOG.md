@@ -18,6 +18,7 @@ All notable changes to this project are documented here.
 - The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
+- The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 ### Security
 
