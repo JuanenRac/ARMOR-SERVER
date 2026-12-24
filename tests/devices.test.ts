@@ -189,7 +189,7 @@ test("commands go to the device over MQTT or HTTP, are refused for a sensor, and
   try {
     const cookie = await studioCookie(running.base);
     await call(running.base, cookie, "POST", "/api/v1/devices", { id: "siren", name: "Siren", kind: "siren", commands: { mqtt: { topic: "armor/device/siren/set", on: "ON", off: "OFF", assume_state: true } } });
-    running.app.context.securitySettings.update({ "devices.refuse_local_command_url": false });   // the fake device of this test listens on this machine
+    running.app.context.securitySettings.update({ "devices.allow_loopback": true });   // the fake device of this test listens on this machine
     await call(running.base, cookie, "POST", "/api/v1/devices", { id: "plug", name: "Plug", kind: "smart_plug", commands: { http: { on: `http://127.0.0.1:${port}/on`, off: `http://127.0.0.1:${port}/off` } } });
     await call(running.base, cookie, "POST", "/api/v1/devices", { id: "door", name: "Door", kind: "door" });
     const on = await call(running.base, cookie, "POST", "/api/v1/devices/siren/command", { command: "on" });

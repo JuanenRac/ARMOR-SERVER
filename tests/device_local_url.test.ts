@@ -28,7 +28,7 @@ test("what points at the machine itself is told from what does not", () => {
 test("a new or changed order at the server itself is refused only while the option is on, and a saved one stays", () => {
   let on = false;
   const file = path.join(tempDir(), "devices.json");
-  const registry = new DeviceRegistry({ file, refuseLocalCommandUrl: () => on });
+  const registry = new DeviceRegistry({ file, refuseLocalCommandUrl: () => on, allowLoopback: () => !on });
   const saved = registry.create({ id: "old-plug", ...plug("http://127.0.0.1:9/on") });
   assert.equal(saved.commands.http?.on, "http://127.0.0.1:9/on", "off: nothing changes");
 

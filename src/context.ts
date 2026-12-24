@@ -364,7 +364,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     initial: { "nodes.maintenance_max_s": config.nodeMaintenanceMaxS, "nodes.ingest_strict": config.ingestStrict, "solar.battery_write": config.batteryWrite, "admin.cm5_update": config.cm5Update, "admin.update_bundle": config.updateBundle, "admin.app_updates": config.appUpdates, "admin.firmware_store": config.firmwareStore.enabled, "admin.firmware_screen_push": config.firmwareScreenPush.enabled, "admin.firmware_unsigned_bench": config.firmwareUnsignedUploads, "voice.turn_max_bytes": config.voiceTurnMaxBytes, "voice.reply_audio_max_bytes": config.voiceReplyAudioMaxBytes, "summary.log_days": config.dailyLogDays, "summary.reading_every_s": config.dailyLogReadingEveryS, "summary.power_every_s": config.dailyLogPowerEveryS, "summary.false_alarm_s": config.dailyFalseAlarmS, "reports.timeout_s": config.reportTimeoutS, "reports.queue_max": config.reportQueueMax, "reports.requests_per_minute": config.reportRequestsPerMinute, "vision.service_url": config.visionServiceUrl, "media.retention_snapshot_days": Math.round(config.mediaRetentionSnapshotMs / 86_400_000), "media.retention_recording_days": Math.round(config.mediaRetentionRecordingMs / 86_400_000) },
     onChange: changes => securityChanged.tell?.(changes),
   });
-  setCameraHostPolicy(() => securitySettings.get("cameras.allow_public_hosts"));
+  setCameraHostPolicy(() => securitySettings.get("cameras.allow_public_hosts"), () => securitySettings.get("devices.allow_loopback"));
   const sharedTokenWatch = new SharedTokenWatch(node => warn(`ingest: ${node} still speaks with the shared token; give it its own token (Studio, Security) before turning nodes.ingest_strict on`));
   const nodeTokens = new NodeTokens(path.join(config.dataDir, "node-token.key"));
   const ingestCaller: AppContext["ingestCaller"] = (request, nodeId) => {
@@ -468,7 +468,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   const alarmRules = new AlarmRules(alarms, () => store.snapshot().mode, () => energyAlarms.get());
   alarmRules.dnsDwellMs = config.networkDnsDwellMin * 60_000;
   const devices: DeviceRegistry = new DeviceRegistry({
-    file: path.join(config.dataDir, "devices.json"), warn, refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), onTopics: () => deviceLink.resubscribe?.(),
+    file: path.join(config.dataDir, "devices.json"), warn, refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), allowLoopback: () => securitySettings.get("devices.allow_loopback"), onTopics: () => deviceLink.resubscribe?.(),
     onChange: (change: DeviceChange) => {
       if (change.onlineChanged) record({ type: "device", device_id: change.device.id, kind: change.device.kind, field: "online", from: !change.device.online, to: change.device.online });
       for (const item of change.changes) if (typeof item.to === "boolean") record({ type: "device", device_id: change.device.id, kind: change.device.kind, field: item.field, from: item.from, to: item.to });
@@ -478,7 +478,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
       alarmZoneFeed.handleDevice(change.device);
     },
   });
-  const sendDeviceCommand = (id: string, command: Command) => sendCommand(devices, id, command, { refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), publish: (topic, payload) => { if (!deviceLink.publish) throw new Error("the MQTT broker is not connected"); deviceLink.publish(topic, payload); } });
+  const sendDeviceCommand = (id: string, command: Command) => sendCommand(devices, id, command, { refuseLocalCommandUrl: () => securitySettings.get("devices.refuse_local_command_url"), allowLoopback: () => securitySettings.get("devices.allow_loopback"), publish: (topic, payload) => { if (!deviceLink.publish) throw new Error("the MQTT broker is not connected"); deviceLink.publish(topic, payload); } });
   const automations: AutomationEngine = new AutomationEngine({
     file: path.join(config.dataDir, "automations.json"), warn, mode: () => store.snapshot().mode, scheduling: () => securitySettings.get("vacation.mode") && arming.modes?.current() === "away",
     run: async (action: Action, automation) => {

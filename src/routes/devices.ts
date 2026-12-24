@@ -9,7 +9,7 @@ import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
 import { KIND_LIST, PROTOCOLS, kindInfo, cleanState } from "../devices/catalog.js";
 import { defaultRisk } from "../devices/catalog.js";
-import { isCommand } from "../devices/commands.js";
+import { isCommand, namesThisMachine } from "../devices/commands.js";
 import { DeviceError, type Device } from "../devices/registry.js";
 
 /** A device for a client: everything but nothing secret (a command URL may carry a key, so only whether one is set is shown). */
@@ -54,18 +54,32 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
     return true;
   };
 
-  app.post("/api/v1/devices", requireOperator, (request, response) => {
+  // The registry refuses an address written as the server itself; a NAME that resolves to it is looked up here, before the device is made or changed (never for a URL already saved).
+  const namesServer = async (commands: unknown, before?: Device): Promise<boolean> => {
+    if (context.securitySettings.get("devices.allow_loopback")) return false;
+    const http = (commands as Device["commands"] | undefined)?.http;
+    for (const key of ["on", "off", "toggle"] as const) {
+      const url: unknown = http?.[key];
+      if (typeof url === "string" && url !== before?.commands.http?.[key] && URL.canParse(url) && await namesThisMachine(url)) return true;
+    }
+    return false;
+  };
+  const ownAddress = (): DeviceError => new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself");
+
+  app.post("/api/v1/devices", requireOperator, async (request, response) => {
     const input = body(request);
     if (onChannel(input.commands) && refuseNonAdmin(request, response, "device.create", String(input.id ?? "").slice(0, 64))) return;
     try {
+      if (await namesServer(input.commands)) throw ownAddress();
       const device = devices.create({ id: typeof input.id === "string" && input.id ? input.id : undefined, name: input.name as string, kind: input.kind as Device["kind"], protocol: input.protocol as Device["protocol"], location: input.location as string, source: input.source as Device["source"], commands: input.commands as Device["commands"], expected_interval_s: input.expected_interval_s as number, risk: input.risk as Device["risk"] | undefined });
       audit.record({ action: "device.create", outcome: "allowed", actor: actor(request), target: device.id, detail: device.kind });
       return response.status(201).json(deviceView(device));
     } catch (error) { audit.record({ action: "device.create", outcome: "failed", actor: actor(request), detail: error instanceof DeviceError ? error.code : "error" }); return fail(response, error); }
   });
 
-  app.patch("/api/v1/devices/:id", requireOperator, (request, response) => {
+  app.patch("/api/v1/devices/:id", requireOperator, async (request, response) => {
     const input = body(request), id = String(request.params.id);
+    const ownName = await namesServer(input.commands, devices.get(id));
     // How much a device matters to switch is set by an administrator: an operator who could lower it to "low" would walk round the rule that a critical circuit is switched by an administrator.
     const current = devices.get(id);
     if (current && input.risk !== undefined && input.risk !== current.risk && studioUser(request)?.role !== "admin" && RISK_LEVELS.indexOf(input.risk as never) < RISK_LEVELS.indexOf(current.risk)) {
@@ -75,6 +89,7 @@ export function registerDeviceRoutes(app: Express, context: AppContext): void {
     const channelChanges = current !== undefined && ((input.commands !== undefined && (onChannel(current.commands) || onChannel(input.commands)) && canonical(input.commands) !== canonical(current.commands)) || (input.kind !== undefined && input.kind !== current.kind && onChannel(current.commands)));
     if (channelChanges && refuseNonAdmin(request, response, "device.update", id)) return;
     try {
+      if (ownName) throw ownAddress();
       const device = devices.update(id, { name: input.name as string | undefined, kind: input.kind as Device["kind"] | undefined, protocol: input.protocol as Device["protocol"] | undefined, location: input.location as string | undefined, source: input.source as Device["source"] | undefined, commands: input.commands as Device["commands"] | undefined, expected_interval_s: input.expected_interval_s as number | undefined, risk: input.risk as Device["risk"] | undefined });
       audit.record({ action: "device.update", outcome: "allowed", actor: actor(request), target: id });
       return response.json(deviceView(device));

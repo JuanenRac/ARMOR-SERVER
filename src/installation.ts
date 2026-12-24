@@ -9,6 +9,7 @@
  * part that does not check out is reported and skipped without spoiling the others.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import { isLoopbackHostName, isLoopbackUrl } from "./devices/registry.js";
 import { cameraPublic, parseCameraInput, type CameraConnection } from "./cameras/model.js";
 import type { AppContext } from "./context.js";
 import { parseRules } from "./rules.js";
@@ -107,6 +108,7 @@ export function applyBundle(context: AppContext, bundle: InstallationBundle, wan
             const { overlays, ...cameraItem } = item;
             const parsed: CameraConnection | null = parseCameraInput({ ...cameraItem, username: "", password: "" });
             if (!parsed) { invalid += 1; continue; }
+            if (!context.securitySettings.get("devices.allow_loopback") && (isLoopbackHostName(parsed.host) || isLoopbackUrl(parsed.snapshotUrl))) { invalid += 1; continue; }
             context.vault.save(parsed);
             if (isRecord(overlays)) {   // a part that does not pass its own check is left out; the camera is still added
               try { if (overlays.ignore_zones !== undefined) context.ignoreZones.set(parsed.id, overlays.ignore_zones); } catch { /* left out */ }

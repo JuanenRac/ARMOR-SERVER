@@ -16,6 +16,8 @@ export type CommandDeps = {
   timeoutMs?: number;
   /** With this true, a host NAME that resolves to the machine itself is refused when the command is sent (a literal address saved earlier keeps working). */
   refuseLocalCommandUrl?: () => boolean;
+  /** With this true, the machine itself is a valid target (simulators and tests on the same machine). */
+  allowLoopback?: () => boolean;
   /** The addresses of a host name; the system resolver when none is given. */
   resolveHost?: (host: string) => Promise<string[]>;
 };
@@ -23,7 +25,7 @@ export type CommandDeps = {
 const defaultResolve = async (host: string): Promise<string[]> => (await lookup(host, { all: true })).map(entry => entry.address);
 
 /** True when the URL's host is a name (not an address written out) and any address it resolves to is the machine itself. A name that does not resolve is left to the request to fail. */
-async function namesThisMachine(url: string, resolveHost: (host: string) => Promise<string[]>): Promise<boolean> {
+export async function namesThisMachine(url: string, resolveHost: (host: string) => Promise<string[]> = defaultResolve): Promise<boolean> {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
   if (/^[\d.]+$/.test(host) || host.includes(":") || isLocalUrl(url)) return false;
   const addresses = await resolveHost(host).catch(() => [] as string[]);
@@ -54,7 +56,7 @@ export async function sendCommand(registry: DeviceRegistry, id: string, command:
   const url = http?.[resolved];
   if (url) {
     if (!isLanUrl(url)) throw new DeviceError("invalid_url", "the command URL is not on the local network");
-    if (deps.refuseLocalCommandUrl?.() && await namesThisMachine(url, deps.resolveHost ?? defaultResolve)) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself", 400);
+    if (deps.refuseLocalCommandUrl?.() && !deps.allowLoopback?.() && await namesThisMachine(url, deps.resolveHost ?? defaultResolve)) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself", 400);
     const response = await (deps.fetchImpl ?? fetch)(url, { method: "GET", signal: AbortSignal.timeout(controller), redirect: "error" }).catch(() => undefined);
     if (!response || !response.ok) throw new DeviceError("command_failed", "the device did not accept the command", 409);
     if (resolved !== "toggle") registry.applyState(id, { [commandField(device)]: resolved === "on" });
