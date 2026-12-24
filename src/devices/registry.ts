@@ -57,7 +57,7 @@ const reservedTopic = (topic: string): boolean => /^(armor\/(?!device\/)|homeass
 const text = (value: unknown, max: number): string => (typeof value === "string" ? value.trim().slice(0, max) : "");
 const payloadWord = (value: unknown): string | undefined => (typeof value === "string" && value.length > 0 && value.length <= 200 ? value : undefined);
 
-export type RegistryOptions = { file: string; /** True while a command URL that points at the machine of the server itself is refused (checked when a device is made or changed, never when the file is read). */ refuseLocalCommandUrl?: () => boolean; now?: () => Date; warn?: (message: string) => void; onChange?: (change: DeviceChange) => void; onTopics?: () => void; /** How long the press of a panic button lasts (tests shorten it). */ pulseResetMs?: number };
+export type RegistryOptions = { file: string; /** True while a camera or a device may point at the server itself (off when not given). */ allowLoopback?: () => boolean; /** True while a command URL that points at the machine of the server itself is refused (checked when a device is made or changed, never when the file is read). */ refuseLocalCommandUrl?: () => boolean; now?: () => Date; warn?: (message: string) => void; onChange?: (change: DeviceChange) => void; onTopics?: () => void; /** How long the press of a panic button lasts (tests shorten it). */ pulseResetMs?: number };
 
 /** How long the press of a panic button lasts when the button only ever says that it was pressed. */
 const PULSE_RESET_MS = 30_000;
@@ -148,12 +148,14 @@ export class DeviceRegistry {
     return { id, name, kind, protocol, location: text(input.location, 80), source, commands, expected_interval_s: interval, risk: isRisk(input.risk) ? input.risk : defaultRisk(kind), state: {}, online: false, last_seen: null, created_at: createdAt ?? this.#now().toISOString() };
   }
 
-  /** With the option on, a command URL that points at the server itself is refused when it is new or changed; one already saved stays. */
+  /** A command URL that points at the server itself (unless the loopback is allowed) or at a link-local address (with that option on) is refused when it is new or changed; one already saved stays. */
   #refuseLocalUrls(device: Device, before?: Device): void {
-    if (!this.#options.refuseLocalCommandUrl?.() || !device.commands.http) return;
+    if (!device.commands.http) return;
+    const allowOwn = this.#options.allowLoopback?.() ?? false, refuseLinkLocal = this.#options.refuseLocalCommandUrl?.() ?? false;
     for (const key of ["on", "off", "toggle"] as const) {
       const url = device.commands.http[key];
-      if (url !== undefined && isLocalUrl(url) && before?.commands.http?.[key] !== url) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself");
+      if (url === undefined || before?.commands.http?.[key] === url) continue;
+      if (isLoopbackUrl(url) ? !allowOwn : refuseLinkLocal && isLocalUrl(url)) throw new DeviceError("local_command_url", "a command URL of a device cannot point at the machine of the server itself");
     }
   }
 
@@ -287,11 +289,29 @@ function defaultMap(kind: DeviceKind, payload: unknown): MapEntry[] | undefined 
   return undefined;
 }
 
-/** A URL whose host is the machine it is read on or an address that is never a device: localhost, any 127.x address, 0.0.0.0, the IPv6 loopback, a link-local address (169.254.x.x, fe80::/10) or an IPv6 form that wraps one of those. */
+/** The names a system gives to itself. */
+const OWN_NAMES: ReadonlySet<string> = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"]);
+
+const urlHost = (value: string): string | undefined => { try { return new URL(value).hostname.toLowerCase().replace(/\.$/, ""); } catch { return undefined; } };
+
+const isOwnHost = (host: string): boolean => OWN_NAMES.has(host) || host.endsWith(".localhost") || isLoopbackAddress(host);
+
+/** A URL whose host is the machine it is read on: localhost, any 127.x address, 0.0.0.0, the IPv6 loopback, in any of the forms the URL parser takes. */
+export function isLoopbackUrl(value: string): boolean {
+  const host = urlHost(value);
+  return host !== undefined && isOwnHost(host);
+}
+
+/** A host written on its own (a camera has a host, not a URL) that is the machine itself. */
+export function isLoopbackHostName(host: string): boolean {
+  return isLoopbackUrl(`http://${host.includes(":") && !host.startsWith("[") ? `[${host}]` : host}/`);
+}
+
+/** A URL whose host is the machine it is read on or an address that is never a device: what isLoopbackUrl() tells, a link-local address (169.254.x.x, fe80::/10) or an IPv6 form that wraps one of those. */
 export function isLocalUrl(value: string): boolean {
-  let host: string;
-  try { host = new URL(value).hostname.toLowerCase().replace(/\.$/, ""); } catch { return false; }
-  if (host === "localhost" || host.endsWith(".localhost") || isLoopbackAddress(host)) return true;
+  const host = urlHost(value);
+  if (host === undefined) return false;
+  if (isOwnHost(host)) return true;
   if (/^169\.254\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
   if (/^\[fe[89ab][0-9a-f]?:/.test(host)) return true;
   return /^\[::ffff:a9fe:[0-9a-f]{1,4}\]$/.test(host);

@@ -14,7 +14,8 @@ import { isIP } from "node:net";
 import type { AppContext } from "../context.js";
 import { discoveryPrefixes, scanNetworks } from "../cameras/discovery.js";
 import { clientMessage } from "../cameras/errors.js";
-import { cameraHostAllowed, isHouseAddress } from "../cameras/host_policy.js";
+import { cameraHostAllowed, cameraHostIsServer, isHouseAddress } from "../cameras/host_policy.js";
+import { isLoopbackUrl } from "../devices/registry.js";
 import { needsPasswordAgain, parseCameraInput, type CameraConnection } from "../cameras/model.js";
 import { fetchCameraPicture } from "../cameras/preview.js";
 import { discoverRtspPaths } from "../cameras/rtsp.js";
@@ -128,6 +129,11 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
     const camera = parseCameraInput(request.body, existing);
     if (!camera) return response.status(400).json({ error: "invalid camera configuration" });
     if (needsPasswordAgain(request.body, camera, existing)) return response.status(422).json({ error: "type the password of the camera again to change its address", code: "password_required" });
+    // With devices.allow_loopback off a camera is not made or moved onto the server itself; one saved that way before stays.
+    if (!context.securitySettings.get("devices.allow_loopback")) {
+      const moved = camera.host !== existing?.host, newSnapshot = camera.snapshotUrl !== existing?.snapshotUrl;
+      if ((moved && await cameraHostIsServer(camera.host)) || (newSnapshot && isLoopbackUrl(camera.snapshotUrl))) return response.status(422).json({ error: "the address of a camera cannot be the server itself", code: "camera_host_loopback" });
+    }
     // With cameras.allow_public_hosts off a camera is an address of the house; on, one outside it is allowed as it always was and the audit trail says so.
     if (!await cameraHostAllowed(camera.host)) return response.status(422).json({ error: "the address of a camera must be an address of the house", code: "camera_host_not_private" });
     vault.save(camera);

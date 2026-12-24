@@ -47,11 +47,12 @@ test("saving a camera: only an address of the house by default, any address with
     const save = (host: string) => fetch(`${running.base}/api/v1/cameras/configure`, { method: "POST", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ id: "cam-1", name: "Gate", host, username: "admin", password: "s3cret", rtspPath: "live", onvifPort: 80, rtspPort: 554 }) });
     const option = async (on: boolean) => assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { ...json, Cookie: cookie }, body: JSON.stringify({ "cameras.allow_public_hosts": on }) })).status, 200);
     await option(true);
-    assert.equal((await save("127.0.0.1")).status, 200);
+    const own = await save("127.0.0.1");
+    assert.deepEqual([own.status, ((await own.json()) as { code: string }).code], [422, "camera_host_loopback"], "the server itself has its own switch");
     await option(false);
     for (const outside of ["127.0.0.1", "169.254.169.254", "8.8.8.8"]) {
       const refused = await save(outside);
-      assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [422, "camera_host_not_private"], outside);
+      assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [422, outside === "127.0.0.1" ? "camera_host_loopback" : "camera_host_not_private"], outside);
     }
     assert.equal((await save("192.168.0.203")).status, 200);
   } finally { setCameraHostPolicy(() => true); await running.stop(); }

@@ -30,7 +30,8 @@
  *   server.zone_feed             on | off                  the server tells the panels the state of their Zigbee zones
  *   server.zone_feed_signature   on | off                  every zone message is signed, so a panel can tell it came from this server
  *   server.alarm_state_signature on | off                  the server publishes a signed copy of each alarm state it hears, so a reader on the broker (the safety zones of a HYDRA-UMC cell) can tell who sent it (off, the default)
- *   devices.refuse_local_command_url  on | off          a device command URL that points at the machine of the server itself (localhost, 127.x, a link-local address) is refused when a device is made or changed (on, the default; URLs already saved are kept). 
+ *   devices.refuse_local_command_url  on | off          a device command URL that points at a link-local address is refused (the server itself is devices.allow_loopback) when a device is made or changed (on, the default; URLs already saved are kept). 
+ *   devices.allow_loopback       on | off                  a camera or a device may be made or changed with an address of the server itself (localhost, 127.x, ::1 and their other forms): for simulators and tests on the same machine (off, the default: refused; what is already saved is kept)
  *   nodes.admin_only_changes     on | off                  forgetting a node (DELETE /api/v1/nodes/:id) and replacing the rules of the zones (PUT /api/v1/rules) ask for an administrator signed in to Studio, as the cameras do: an operator account and a service token are refused (off, the default: an operator may, as it always was)
  *   cameras.allow_public_hosts   on | off                  the server may open connections for a camera at any address (on; the audit trail notes a camera saved at an address outside the house). Off, the default: only an address of the house (10/8, 172.16/12, 192.168/16, a unique local IPv6 address) is accepted for a camera and connected to, the host name checked on the address it resolves to; the loopback, the link-local range and public addresses are refused
  *   admin.firmware_refuse_downgrade  on | off              a firmware job from GitHub refuses to put on a node a version older than the one it runs, unless the job says it may (allow_downgrade, written in the audit trail); on, the default
@@ -195,6 +196,7 @@ export type SecuritySettingsValues = {
   "media.rtsp_proxy": boolean;
   "cameras.allow_public_hosts": boolean;
   "devices.refuse_local_command_url": boolean;
+  "devices.allow_loopback": boolean;
   "nodes.admin_only_changes": boolean;
   "network.login_secure_only": boolean;
   "remote.console_second_factor": boolean;
@@ -306,6 +308,7 @@ export const SECURITY_DEFAULTS: Readonly<SecuritySettingsValues> = Object.freeze
   "media.rtsp_proxy": true,
   "cameras.allow_public_hosts": false,
   "devices.refuse_local_command_url": true,
+  "devices.allow_loopback": false,
   "nodes.admin_only_changes": false,
   "network.login_secure_only": false,
   "remote.console_second_factor": true,
@@ -527,6 +530,7 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "cameras.allow_public_hosts") return from === false && to === true;   // letting the server connect to any address for a camera is the loss
   if (key === "nodes.admin_only_changes") return from === true && to === false;   // letting an operator forget nodes and rewrite the zone rules again is the loss
   if (key === "devices.refuse_local_command_url") return from === true && to === false;   // letting a device order point at the server itself again is the loss
+  if (key === "devices.allow_loopback") return from === false && to === true;   // letting a camera or a device point at the server itself is the loss
   if (key === "electrical.balance") return false;   // it only reads and informs
   if (key === "vision.service_remote") return from === false && to === true;   // a service on another machine: the positions of the house travel over a network
   if (key === "vision.service_url") { const host = parseVisionServiceUrl(to)?.host; return host !== undefined && !isLoopbackHost(host) && to !== from; }   // pointing at another machine is the loss
