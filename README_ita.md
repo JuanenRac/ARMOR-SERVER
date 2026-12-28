@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Controllo di onestà - cosa funziona oggi:** Ogni rotta, sessione, cifratura e regola delle prove qui sotto è reale e coperta da test (`npm test`: 1685 test, compresa una suite completa di integrazione HTTP contro un server isolato e un controllo che ogni rotta sia documentata nel file OpenAPI). Gira sul banco di prova CM5 con un broker MQTT reale, il firmware di un vero nodo radar su una scheda ESP32-S3, batterie solari e un inverter reali letti da un nodo solare, telecamere IP reali (video dal vivo, istantanee, registrazioni, PTZ sulle Hi3510), la console Studio, l'app Android (con le notifiche push) e i servizi di voce e osservazione. Ciò che **non** è ancora provato: ONVIF con una vera telecamera ONVIF, qualsiasi hardware Jetson e le rotte elettriche, delle centrali d'allarme e del pannello touch con nodi reali (sono provate con messaggi generati).
+**Controllo di onestà - cosa funziona oggi:** Ogni rotta, sessione, cifratura e regola delle prove qui sotto è reale e coperta da test (`npm test`: 1685 test, compresa una suite completa di integrazione HTTP contro un server isolato e un controllo che ogni rotta sia documentata nel file OpenAPI). Gira sul banco di prova CM5 con un broker MQTT reale, il firmware di un vero nodo radar su una scheda ESP32-S3, batterie solari e un inverter reali letti da un nodo solare, telecamere IP reali (video dal vivo, istantanee, registrazioni, PTZ sulle Hi3510), la console Studio, l'app Android (con le notifiche push) e i servizi di voce e osservazione. È stato usato con vere telecamere ONVIF. Ciò che **non** è ancora provato: qualsiasi hardware Jetson e le rotte elettriche, delle centrali d'allarme e del pannello touch con nodi reali (sono provate con messaggi generati).
 
 ---
 
@@ -65,7 +65,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 |---|---|---|
 | Software | 🟢 | Rotte, sessioni, cifratura e regole delle prove girano sul banco di prova CM5. |
 | Test | 🟢 | Superano 1685 test (`npm test`), compresa una suite di integrazione HTTP completa contro un server isolato e un controllo che ogni rotta sia documentata nel file OpenAPI. |
-| Protocolli e dati | 🟡 | I messaggi radar e solari arrivano da schede reali; le rotte elettriche, delle centrali d'allarme e del pannello touch sono provate con messaggi generati e ONVIF non ha incontrato una vera telecamera ONVIF. |
+| Protocolli e dati | 🟡 | I messaggi radar e solari arrivano da schede reali; le rotte elettriche, delle centrali d'allarme e del pannello touch sono provate con messaggi generati; ONVIF è stato usato con telecamere reali. |
 | Hardware | 🟠 | Gira sul banco di prova CM5 con un broker MQTT reale, telecamere IP reali (video dal vivo, istantanee, registrazioni, PTZ sulle unità Hi3510) e un nodo radar reale; nulla ha girato su una Jetson. |
 | Sicurezza | 🟠 | Le regole di sessioni, cifratura, prove e accesso sono coperte da test; non c'è stata una revisione indipendente. |
 | Integrazione | 🟠 | Studio, l'app Android e i servizi di voce e osservazione lo usano sul banco, e le notifiche push sono arrivate su un telefono. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Limiti noti oggi**
 
-* ONVIF non ha incontrato una vera telecamera ONVIF e nulla ha girato su un Jetson.
-* Le rotte solare, elettrica, pannello allarme e pannello touch sono provate con messaggi generati.
+* Nulla ha girato su un Jetson.
+* Le rotte elettrica, pannello allarme e pannello touch sono provate con messaggi generati.
 * Le notifiche push tramite Firebase richiedono un progetto Firebase proprio dell'installazione.
-* Gli ordini di controllo dei nodi e il TLS nativo con certificato pubblico non hanno girato su un nodo reale.
+* Il TLS nativo con certificato pubblico non ha girato su un nodo reale.
 * Nessuna revisione di sicurezza indipendente.
 
 **Prossimi passi**
 
-* Provare ONVIF con una telecamera reale e le rotte degli altri nodi con le loro schede.
-* Provare il push con un vero progetto Firebase.
+* Provare le rotte degli altri nodi con le loro schede.
 
 ## 🌍 Lingue
 

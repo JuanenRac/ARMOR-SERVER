@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what runs today:** Every route, session, encryption and evidence rule below is real and covered by tests (`npm test`: 1685 tests, including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file). It runs on the CM5 test bench with a real MQTT broker, the firmware of a real radar node on an ESP32-S3 board, real solar batteries and an inverter read by a solar node, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units), the Studio console, the Android app (with push notices) and the voice and observation services. What is **not** proven yet: ONVIF against a real ONVIF camera, any Jetson hardware and the electrical, alarm-panel and touch-panel routes against real nodes (they are tested with generated messages).
+**Honesty check - what runs today:** Every route, session, encryption and evidence rule below is real and covered by tests (`npm test`: 1685 tests, including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file). It runs on the CM5 test bench with a real MQTT broker, the firmware of a real radar node on an ESP32-S3 board, real solar batteries and an inverter read by a solar node, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units), the Studio console, the Android app (with push notices) and the voice and observation services. Real ONVIF cameras have been used with it. What is **not** proven yet: any Jetson hardware and the electrical, alarm-panel and touch-panel routes against real nodes (they are tested with generated messages).
 
 ---
 
@@ -65,7 +65,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Software | 🟢 | The routes, sessions, encryption and evidence rules run on the CM5 test bench. |
 | Tests | 🟢 | 1685 tests pass (`npm test`), including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file. |
-| Protocols and data | 🟡 | The radar and solar messages come from real boards; the electrical, alarm-panel and touch-panel routes are tested with generated messages, and ONVIF has not met a real ONVIF camera. |
+| Protocols and data | 🟡 | The radar and solar messages come from real boards; the electrical, alarm-panel and touch-panel routes are tested with generated messages; ONVIF has been used with real cameras. |
 | Hardware | 🟠 | It runs on the CM5 test bench with a real MQTT broker, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units) and a real radar node; nothing has run on a Jetson. |
 | Security | 🟠 | The sessions, encryption, evidence and login rules are covered by tests; there has been no independent review. |
 | Integration | 🟠 | Studio, the Android app and the voice and observation services use it on the bench, and push notices have reached a phone. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Known limits today**
 
-* ONVIF has not met a real ONVIF camera, and nothing has run on a Jetson.
-* The solar, electrical, alarm-panel and touch-panel routes are tested with generated messagesexists.
+* Nothing has run on a Jetson.
+* The electrical, alarm-panel and touch-panel routes are tested with generated messages.
 * Push through Firebase needs a Firebase project of the installation's own.
-* The node control orders and native TLS with a public certificate have not run on a real node.
+* Native TLS with a public certificate has not run on a real node.
 * No independent security review.
 
 **Next**
 
-* Try ONVIF with a real camera and the routes of the other nodes with their boards.
-* Try the push through a real Firebase project.
+* Try the routes of the other nodes with their boards.
 
 ## 🌍 Languages
 

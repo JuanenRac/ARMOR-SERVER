@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Chaque route, session, chiffrement et règle de preuves ci-dessous est réel et couvert par des tests (`npm test` : 1685 tests, dont une suite complète d'intégration HTTP contre un serveur isolé et une vérification que chaque route est documentée dans le fichier OpenAPI). Il tourne sur le banc d'essai CM5 avec un vrai broker MQTT, le firmware d'un vrai nœud radar sur une carte ESP32-S3, de vraies batteries solaires et un onduleur lus par un nœud solaire, de vraies caméras IP (vidéo en direct, captures, enregistrements, PTZ sur les Hi3510), la console Studio, l'application Android (avec les notifications push) et les services de voix et d'observation. Ce qui n'est **pas** encore prouvé : ONVIF avec une vraie caméra ONVIF, tout matériel Jetson et les routes électriques, des centrales d'alarme et du panneau tactile avec de vrais nœuds (elles sont testées avec des messages générés).
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** Chaque route, session, chiffrement et règle de preuves ci-dessous est réel et couvert par des tests (`npm test` : 1685 tests, dont une suite complète d'intégration HTTP contre un serveur isolé et une vérification que chaque route est documentée dans le fichier OpenAPI). Il tourne sur le banc d'essai CM5 avec un vrai broker MQTT, le firmware d'un vrai nœud radar sur une carte ESP32-S3, de vraies batteries solaires et un onduleur lus par un nœud solaire, de vraies caméras IP (vidéo en direct, captures, enregistrements, PTZ sur les Hi3510), la console Studio, l'application Android (avec les notifications push) et les services de voix et d'observation. Il a été utilisé avec de vraies caméras ONVIF. Ce qui n'est **pas** encore prouvé : tout matériel Jetson et les routes électriques, des centrales d'alarme et du panneau tactile avec de vrais nœuds (elles sont testées avec des messages générés).
 
 ---
 
@@ -65,7 +65,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 |---|---|---|
 | Logiciel | 🟢 | Les routes, les sessions, le chiffrement et les règles de preuve tournent sur le banc d'essai CM5. |
 | Tests | 🟢 | 1685 tests réussissent (`npm test`), dont une suite d'intégration HTTP complète contre un serveur isolé et un contrôle que chaque route est documentée dans le fichier OpenAPI. |
-| Protocoles et données | 🟡 | Les messages radar et solaires viennent de vraies cartes ; les routes électriques, des centrales d'alarme et du panneau tactile sont testées avec des messages générés, et ONVIF n'a pas rencontré de vraie caméra ONVIF. |
+| Protocoles et données | 🟡 | Les messages radar et solaires viennent de vraies cartes ; les routes électriques, des centrales d'alarme et du panneau tactile sont testées avec des messages générés ; ONVIF a été utilisé avec de vraies caméras. |
 | Matériel | 🟠 | Il tourne sur le banc d'essai CM5 avec un vrai courtier MQTT, de vraies caméras IP (vidéo en direct, captures, enregistrements, PTZ sur les unités Hi3510) et un vrai nœud radar ; rien n'a tourné sur un Jetson. |
 | Sécurité | 🟠 | Les règles de sessions, de chiffrement, de preuves et de connexion sont couvertes par des tests ; il n'y a pas eu de revue indépendante. |
 | Intégration | 🟠 | Studio, l'application Android et les services de voix et d'observation l'utilisent sur le banc, et des notifications push sont arrivées sur un téléphone. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Limites connues aujourd'hui**
 
-* ONVIF n'a pas rencontré de vraie caméra ONVIF, et rien n'a tourné sur un Jetson.
-* Les routes solaire, électrique, tableau d'alarme et écran tactile sont testées avec des messages générés.
+* Rien n'a tourné sur un Jetson.
+* Les routes électrique, tableau d'alarme et écran tactile sont testées avec des messages générés.
 * Les notifications push par Firebase demandent un projet Firebase propre à l'installation.
-* Les ordres de contrôle des nœuds et le TLS natif avec certificat public n'ont pas tourné sur un vrai nœud.
+* Le TLS natif avec certificat public n'a pas tourné sur un vrai nœud.
 * Pas de revue de sécurité indépendante.
 
 **Prochainement**
 
-* Essayer ONVIF avec une vraie caméra et les routes des autres nœuds avec leurs cartes.
-* Essayer le push avec un vrai projet Firebase.
+* Essayer les routes des autres nœuds avec leurs cartes.
 
 ## 🌍 Langues
 

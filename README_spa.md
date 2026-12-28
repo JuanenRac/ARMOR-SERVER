@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Comprobación de honestidad - qué funciona hoy:** Cada ruta, sesión, cifrado y regla de evidencias de abajo es real y está cubierta por tests (`npm test`: 1685 tests, con una suite completa de integración HTTP contra un servidor aislado y una comprobación de que cada ruta está documentada en el fichero OpenAPI). Corre en el banco de pruebas CM5 con un broker MQTT real, el firmware de un nodo radar real en una placa ESP32-S3, baterías solares y un inversor reales leídos por un nodo solar, cámaras IP reales (vídeo en directo, capturas, grabaciones, PTZ en las Hi3510), la consola Studio, la app de Android (con avisos push) y los servicios de voz y observación. Lo que **no** está probado todavía: ONVIF con una cámara ONVIF real, cualquier hardware Jetson y las rutas eléctricas, de centrales de alarma y del panel táctil con nodos reales (se prueban con mensajes generados).
+**Comprobación de honestidad - qué funciona hoy:** Cada ruta, sesión, cifrado y regla de evidencias de abajo es real y está cubierta por tests (`npm test`: 1685 tests, con una suite completa de integración HTTP contra un servidor aislado y una comprobación de que cada ruta está documentada en el fichero OpenAPI). Corre en el banco de pruebas CM5 con un broker MQTT real, el firmware de un nodo radar real en una placa ESP32-S3, baterías solares y un inversor reales leídos por un nodo solar, cámaras IP reales (vídeo en directo, capturas, grabaciones, PTZ en las Hi3510), la consola Studio, la app de Android (con avisos push) y los servicios de voz y observación. Se ha usado con cámaras ONVIF reales. Lo que **no** está probado todavía: cualquier hardware Jetson y las rutas eléctricas, de centrales de alarma y del panel táctil con nodos reales (se prueban con mensajes generados).
 
 ---
 
@@ -65,7 +65,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 |---|---|---|
 | Software | 🟢 | Las rutas, sesiones, cifrado y reglas de evidencias corren en el banco de pruebas CM5. |
 | Pruebas | 🟢 | Pasan 1685 pruebas (`npm test`), incluida una suite de integración HTTP completa contra un servidor aislado y una comprobación de que cada ruta está documentada en el archivo OpenAPI. |
-| Protocolos y datos | 🟡 | Los mensajes de radar y solares vienen de placas reales; las rutas eléctricas, de centrales de alarma y del panel táctil se prueban con mensajes generados, y ONVIF no se ha encontrado con una cámara ONVIF real. |
+| Protocolos y datos | 🟡 | Los mensajes de radar y solares vienen de placas reales; las rutas eléctricas, de centrales de alarma y del panel táctil se prueban con mensajes generados; ONVIF se ha usado con cámaras reales. |
 | Hardware | 🟠 | Funciona en el banco de pruebas CM5 con un broker MQTT real, cámaras IP reales (vídeo en vivo, capturas, grabaciones, PTZ en las unidades Hi3510) y un nodo radar real; nada ha funcionado en una Jetson. |
 | Seguridad | 🟠 | Las reglas de sesiones, cifrado, evidencias y acceso están cubiertas por pruebas; no ha habido una revisión independiente. |
 | Integración | 🟠 | Studio, la app de Android y los servicios de voz y observación lo usan en el banco, y los avisos push han llegado a un móvil. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Límites conocidos hoy**
 
-* ONVIF no ha conocido una cámara ONVIF real, y nada ha corrido en una Jetson.
-* Las rutas solar, eléctrica, de panel de alarma y de panel táctil se prueban con mensajes generados.
+* Nada ha corrido en una Jetson.
+* Las rutas eléctrica, de panel de alarma y de panel táctil se prueban con mensajes generados.
 * Los avisos push por Firebase necesitan un proyecto de Firebase propio de la instalación.
-* Las órdenes de control de nodos y el TLS nativo con certificado público no han corrido en un nodo real.
+* El TLS nativo con certificado público no ha corrido en un nodo real.
 * Sin revisión de seguridad independiente.
 
 **Lo siguiente**
 
-* Probar ONVIF con una cámara real y las rutas de los demás nodos con sus placas.
-* Probar el push con un proyecto Firebase real.
+* Probar las rutas de los demás nodos con sus placas.
 
 ## 🌍 Idiomas
 

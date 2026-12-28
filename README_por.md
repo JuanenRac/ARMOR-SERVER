@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** Cada rota, sessão, cifra e regra de provas abaixo é real e está coberta por testes (`npm test`: 1685 testes, incluindo um conjunto completo de integração HTTP contra um servidor isolado e uma verificação de que cada rota está documentada no ficheiro OpenAPI). Corre na bancada CM5 com um broker MQTT real, o firmware de um nó radar real numa placa ESP32-S3, baterias solares e um inversor reais lidos por um nó solar, câmaras IP reais (vídeo em direto, capturas, gravações, PTZ nas Hi3510), a consola Studio, a app Android (com notificações push) e os serviços de voz e de observação. O que ainda **não** está comprovado: ONVIF com uma câmara ONVIF real, qualquer hardware Jetson e as rotas elétricas, das centrais de alarme e do painel tátil com nós reais (são testadas com mensagens geradas).
+**Verificação de honestidade - o que funciona hoje:** Cada rota, sessão, cifra e regra de provas abaixo é real e está coberta por testes (`npm test`: 1685 testes, incluindo um conjunto completo de integração HTTP contra um servidor isolado e uma verificação de que cada rota está documentada no ficheiro OpenAPI). Corre na bancada CM5 com um broker MQTT real, o firmware de um nó radar real numa placa ESP32-S3, baterias solares e um inversor reais lidos por um nó solar, câmaras IP reais (vídeo em direto, capturas, gravações, PTZ nas Hi3510), a consola Studio, a app Android (com notificações push) e os serviços de voz e de observação. Já foi usado com câmaras ONVIF reais. O que ainda **não** está comprovado: qualquer hardware Jetson e as rotas elétricas, das centrais de alarme e do painel tátil com nós reais (são testadas com mensagens geradas).
 
 ---
 
@@ -65,7 +65,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Software | 🟢 | As rotas, sessões, cifragem e regras de provas correm na bancada CM5. |
 | Testes | 🟢 | Passam 1685 testes (`npm test`), incluindo uma bateria de integração HTTP completa contra um servidor isolado e uma verificação de que cada rota está documentada no ficheiro OpenAPI. |
-| Protocolos e dados | 🟡 | As mensagens de radar e solares vêm de placas reais; as rotas elétricas, das centrais de alarme e do painel tátil são testadas com mensagens geradas, e o ONVIF não encontrou uma câmara ONVIF real. |
+| Protocolos e dados | 🟡 | As mensagens de radar e solares vêm de placas reais; as rotas elétricas, das centrais de alarme e do painel tátil são testadas com mensagens geradas; o ONVIF foi usado com câmaras reais. |
 | Hardware | 🟠 | Funciona na bancada de testes CM5 com um broker MQTT real, câmaras IP reais (vídeo em direto, capturas, gravações, PTZ nas unidades Hi3510) e um nó radar real; nada funcionou num Jetson. |
 | Segurança | 🟠 | As regras de sessões, cifragem, provas e acesso estão cobertas por testes; não houve revisão independente. |
 | Integração | 🟠 | O Studio, a app Android e os serviços de voz e de observação usam-no na bancada, e as notificações push chegaram a um telemóvel. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Limites conhecidos hoje**
 
-* O ONVIF nunca encontrou uma câmara ONVIF real, e nada correu num Jetson.
-* As rotas solar, elétrica, de painel de alarme e de painel tátil são testadas com mensagens geradas.
+* Nada correu num Jetson.
+* As rotas elétrica, de painel de alarme e de painel tátil são testadas com mensagens geradas.
 * As notificações push por Firebase precisam de um projeto Firebase próprio da instalação.
-* As ordens de controlo dos nós e o TLS nativo com certificado público não correram num nó real.
+* O TLS nativo com certificado público não correu num nó real.
 * Sem revisão de segurança independente.
 
 **A seguir**
 
-* Experimentar o ONVIF com uma câmara real e as rotas dos outros nós com as suas placas.
-* Experimentar o push com um projeto Firebase real.
+* Experimentar as rotas dos outros nós com as suas placas.
 
 ## 🌍 Idiomas
 

@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Ehrlichkeitsprüfung - was heute läuft:** Jede Route, Sitzung, Verschlüsselung und Beweisregel unten ist real und durch Tests abgedeckt (`npm test`: 1685 Tests, darunter eine vollständige HTTP-Integrationssuite gegen einen isolierten Server und eine Prüfung, dass jede Route in der OpenAPI-Datei dokumentiert ist). Er läuft auf dem CM5-Prüfstand mit einem echten MQTT-Broker, der Firmware eines echten Radarknotens auf einer ESP32-S3-Platine, echten Solarbatterien und einem Wechselrichter, die ein Solarknoten liest, echten IP-Kameras (Livebild, Schnappschüsse, Aufnahmen, PTZ bei den Hi3510), der Studio-Konsole, der Android-App (mit Push-Meldungen) und den Sprach- und Beobachtungsdiensten. Noch **nicht** belegt: ONVIF mit einer echten ONVIF-Kamera, jede Jetson-Hardware und die Routen für Elektrik, Alarmzentralen und Touchpanel mit echten Knoten (sie werden mit erzeugten Nachrichten getestet).
+**Ehrlichkeitsprüfung - was heute läuft:** Jede Route, Sitzung, Verschlüsselung und Beweisregel unten ist real und durch Tests abgedeckt (`npm test`: 1685 Tests, darunter eine vollständige HTTP-Integrationssuite gegen einen isolierten Server und eine Prüfung, dass jede Route in der OpenAPI-Datei dokumentiert ist). Er läuft auf dem CM5-Prüfstand mit einem echten MQTT-Broker, der Firmware eines echten Radarknotens auf einer ESP32-S3-Platine, echten Solarbatterien und einem Wechselrichter, die ein Solarknoten liest, echten IP-Kameras (Livebild, Schnappschüsse, Aufnahmen, PTZ bei den Hi3510), der Studio-Konsole, der Android-App (mit Push-Meldungen) und den Sprach- und Beobachtungsdiensten. Mit echten ONVIF-Kameras wurde er genutzt. Noch **nicht** belegt: jede Jetson-Hardware und die Routen für Elektrik, Alarmzentralen und Touchpanel mit echten Knoten (sie werden mit erzeugten Nachrichten getestet).
 
 ---
 
@@ -65,7 +65,7 @@ Jede Zeile ist ein Teil dieses Repositorys, und die Ampel sagt, wie weit er heut
 |---|---|---|
 | Software | 🟢 | Routen, Sitzungen, Verschlüsselung und Beweisregeln laufen auf dem CM5-Prüfstand. |
 | Tests | 🟢 | 1685 Tests bestehen (`npm test`), darunter eine vollständige HTTP-Integrationssuite gegen einen isolierten Server und eine Prüfung, dass jede Route in der OpenAPI-Datei dokumentiert ist. |
-| Protokolle und Daten | 🟡 | Radar- und Solarmeldungen kommen von echten Platinen; die Routen für Elektrik, Alarmzentralen und Touchpanel werden mit erzeugten Nachrichten getestet, und ONVIF ist noch keiner echten ONVIF-Kamera begegnet. |
+| Protokolle und Daten | 🟡 | Radar- und Solarmeldungen kommen von echten Platinen; die Routen für Elektrik, Alarmzentralen und Touchpanel werden mit erzeugten Nachrichten getestet; ONVIF wurde mit echten Kameras genutzt. |
 | Hardware | 🟠 | Er läuft auf dem CM5-Prüfstand mit einem echten MQTT-Broker, echten IP-Kameras (Live-Video, Standbilder, Aufnahmen, PTZ an den Hi3510-Geräten) und einem echten Radar-Knoten; auf einem Jetson lief nichts. |
 | Sicherheit | 🟠 | Die Regeln für Sitzungen, Verschlüsselung, Beweise und Anmeldung sind durch Tests abgedeckt; es gab keine unabhängige Prüfung. |
 | Integration | 🟠 | Studio, die Android-App sowie die Sprach- und Beobachtungsdienste nutzen ihn auf dem Prüfstand, und Push-Meldungen sind auf einem Handy angekommen. |
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **Bekannte Grenzen heute**
 
-* ONVIF ist keiner echten ONVIF-Kamera begegnet, und nichts lief auf einem Jetson.
-* Die Routen für Solar, Elektro, Alarmpanel und Touchpanel werden mit erzeugten Nachrichten getestet.
+* Nichts lief auf einem Jetson.
+* Die Routen für Elektro, Alarmpanel und Touchpanel werden mit erzeugten Nachrichten getestet.
 * Push über Firebase braucht ein eigenes Firebase-Projekt der Installation.
-* Die Steuerbefehle für Knoten und natives TLS mit öffentlichem Zertifikat liefen nicht auf einem echten Knoten.
+* Natives TLS mit öffentlichem Zertifikat lief nicht auf einem echten Knoten.
 * Keine unabhängige Sicherheitsprüfung.
 
 **Als Nächstes**
 
-* ONVIF mit einer echten Kamera und die Routen der anderen Knoten mit ihren Platinen ausprobieren.
-* Push über ein echtes Firebase-Projekt ausprobieren.
+* Die Routen der anderen Knoten mit ihren Platinen ausprobieren.
 
 ## 🌍 Sprachen
 
