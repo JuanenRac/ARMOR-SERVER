@@ -34,7 +34,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さのチェック - 今日動いているもの:** 以下のすべてのルート、セッション、暗号化、証拠のルールは実在し、テストでカバーされています（`npm test`：1685 件。隔離したサーバーに対する完全な HTTP 統合テストと、すべてのルートが OpenAPI ファイルに記載されていることの確認を含む）。CM5 テストベンチで日常的に動作しており、実際の MQTT ブローカー、ESP32-S3 基板上の実際のレーダーノードのファームウェア、実際の IP カメラ（ライブ映像、スナップショット、録画、Hi3510 機での PTZ）、Studio コンソール、Android アプリ、音声・観察サービスと組み合わせています。**まだ**証明されていないもの：実際の ONVIF カメラでの ONVIF、Jetson ハードウェア全般、実ノードでのソーラー・電気・警報盤・タッチパネルのルート（生成したメッセージでテスト）、実際の Firebase プロジェクトでの Firebase プッシュ。
+**正直さのチェック - 今日動いているもの:** 以下のすべてのルート、セッション、暗号化、証拠のルールは実在し、テストでカバーされています（`npm test`：1685 件。隔離したサーバーに対する完全な HTTP 統合テストと、すべてのルートが OpenAPI ファイルに記載されていることの確認を含む）。CM5 テストベンチで、実際の MQTT ブローカー、ESP32-S3 基板の実レーダーノードのファームウェア、太陽光ノードが読み取る実際のバッテリーとインバーター、実際の IP カメラ（ライブ映像、静止画、録画、Hi3510 の PTZ）、Studio コンソール、Android アプリ（プッシュ通知対応）、音声・監視サービスと共に動作しています。実際の ONVIF カメラで使いました。まだ**実証していない**もの：あらゆる Jetson ハードウェア、実ノードでの電気・警報盤・タッチパネルのルート（生成したメッセージで試験しています）。
 
 ---
 
@@ -50,7 +50,7 @@ GPL-3.0-or-later - see LICENSE
 | 契約 | HTTP パス 305 本、390 操作（OpenAPI は ARMOR-COMMON）、ルート表は `docs/ROUTES.md` |
 | 待ち受け | `127.0.0.1:18080`（`ARMOR_HOST`、`ARMOR_PORT`） |
 | 動作環境 | CM5 テストベンチ（サービスとして。ARMOR-DEVOPS 参照）または Node.js のある任意のコンピューター |
-| 実機での確認 | CM5 テストベンチでの日常使用：実際の MQTT ブローカー、実際の IP カメラ、ESP32-S3 基板上の実際のレーダーノード、これに接続する Studio、Android アプリ、音声・観察サービス |
+| 実機での確認 | CM5 テストベンチ：実際の MQTT ブローカー、実際の IP カメラ、実際のレーダーノードと太陽光ノード、Studio、Android アプリ、音声・監視サービス |
 | ライセンス | GPL-3.0-or-later |
 
 **移動先：** [概要](#-概要) · [アーキテクチャ](#-アーキテクチャ) · [セキュリティ](#-セキュリティと安全) · [インターフェース](#-インターフェース) · [設定](#-設定) · [クイックスタート](#-クイックスタート) · [テスト](#-テスト) · [トラブルシューティング](#-トラブルシューティング) · [構成](#-リポジトリの構成) · [関連](#-関連プロジェクト)
@@ -63,12 +63,12 @@ GPL-3.0-or-later - see LICENSE
 
 | 領域 | 状態 | ここでの意味 |
 |---|---|---|
-| ソフトウェア | 🟢 | ルート、セッション、暗号化、証拠の規則は、CM5 テストベンチで毎日使われています。 |
+| ソフトウェア | 🟢 | ルート、セッション、暗号化、証拠の規則は CM5 テストベンチで動作しています。 |
 | テスト | 🟢 | 1685 件のテストが通ります（`npm test`）。隔離したサーバーに対する HTTP 統合テスト一式と、すべてのルートが OpenAPI ファイルに記載されているかの確認を含みます。 |
-| プロトコルとデータ | 🟡 | レーダーのメッセージは実機のボードから来ています。太陽光・電気・警報パネル・タッチパネルのルートは生成したメッセージでテストしており、ONVIF は本物の ONVIF カメラと接続していません。 |
+| プロトコルとデータ | 🟡 | レーダーと太陽光のメッセージは実際の基板から届いています。電気・警報盤・タッチパネルのルートは生成したメッセージで試験しています。ONVIF は実際のカメラで使いました。 |
 | ハードウェア | 🟠 | CM5 テストベンチで、実際の MQTT ブローカー、実際の IP カメラ（ライブ映像、スナップショット、録画、Hi3510 機の PTZ）、実際のレーダーノードとともに動作しています。Jetson ではまだ何も動かしていません。 |
 | セキュリティ | 🟠 | セッション、暗号化、証拠、ログインの規則はテストでカバーされています。独立したレビューはありません。 |
-| 連携 | 🟠 | Studio、Android アプリ、音声・観察サービスがテストベンチで毎日使っています。Firebase 経由のプッシュは、本物の Firebase プロジェクトに対して一度も実行していません。 |
+| 連携 | 🟠 | Studio、Android アプリ、音声・監視サービスがベンチで利用しており、プッシュ通知はスマホに届いています。 |
 | ドキュメント | 🟢 | 8 言語、ルートのリファレンス（OpenAPI と ROUTES）、環境とリモートアクセスのガイド、変更履歴は最新です。 |
 
 ## 🎯 概要
@@ -160,7 +160,7 @@ flowchart LR
 | 音声：確認なしの消音、長文、巨大な音声 | ポリシー `voice.silence_confirmation`（off、pin、double_turn、challenge）を毎ターン送信。確認は本人に紐づく。200 文字、8 言語、毎分 30 リクエスト、音声は最大 480 000 バイト、応答は最大 200 000 バイト |
 | 誤った危険な書き込み | `ARMOR_BATTERY_WRITE=1`、`ARMOR_ELECTRICAL_SWITCHING=1`、`ARMOR_ALARM_COMMANDS=1` を設定しない限りオフ。起動時に警告 |
 
-**Studio のスイッチ。** 調整できる保護は `security-settings.json`（モード 0600、アトミック書き込み）にある 107 項目で、どれも保守的な既定値です。下げた場合は監査に記録されます。その一部：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max`、`reports.requests_per_minute`。
+**Studio のスイッチ。** 調整できる保護は `security-settings.json`（モード 0600、アトミック書き込み）にある 108 項目で、どれも保守的な既定値です。下げた場合は監査に記録されます。その一部：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max`、`reports.requests_per_minute`。
 
 **決してしないこと：** カメラのパスワードを返す、話した内容を保存する（コマンドと結果のみ）、PIN・トークン・Cookie をログに書く。第三者によるセキュリティレビューはありません。
 
@@ -306,16 +306,15 @@ ARMOR-SERVER/
 
 **現時点の既知の制限**
 
-* ONVIF は実際の ONVIF カメラに接続したことがなく、Jetson 上では何も動かしていません。
-* ソーラー、電気、アラームパネル、タッチパネルのルートは生成メッセージでテストしています。
-* Firebase 経由のプッシュは実際の Firebase プロジェクトで動かしたことがありません。
-* ノード制御オーダーと公開証明書でのネイティブ TLS は実機ノードで動かしていません。
+* Jetson 上では何も動かしていません。
+* 電気、アラームパネル、タッチパネルのルートは生成メッセージでテストしています。
+* Firebase 経由のプッシュ通知には、設置先独自の Firebase プロジェクトが必要です。
+* 公開証明書でのネイティブ TLS は実機ノードで動かしていません。
 * 第三者によるセキュリティレビューはありません。
 
 **今後**
 
-* 実際のカメラで ONVIF を、他のノードのルートを各基板で試す。
-* 実際の Firebase プロジェクトでプッシュを試す。
+* 他のノードのルートを各基板で試す。
 
 ## 🌍 言語
 
@@ -331,7 +330,7 @@ README とテキストは、英語、スペイン語、フランス語、イタ�
 * **[ARMOR-NODE-ELECTRICAL](https://github.com/JuanenRac/ARMOR-NODE-ELECTRICAL)** - 電気ノード：メーター、系統の読み取り値のメッセージ、切り替えのルール
 * **[ARMOR-NODE-ALARM](https://github.com/JuanenRac/ARMOR-NODE-ALARM)** - 警報ノードとパネル：ゾーン、警戒、遅延、サイレン、PIN。サーバーありでもなしでも動作
 * **[ARMOR-NODE-HMI](https://github.com/JuanenRac/ARMOR-NODE-HMI)** - タッチパネル：壁面画面でのシステムの状態、警戒と確認応答、そして音声アシスタントの置き場
-* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - 太陽光タッチ画面：ARMOR-SERVER が把握するバッテリーとインバーター（実機の基板で動作。ネットワーク経由の更新は基板で未確認）
+* **[ARMOR-NODE-SOLAR-HMI](https://github.com/JuanenRac/ARMOR-NODE-SOLAR-HMI)** - 太陽光タッチ画面：ARMOR-SERVER が把握するバッテリーとインバーター（実機の基板で動作）
 * **[ARMOR-NETWORK](https://github.com/JuanenRac/ARMOR-NETWORK)** - ローカルネットワーク：そのデバイス、インターネット、そして変化
 * **ARMOR-SERVER**（このリポジトリ） - 中央コーディネーター：テレメトリ、警報、デバイス、ソーラーの読み取り値、カメラ
 * **[ARMOR-STUDIO](https://github.com/JuanenRac/ARMOR-STUDIO)** - Web コンソール：カメラ、レーダー、警報、太陽光エネルギー、2D/3D のサイトデザイナー

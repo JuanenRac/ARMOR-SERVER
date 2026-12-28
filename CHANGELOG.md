@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **Tried on the bench:** the README says that real ONVIF cameras have been used.
+- **Four settings were missing from the example file and the settings table** (`ARMOR_LOCAL_NETWORKS`, `ARMOR_VPN_NETWORKS`, `ARMOR_TOTP_REQUIRED`, `ARMOR_REMOTE_POLICY`); they are named now.
+- **What has been proven on real hardware:** the manifest says bench evidence; the README states the real solar data read by a solar node and the push notices received on a phone.
+
 ### Security
 
 - **A camera or a device cannot be made or changed with an address of the server itself** (`localhost`, any `127.x`, `0.0.0.0`, `::1` and their other forms, or a name that resolves to one) unless the new security option `devices.allow_loopback` is on (off by default). Cameras answer 422 `camera_host_loopback`, devices 400 `local_command_url`; an imported installation file leaves such a camera or device out. What is already saved is kept. Simulators and test benches that use the loopback have to turn the option on.
