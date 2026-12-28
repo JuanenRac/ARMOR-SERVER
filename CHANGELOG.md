@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **Four settings were missing from the example file and the settings table** (`ARMOR_LOCAL_NETWORKS`, `ARMOR_VPN_NETWORKS`, `ARMOR_TOTP_REQUIRED`, `ARMOR_REMOTE_POLICY`); they are named now.
 - **What has been proven on real hardware:** the manifest says bench evidence; the README states the real solar data read by a solar node and the push notices received on a phone.
 
 ### Security
