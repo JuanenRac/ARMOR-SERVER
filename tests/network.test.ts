@@ -23,8 +23,8 @@ test("network parsing agrees with every shared conformance vector", { skip: fs.e
 });
 
 const NOW = 1_790_000_060_000;
-const router = { id: "14:2e:5e:86:d9:62", ip: "192.168.0.1", mac: "14:2e:5e:86:d9:62", vendor: "Sercomm", kind: "router" as const, online: true, first_seen_ms: NOW - 1000, last_seen_ms: NOW };
-const phone = { id: "96:b3:ed:0b:1c:18", ip: "192.168.0.12", mac: "96:b3:ed:0b:1c:18", randomized_mac: true, kind: "phone" as const, online: true, first_seen_ms: NOW - 1000, last_seen_ms: NOW };
+const router = { id: "14:2e:5e:00:00:01", ip: "192.168.0.1", mac: "14:2e:5e:00:00:01", vendor: "Sercomm", kind: "router" as const, online: true, first_seen_ms: NOW - 1000, last_seen_ms: NOW };
+const phone = { id: "96:00:00:00:00:12", ip: "192.168.0.12", mac: "96:00:00:00:00:12", randomized_mac: true, kind: "phone" as const, online: true, first_seen_ms: NOW - 1000, last_seen_ms: NOW };
 const message = (extra: Partial<NetworkMessage> = {}): NetworkMessage => ({
   kind: "network", node_id: "network-1", timestamp_ms: NOW, interface: { name: "eth0", ip: "192.168.0.10", cidr: "192.168.0.0/24", gateway: "192.168.0.1", rx_bps: 1000, tx_bps: 500 },
   internet: { state: "up", latency_ms: 12 }, devices: [router, phone], events: [], ...extra,
@@ -124,10 +124,10 @@ test("the store refuses a new node when it is full, and sums what is there", () 
 test("the notes of a device: what may be said and what is kept", () => {
   const file = path.join(tempDir(), "notes.json");
   const notes = new DeviceNotes(file);
-  const saved = notes.set(phone.id, { name: "  Juan's phone ", notes: "the one with the cracked screen", trusted: true, kind: "phone" });
-  assert.deepEqual([saved.name, saved.notes, saved.trusted, saved.kind], ["Juan's phone", "the one with the cracked screen", true, "phone"]);
+  const saved = notes.set(phone.id, { name: "  Alex's phone ", notes: "the one with the cracked screen", trusted: true, kind: "phone" });
+  assert.deepEqual([saved.name, saved.notes, saved.trusted, saved.kind], ["Alex's phone", "the one with the cracked screen", true, "phone"]);
   assert.equal(notes.isTrusted(phone.id), true);
-  assert.deepEqual(new DeviceNotes(file).get(phone.id)?.name, "Juan's phone");                  // kept
+  assert.deepEqual(new DeviceNotes(file).get(phone.id)?.name, "Alex's phone");                  // kept
   assert.equal(notes.set(phone.id, { name: "" }).name, undefined);                              // an empty name removes it, the rest stays
   assert.equal(notes.isTrusted(phone.id), true);
   assert.equal(notes.set(phone.id, { trusted: false }).trusted, undefined);
@@ -159,7 +159,7 @@ test("the alarms: the internet, a device that is not known, two machines for one
   assert.deepEqual(codes(), []);
   // a device nobody knew
   rules.handleNetworkEvent("network-1", event({}), id => known.has(id));
-  assert.deepEqual(codes(), ["network_new_device:warning:network-1/96:b3:ed:0b:1c:18"]);
+  assert.deepEqual(codes(), ["network_new_device:warning:network-1/96:00:00:00:00:12"]);
   rules.handleNetworkTrust(phone.id);
   assert.deepEqual(codes(), []);
   rules.handleNetworkEvent("network-1", event({ id: "e2", device_id: "aa:bb:cc:00:00:01" }), id => id === "aa:bb:cc:00:00:01");     // one the operator already knows
@@ -206,12 +206,12 @@ test("the routes take a node's state with the ingest token and give it to an ope
     assert.deepEqual(seen.events.map(item => [item.kind, item.node_id]), [["new_device", "network-1"]]);
     // an administrator names a device and marks it as known
     const put = (id: string, body: unknown, headers: Record<string, string> = { cookie }) => fetch(`${running.base}/api/v1/network/devices/${encodeURIComponent(id)}`, { method: "PUT", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
-    assert.equal((await put(phone.id, { name: "Juan's phone" }, {})).status, 401);
+    assert.equal((await put(phone.id, { name: "Alex's phone" }, {})).status, 401);
     assert.equal((await put(phone.id, { name: "x".repeat(60) })).status, 400);
     assert.equal((await put("Bad Id", { name: "x" })).status, 400);
-    assert.equal((await put(phone.id, { name: "Juan's phone", trusted: true })).status, 200);
+    assert.equal((await put(phone.id, { name: "Alex's phone", trusted: true })).status, 200);
     seen = await read();
-    assert.equal(seen.nodes[0].devices.find(device => device.id === phone.id)?.note?.name, "Juan's phone");
+    assert.equal(seen.nodes[0].devices.find(device => device.id === phone.id)?.note?.name, "Alex's phone");
     assert.equal(seen.totals.unknown, 1);
     const alarms = (await (await fetch(`${running.base}/api/v1/alarms`, { headers: { cookie } })).json()) as { active: Array<{ code: string; cleared_at?: string }> };
     assert.equal(alarms.active.some(alarm => alarm.code === "network_new_device" && !alarm.cleared_at), false);        // marking it as known ended the alarm the event had raised
