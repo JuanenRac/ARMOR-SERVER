@@ -9,9 +9,9 @@ import { alarmCodeWords } from "../src/alarm_codes.js";
 import { ALERT_LANGUAGES, alertText } from "../src/alert_text.js";
 import { telegramChannel, validTelegramChat, validTelegramToken, validWebhookId } from "../src/channels.js";
 import { readConfig } from "../src/config.js";
-import type { AlertMessage } from "../src/notify.js";
+import { AlertNotifier, type AlertMessage } from "../src/notify.js";
 import os from "node:os";
-import { SECRETS, startServer, studioCookie, type Running } from "./helpers.js";
+import { SECRETS, startServer, studioCookie, tempDir, type Running } from "./helpers.js";
 
 const TOKEN = "123456789:AAH-abcdefghijklmnopqrstuvwxyz012345";
 const json = { "Content-Type": "application/json" };
@@ -196,4 +196,52 @@ test("a Telegram chat that refuses the alarm does not stop the others, and a ret
   assert.deepEqual(delivered, ["333333333", "222222222"], "the retry did not send it again to the chat that had it");
   assert.equal(second.ok, false);
   assert.equal(second.final, true, "only the chat that can never work is left: it is given up");
+});
+
+test("an alarm that could not be delivered is kept, survives a restart and arrives with its own time when the place answers again", async () => {
+  const file = path.join(tempDir(), "notify-pending.json");
+  let up = false;
+  const got: AlertMessage[] = [];
+  const fetchImpl = (async (_url: unknown, init?: { body?: unknown }) => {
+    if (!up) throw new Error("no network");
+    got.push(JSON.parse(String(init?.body)) as AlertMessage);
+    return new Response("{}", { status: 200 });
+  }) as typeof fetch;
+  const lines: string[] = [];
+  const audit = { record: (entry: { outcome: string; detail?: string }) => { lines.push(`${entry.outcome}:${entry.detail ?? ""}`); } } as never;
+  const make = () => new AlertNotifier({ webhookUrl: "http://example.invalid/hook", audit, fetchImpl, retryDelaysMs: [1, 1, 1], pendingFile: file });
+  const at = "2000-01-01T03:00:00.000Z";
+  const first = make();
+  first.send({ service: "armor-server", event: "alarm.raised", at, mode: "armed", code: "door_open", device_id: "front-door" });
+  first.send({ service: "armor-server", event: "alert.test", at, mode: "armed" });
+  await first.idle();
+  await first.retryPending();   // still down: nothing is lost and nothing is written to the trail again
+  assert.equal(got.length, 0);
+  assert.equal(lines.filter(line => line.startsWith("failed")).length, 2);
+  first.close();
+
+  const second = make();
+  up = true;
+  await second.retryPending();
+  assert.deepEqual(got.map(message => [message.event, message.at]), [["alarm.raised", at]], "the alarm, not the test message");
+  assert.equal(second.metrics().webhook.delivered, 1);
+  await second.retryPending();
+  assert.equal(got.length, 1, "delivered once");
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).pending, []);
+  second.close();
+
+});
+
+test("what waits too long is given up, and the number kept is bounded", async () => {
+  const file = path.join(tempDir(), "notify-pending.json");
+  const fetchImpl = (async () => { throw new Error("no network"); }) as typeof fetch;
+  const notifier = new AlertNotifier({ webhookUrl: "http://example.invalid/hook", audit: { record: () => undefined } as never, fetchImpl, retryDelaysMs: [], pendingFile: file, pendingMax: 2, pendingMaxAgeMs: 40 });
+  for (const device of ["a", "b", "c"]) notifier.send({ service: "armor-server", event: "alarm.raised", at: new Date().toISOString(), mode: "armed", device_id: device });
+  await notifier.idle();
+  assert.deepEqual((JSON.parse(fs.readFileSync(file, "utf8")).pending as Array<{ message: { device_id: string } }>).map(item => item.message.device_id), ["b", "c"]);
+  await new Promise(resolve => setTimeout(resolve, 60));
+  await notifier.retryPending();
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).pending, []);
+  notifier.close();
+
 });

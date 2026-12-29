@@ -732,3 +732,43 @@ test("a node or a camera that is already down when the system is armed sounds at
   assert.deepEqual(centre.active().map(alarm => `${alarm.code}:${alarm.source.id}`).sort(), ["camera_down:gate", "node_down:garden"]);
   assert.deepEqual(waits, [], "nothing waited");
 });
+
+test("a door opened and closed within the entry delay sounds every time, not only the first", () => {
+  const centre = new AlarmCentre({ file: path.join(tempDir(), "alarms.json") });
+  const rules = new AlarmRules(centre, () => "armed");
+  let due: (() => void) | undefined;
+  rules.arming = { guards: () => true, entryDelayMs: () => 30_000, later: (_key, _ms, run) => { due = run; }, cancelLater: () => { due = undefined; } };
+  rules.deviceTriggered = () => false;   // closed again when the wait is over
+  const door = { id: "front-door", name: "Front door", kind: "door", location: "Hall", expected_interval_s: 0, online: true, state: {} };
+  const intruder = () => {
+    rules.handleDevice({ device: door as never, triggered: true, changes: [], onlineChanged: false });
+    rules.handleDevice({ device: door as never, triggered: false, changes: [], onlineChanged: false });
+    due?.();
+  };
+  intruder();
+  assert.equal(centre.active().length, 1);
+  centre.acknowledge(centre.active()[0].id, "owner");
+  assert.equal(centre.active().length, 0);
+  const until = Date.now() + 2;
+  while (Date.now() < until) { /* another millisecond, another key */ }
+  intruder();
+  assert.equal(centre.active().length, 1, "the second intruder is an alarm too, with the first one still in the record");
+});
+
+test("a disk that cannot take the arming mode never stops arming or disarming", async () => {
+  const { running, cookie } = await prepared();
+  try {
+    await call(running, cookie, "PUT", "/api/v1/alarm/modes", DEFINITIONS);
+    await setting(running, cookie, { "alarm.arming_modes": true });
+    // a folder where the temporary file goes: every write of arming-modes.json fails, as on a full or read only disk
+    const blocked = path.join(running.config.dataDir, "arming-modes.json.tmp");
+    fs.mkdirSync(blocked, { recursive: true });
+    const armed = await call(running, cookie, "POST", "/api/v1/mode", { mode: "home" });
+    assert.equal(armed.status, 200, JSON.stringify(armed.body));
+    assert.equal(armed.body.mode, "armed");
+    const disarmed = await call(running, cookie, "POST", "/api/v1/mode", { mode: "disarmed" });
+    assert.equal(disarmed.status, 200, JSON.stringify(disarmed.body));
+    assert.equal(disarmed.body.mode, "disarmed");
+    fs.rmdirSync(blocked);
+  } finally { await running.stop(); }
+});

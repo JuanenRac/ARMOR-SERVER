@@ -410,7 +410,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   const loginCountries = new LoginCountries(path.join(config.dataDir, "login-countries.json"));
   if (config.fcmServiceAccount) channels.push(fcmChannel({ account: parseServiceAccount(fs.readFileSync(config.fcmServiceAccount, "utf8")), devices: fcmDevices, dataOnly: config.fcmDataOnly, wants: (user, message) => notices.always(message) || message.level === undefined || message.level >= notices.effectiveMin(user) }));
   if (config.homeAssistant) channels.push(homeAssistantChannel({ url: config.homeAssistant.url, webhookId: config.homeAssistant.webhookId }));
-  const notifier = new AlertNotifier({ webhookUrl: config.alertWebhookUrl ?? undefined, webhookSecret: config.alertWebhookSecret || undefined, audit, channels, language: config.alertLanguage, silentPush: () => securitySettings.get("alarm.duress_hide_trail") === true, notices });
+  const notifier = new AlertNotifier({ webhookUrl: config.alertWebhookUrl ?? undefined, webhookSecret: config.alertWebhookSecret || undefined, audit, channels, language: config.alertLanguage, silentPush: () => securitySettings.get("alarm.duress_hide_trail") === true, notices, pendingFile: path.join(config.dataDir, "notify-pending.json") });
   const deviceLink: AppContext["deviceLink"] = {};
   const controlHolder: { service?: NodeControlService } = {};
   // Everything that happens goes through one place: written to the history, announced, checked for alarms, offered to the automations.

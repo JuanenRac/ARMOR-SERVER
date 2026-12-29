@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A door opened and closed within the entry delay sounds every time.** After the first such alarm, the next intrusion by the same door or window raised nothing until the old alarm was deleted from the record.
+- **A full or read-only disk no longer stops arming or disarming.** The arming mode is applied first; a file that cannot be written is only reported in the log.
+- **Alarm notices survive a network outage and a restart.** An alarm, an intrusion or a silent sensor that a place (webhook, Telegram, ntfy, Home Assistant, push) has not taken is kept on disk and sent when it answers again, with its original time (up to 24 hours and 100 notices).
+- **With the maintenance authenticator set up, Studio's system actions work again:** the one-time code is passed on to the agent for system updates and restart, automatic updates, the staged server, the console and the set-up of the VPN and the dynamic DNS name.
+
 ### Changed
 
 - **Sample data:** the tests and examples use invented names and addresses.
@@ -14,6 +21,7 @@ All notable changes to this project are documented here.
 ### Security
 
 - **A camera or a device cannot be made or changed with an address of the server itself** (`localhost`, any `127.x`, `0.0.0.0`, `::1` and their other forms, or a name that resolves to one) unless the new security option `devices.allow_loopback` is on (off by default). Cameras answer 422 `camera_host_loopback`, devices 400 `local_command_url`; an imported installation file leaves such a camera or device out. What is already saved is kept. Simulators and test benches that use the loopback have to turn the option on.
+
 
 ## [0.8.4.7] - Stricter device command addresses and more tests
 ### Added

@@ -292,7 +292,7 @@ export class ArmingModes {
       this.#exit = { until: this.#now() + delay, from: plan.from, handle };
     }
     this.#current = to;
-    this.#save();
+    this.#keep();
     if (plan.kind === "arm") this.#o.setArmed(true);
     else this.#o.afterSwitch();
     return told(plan);
@@ -303,15 +303,15 @@ export class ArmingModes {
     this.#clearExit();
     this.cancelLater();
     this.#current = "disarmed";
-    this.#save();
     this.#o.setArmed(false);
+    this.#keep();
     return plan;
   }
 
   /** The store's own mode changed by another way (the voice assistant, the control API, an older client): armed without a mode is away, disarmed is disarmed. */
   storeChanged(armed: boolean): void {
-    if (!armed) { this.#clearExit(); this.cancelLater(); if (this.#current !== "disarmed") { this.#current = "disarmed"; this.#save(); } }
-    else if (this.#current === "disarmed") { this.#current = "away"; this.#save(); }
+    if (!armed) { this.#clearExit(); this.cancelLater(); if (this.#current !== "disarmed") { this.#current = "disarmed"; this.#keep(); } }
+    else if (this.#current === "disarmed") { this.#current = "away"; this.#keep(); }
   }
 
   #clearExit(): void {
@@ -367,6 +367,11 @@ export class ArmingModes {
     if (plan.lowers && !this.#o.scheduleMayLower()) { this.#o.report?.({ applied: false, mode: entry.mode, reason: "would_defend_less" }); return; }
     this.apply(entry.mode, { by: "schedule" });
     this.#o.report?.({ applied: true, mode: entry.mode });
+  }
+
+  /** Writes the mode in force. A disk that is full or read only never stops arming or disarming: it is said, and the next change writes again. */
+  #keep(): void {
+    try { this.#save(); } catch (error) { this.#o.warn?.(`the arming mode could not be written: ${(error as Error).message}`); }
   }
 
   #save(): void {

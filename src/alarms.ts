@@ -405,7 +405,8 @@ export class AlarmRules {
   /** An intrusion sensor sounds: at once, or after the entry delay of the mode when it is an entry sensor (the system must still be armed, and still defend it, when the delay is over). */
   #sound(id: string, kind: string, immediate = false): void {
     const info = kindInfo(kind as never), key = `device:${id}:trigger`;
-    const raise = (instant = false): void => { this.centre.raise(key, { source: { type: "device", id }, severity: info.severity, code: DEVICE_CODE[kind] ?? "triggered", ...(instant ? { instant: true } : {}) }); };
+    // An event already over is raised once per key: its own key carries the time, so that the next intrusion by the same door sounds again.
+    const raise = (instant = false): void => { this.centre.raise(instant ? `${key}:ended:${Date.now()}` : key, { source: { type: "device", id }, severity: info.severity, code: DEVICE_CODE[kind] ?? "triggered", ...(instant ? { instant: true } : {}) }); };
     const wait = this.arming?.entryDelayMs("device", id) ?? 0;
     if (wait <= 0 || immediate) { raise(); return; }
     this.arming!.later(key, wait, () => { if (this.mode() === "armed" && this.#guarded("device", id)) raise(this.deviceTriggered?.(id) === false); });
