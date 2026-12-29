@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The passwords of the devices drawn in the network design are answered to administrators only:** a viewer could read them. A save by somebody who was not given them keeps them.
+- **The observation service is told the arming mode** (`arming_mode` in `GET /api/v1/ai/context`), so its profiles by mode apply.
 - **A door opened and closed within the entry delay sounds every time.** After the first such alarm, the next intrusion by the same door or window raised nothing until the old alarm was deleted from the record.
 - **A full or read-only disk no longer stops arming or disarming.** The arming mode is applied first; a file that cannot be written is only reported in the log.
 - **Alarm notices survive a network outage and a restart.** An alarm, an intrusion or a silent sensor that a place (webhook, Telegram, ntfy, Home Assistant, push) has not taken is kept on disk and sent when it answers again, with its original time (up to 24 hours and 100 notices).

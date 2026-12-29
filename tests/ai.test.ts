@@ -60,6 +60,11 @@ test("the context tells the mode, the radar nodes and the cameras that can be lo
     const reply = await call(running, "GET", "/api/v1/ai/context", { bearer: AI_TOKEN });
     assert.equal(reply.status, 200);
     assert.equal(reply.body.mode, "disarmed");
+    assert.equal(reply.body.arming_mode, undefined);
+    running.app.context.securitySettings.update({ "alarm.arming_modes": true });
+    assert.equal((await call(running, "POST", "/api/v1/mode", { cookie: await studioCookie(running.base), body: { mode: "home", confirm_unassigned: true } })).status, 200);
+    const armed = await call(running, "GET", "/api/v1/ai/context", { bearer: AI_TOKEN });
+    assert.equal(armed.body.arming_mode, "home");
     assert.deepEqual(reply.body.cameras, [{ id: "cam-gate", name: "Gate" }]);
     assert.deepEqual(reply.body.nodes, []);
     assert.doesNotMatch(JSON.stringify(reply.body), /s3cret-pw|192\.168\.0\.203/);

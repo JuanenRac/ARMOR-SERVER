@@ -32,6 +32,26 @@ export function addressContested(message: { timestamp_ms: number; events?: Array
   return (message.events ?? []).some(event => event.kind === "arp_conflict" && (event.device_id === undefined || event.device_id === deviceId) && message.timestamp_ms - event.at_ms <= 10 * 60 * 1000);
 }
 
+/** An element of the network design; only the password of its administration page matters here. */
+type Drawn = { id?: unknown; props?: Record<string, unknown> };
+const drawn = (site: unknown): Drawn[] => {
+  const elements = (site as { elements?: unknown } | null)?.elements;
+  return Array.isArray(elements) ? elements as Drawn[] : [];
+};
+
+/** The design without the passwords of the devices drawn in it: what anyone who is not an administrator is answered. */
+export function withoutPasswords<T>(site: T): T {
+  if (!drawn(site).some(element => element?.props?.admin_password)) return site;
+  return { ...site, elements: drawn(site).map(element => element?.props?.admin_password ? { ...element, props: { ...element.props, admin_password: "" } } : element) };
+}
+
+/** A save by somebody who was not given the passwords: each element keeps the one it had. */
+export function keepPasswords(incoming: unknown, stored: unknown): unknown {
+  const kept = new Map(drawn(stored).filter(element => element?.props?.admin_password).map(element => [element.id, element.props?.admin_password]));
+  if (!kept.size || !drawn(incoming).length) return incoming;
+  return { ...(incoming as object), elements: drawn(incoming).map(element => element && !element.props?.admin_password && kept.has(element.id) ? { ...element, props: { ...element.props, admin_password: kept.get(element.id) } } : element) };
+}
+
 export function registerNetworkRoutes(app: Express, context: AppContext): void {
   const { networkNodes, networkNotes, networkCommands, deviceCredentials, network, alarmRules, audit, requireOperator, requireAdmin, studioUser } = context;
   const ingestLimit = rateLimit({ windowMs: 60_000, limit: 1_200, standardHeaders: "draft-8", legacyHeaders: false });
@@ -160,13 +180,14 @@ export function registerNetworkRoutes(app: Express, context: AppContext): void {
 
   // ---- the network design (the house's network drawn in Studio's Network Designer) ----
   const bigJson = express.json({ limit: MAX_SITE_BYTES + 4096, type: "application/json" });
-  const view = (doc: ReturnType<typeof network.get>) => ({ revision: doc.revision, updated_at: doc.updated_at, updated_by: doc.updated_by, network: doc.site });
-  app.get("/api/v1/network/design", requireOperator, (_request, response) => response.json(view(network.get())));
+  const isAdmin = (request: Parameters<typeof studioUser>[0]): boolean => studioUser(request)?.role === "admin";
+  const view = (doc: ReturnType<typeof network.get>, admin: boolean) => ({ revision: doc.revision, updated_at: doc.updated_at, updated_by: doc.updated_by, network: admin ? doc.site : withoutPasswords(doc.site) });
+  app.get("/api/v1/network/design", requireOperator, (request, response) => response.json(view(network.get(), isAdmin(request))));
   app.get("/api/v1/network/design/versions", requireOperator, (_request, response) => response.json({ versions: network.versions() }));
   app.get("/api/v1/network/design/versions/:id", requireOperator, (request, response) => {
     const doc = network.version(String(request.params.id));
     if (!doc) return response.status(404).json({ error: "no such version", code: "not_found" });
-    return response.json({ revision: doc.revision, updated_at: doc.updated_at, updated_by: doc.updated_by, network: doc.site });
+    return response.json(view(doc, isAdmin(request)));
   });
   app.delete("/api/v1/network/design/versions", requireOperator, (request, response) => {
     const removed = network.deleteVersions();
@@ -181,12 +202,12 @@ export function registerNetworkRoutes(app: Express, context: AppContext): void {
   app.put("/api/v1/network/design", requireOperator, bigJson, (request, response) => {
     const input = body(request);
     try {
-      const saved = network.save(input.network, input.revision, actor(request));
+      const saved = network.save(isAdmin(request) ? input.network : keepPasswords(input.network, network.get().site), input.revision, actor(request));
       context.live.notify("design", "network", saved.revision);
       audit.record({ action: "network.save", outcome: "allowed", actor: actor(request), detail: `revision ${saved.revision}` });
       return response.json({ revision: saved.revision, updated_at: saved.updated_at, updated_by: saved.updated_by });
     } catch (error) {
-      if (error instanceof SiteConflict) return response.status(409).json({ error: error.message, code: "conflict", current: view(error.current) });
+      if (error instanceof SiteConflict) return response.status(409).json({ error: error.message, code: "conflict", current: view(error.current, isAdmin(request)) });
       if (error instanceof SiteInvalid) return response.status(400).json({ error: error.message, code: "invalid_network" });
       return response.status(500).json({ error: "internal error" });
     }
