@@ -249,6 +249,30 @@ test("the network design is kept and versioned like the others", async () => {
   } finally { await running.stop(); }
 });
 
+test("the passwords of the drawn devices are answered to administrators only, and a save by somebody else keeps them", async () => {
+  const running = await startServer();
+  try {
+    const admin = await studioCookie(running.base);
+    const as = (cookie: string) => ({ "Content-Type": "application/json", cookie });
+    const made = await fetch(`${running.base}/api/v1/users`, { method: "POST", headers: as(admin), body: JSON.stringify({ username: "family", password: "family-password-1", role: "viewer" }) });
+    assert.equal(made.status, 201);
+    await fetch(`${running.base}/api/v1/users`, { method: "POST", headers: as(admin), body: JSON.stringify({ username: "guard", password: "guard-password-2", role: "operator" }) });
+    const login = async (username: string, password: string) => ((await fetch(`${running.base}/api/v1/studio/session`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) })).headers.getSetCookie()[0] ?? "").split(";")[0];
+    const url = `${running.base}/api/v1/network/design`;
+    const element = { id: "cam", name: "Gate", props: { admin_user: "admin", admin_password: "drawn-s3cret" } };
+    assert.equal((await fetch(url, { method: "PUT", headers: as(admin), body: JSON.stringify({ revision: 0, network: { elements: [element] } }) })).status, 200);
+    const viewer = await login("family", "family-password-1");
+    for (const target of [url, `${url}/versions`]) assert.doesNotMatch(await (await fetch(target, { headers: { cookie: viewer } })).text(), /drawn-s3cret/);
+    const guard = await login("guard", "guard-password-2");
+    const seen = await (await fetch(url, { headers: { cookie: guard } })).text();
+    assert.doesNotMatch(seen, /drawn-s3cret/);
+    const moved = (JSON.parse(seen) as { network: { elements: Array<Record<string, unknown>> } }).network;
+    moved.elements[0].name = "Front gate";
+    assert.equal((await fetch(url, { method: "PUT", headers: as(guard), body: JSON.stringify({ revision: 1, network: moved }) })).status, 200);
+    assert.match(await (await fetch(url, { headers: { cookie: admin } })).text(), /Front gate.*drawn-s3cret|drawn-s3cret.*Front gate/);
+  } finally { await running.stop(); }
+});
+
 test("a node that restarts and counts its events from e1 again is not taken for the old one", () => {
   const told: string[] = [];
   const store = new NetworkStore({ now: () => NOW, onEvent: (_node, item) => told.push(`${item.id}:${item.kind}`) });
