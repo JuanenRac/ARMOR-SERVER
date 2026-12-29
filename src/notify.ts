@@ -5,7 +5,10 @@
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createHmac } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import type { AuditLog } from "./audit.js";
+import { durableRename, readKept } from "./durable.js";
 import type { ArmorEvent } from "./events.js";
 import type { SecurityMode } from "./store.js";
 import { alertText, type AlertLanguage } from "./alert_text.js";
@@ -124,7 +127,17 @@ export type NotifierOptions = {
   silentPush?: () => boolean;
   /** The levels and the minimum (see notices.ts): without them everything is told. */
   notices?: NoticeStore;
+  /** Where the important notices not yet delivered are kept, so that a network that is down or a restart does not lose them. Without it they are only held in memory. */
+  pendingFile?: string;
+  /** How often what is waiting is tried again, how old it may get and how many are kept. */
+  pendingRetryMs?: number; pendingMaxAgeMs?: number; pendingMax?: number;
 };
+
+/** A notice that a place has not taken yet, with what a phone needs to tell it (kept apart from the message, see pushDataOf and skipUsers). */
+type Pending = { lane: string; since: number; message: AlertMessage; push?: Record<string, string>; skip?: string[] };
+
+/** The news that is still worth having hours later: an alarm, an intrusion, a sensor gone silent. A test, a clearing or a sign-in is not kept. */
+const KEPT_EVENTS: ReadonlySet<AlertMessage["event"]> = new Set(["alarm.raised", "alarm.escalated", "alarm.summary", "alert.raised", "node.offline", "node.stale", "camera.offline", "automation.notify"]);
 
 /** What a test of one place came to. */
 export type ChannelTest = { channel: string; ok: boolean; detail: string };
@@ -150,11 +163,111 @@ export class AlertNotifier {
   readonly #lanes = new Map<string, Lane>();
   #closed = false;
   readonly #timers = new Set<NodeJS.Timeout>();
+  #pending: Pending[] = [];
+  /** The kept notices whose retries are spent: they wait for the place to answer again. The others are in a queue. */
+  readonly #waiting = new Set<Pending>();
+  readonly #kept = new WeakMap<AlertMessage, Map<string, Pending>>();
+  readonly #retrying = new Set<string>();
 
   constructor(options: NotifierOptions) {
     this.#options = options;
     this.#fetch = options.fetchImpl ?? fetch;
     this.#delays = options.retryDelaysMs ?? [1_000, 4_000, 15_000];
+    this.#loadPending();
+  }
+
+  #loadPending(): void {
+    if (!this.#options.pendingFile) return;
+    const list = (readKept(this.#options.pendingFile) as { pending?: unknown } | undefined)?.pending;
+    if (!Array.isArray(list)) return;
+    for (const item of list as Pending[]) {
+      if (!item || typeof item.lane !== "string" || !Number.isFinite(item.since) || !item.message || typeof item.message.event !== "string") continue;
+      this.#remember(item);
+      this.#waiting.add(item);
+    }
+  }
+
+  /**
+   * Sends what an earlier run could not deliver, and keeps trying every so often. Called once, when the places are set up (the broker and the channels).
+   */
+  resume(): void {
+    if (this.#closed || !this.#options.pendingFile) return;
+    const timer = setInterval(() => { void this.retryPending(); }, this.#options.pendingRetryMs ?? 60_000);
+    timer.unref(); this.#timers.add(timer);
+    void this.retryPending();
+  }
+
+  /** Tries the waiting notices of every place once, oldest first; a place that still does not answer keeps them. */
+  async retryPending(): Promise<void> {
+    this.#expire();
+    const lanes = new Set([...this.#waiting].map(item => item.lane));
+    await Promise.all([...lanes].map(id => this.#retryLane(id)));
+  }
+
+  async #retryLane(id: string): Promise<void> {
+    if (this.#retrying.has(id) || this.#closed) return;
+    const lane = this.#laneFor(id);
+    if (!lane) return;   // the place is no longer set up: its notices go when they are too old
+    this.#retrying.add(id);
+    try {
+      for (const item of [...this.#waiting].filter(entry => entry.lane === id)) {
+        if (this.#closed) return;
+        const result = await lane.attempt(item.message);
+        if (result.ok) {
+          lane.counts.delivered += 1; lane.counts.last_delivered_at = new Date().toISOString();
+          this.#options.audit.record({ action: lane.action, outcome: "allowed", target: item.message.event, detail: "delivered late" });
+          this.#forget(item);
+        } else if (result.final) {
+          this.#options.audit.record({ action: lane.action, outcome: "failed", target: item.message.event, detail: result.detail });
+          this.#forget(item);
+        } else return;
+      }
+    } finally { this.#retrying.delete(id); }
+  }
+
+  #remember(item: Pending): void {
+    if (item.push) pushData.set(item.message, item.push);
+    if (item.skip) skipUsers.set(item.message, new Set(item.skip));
+    this.#pending.push(item);
+    let lanes = this.#kept.get(item.message);
+    if (!lanes) this.#kept.set(item.message, lanes = new Map());
+    lanes.set(item.lane, item);
+  }
+
+  #keep(lane: string, message: AlertMessage): void {
+    if (!this.#options.pendingFile || !(KEPT_EVENTS.has(message.event) || message.severity === "critical")) return;
+    const push = pushData.get(message), skip = skipUsers.get(message);
+    this.#remember({ lane, since: Date.now(), message, ...(push ? { push } : {}), ...(skip ? { skip: [...skip] } : {}) });
+    while (this.#pending.length > (this.#options.pendingMax ?? 100)) this.#forget(this.#pending[0], false);
+    this.#writePending();
+  }
+
+  #forget(item: Pending, write = true): void {
+    const at = this.#pending.indexOf(item);
+    if (at < 0) return;
+    this.#pending.splice(at, 1);
+    this.#waiting.delete(item);
+    this.#kept.get(item.message)?.delete(item.lane);
+    if (write) this.#writePending();
+  }
+
+  #expire(): void {
+    const oldest = Date.now() - (this.#options.pendingMaxAgeMs ?? 24 * 3_600_000);
+    for (const item of this.#pending.filter(entry => entry.since < oldest)) {
+      this.#options.audit.record({ action: `alert.${item.lane}`, outcome: "failed", target: item.message.event, detail: "too old, given up" });
+      this.#forget(item);
+    }
+  }
+
+  #writePending(): void {
+    const file = this.#options.pendingFile;
+    if (!file) return;
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const temporary = `${file}.tmp`;
+      fs.writeFileSync(temporary, JSON.stringify({ schema: 1, pending: this.#pending }), { encoding: "utf8", mode: 0o600 });
+      durableRename(temporary, file);
+    } catch { /* a full disk: the notice is still tried from memory */ }
   }
 
   /** Connect the MQTT output once the broker client exists. */
@@ -209,12 +322,19 @@ export class AlertNotifier {
     if (!general && (message.level as number) < (notices as NoticeStore).lowestMin()) return;
     // A silent alarm is not put on the broker (anything that listens to it - a panel on the wall - would show it); it goes only to the places that can carry silent news.
     if (general && !message.silent) { try { this.#publish?.(ALERT_TOPIC, JSON.stringify(message)); } catch { /* MQTT down: the webhook still goes out. */ } }
-    if (general && this.#options.webhookUrl) this.#enqueue(this.#lane("webhook", "alert.webhook", item => this.#postWebhook(item)), message);
+    if (general && this.#options.webhookUrl) this.#enqueue(this.#laneFor("webhook") as Lane, message);
     for (const channel of this.#channels) {
       if (!general && channel.id !== "fcm") continue;
       if (message.silent && channel.quiet !== true && !(channel.pushesSilent === true && this.#options.silentPush?.() === true)) continue;
-      this.#enqueue(this.#lane(channel.id, `alert.${channel.id}`, item => channel.deliver(item, alertText(item, this.#language), this.#language, AbortSignal.timeout(this.#options.timeoutMs ?? 5_000))), message);
+      this.#enqueue(this.#laneFor(channel.id) as Lane, message);
     }
+  }
+
+  /** The queue of a place that is set up; undefined when it is not. */
+  #laneFor(id: string): Lane | undefined {
+    if (id === "webhook") return this.#options.webhookUrl ? this.#lane(id, "alert.webhook", item => this.#postWebhook(item)) : undefined;
+    const channel = this.#channels.find(item => item.id === id);
+    return channel && this.#lane(id, `alert.${id}`, item => channel.deliver(item, alertText(item, this.#language), this.#language, AbortSignal.timeout(this.#options.timeoutMs ?? 5_000)));
   }
 
   #lane(id: string, action: string, attempt: Lane["attempt"]): Lane {
@@ -225,6 +345,7 @@ export class AlertNotifier {
   }
 
   #enqueue(lane: Lane, message: AlertMessage): void {
+    this.#keep(lane.id, message);
     if (lane.queue.length >= MAX_QUEUE) {
       lane.queue.shift();
       lane.counts.dropped += 1;
@@ -253,7 +374,14 @@ export class AlertNotifier {
     if (lane.running) return;
     lane.running = true;
     try {
-      for (let message = lane.queue.shift(); message && !this.#closed; message = lane.queue.shift()) await this.#withRetries(lane.counts, lane.action, message, () => lane.attempt(message as AlertMessage));
+      for (let message = lane.queue.shift(); message && !this.#closed; message = lane.queue.shift()) {
+        const current = message;
+        const end = await this.#withRetries(lane.counts, lane.action, current, () => lane.attempt(current));
+        const item = this.#kept.get(current)?.get(lane.id);
+        if (end === "delivered") { if (item) this.#forget(item); void this.#retryLane(lane.id); }
+        else if (item && end === "refused") this.#forget(item);
+        else if (item && end === "spent") this.#waiting.add(item);
+      }
     } finally { lane.running = false; }
   }
 
@@ -271,17 +399,18 @@ export class AlertNotifier {
   }
 
   /** Tries until it is delivered, a client error says it never will be, or the retries are spent; every end is in the audit trail. */
-  async #withRetries(counts: Lane["counts"], action: string, message: AlertMessage, attemptOnce: () => Promise<{ ok: boolean; detail: string; final?: boolean }>): Promise<void> {
-    let detail = "no attempt";
+  async #withRetries(counts: Lane["counts"], action: string, message: AlertMessage, attemptOnce: () => Promise<{ ok: boolean; detail: string; final?: boolean }>): Promise<"delivered" | "refused" | "spent" | "closed"> {
+    let detail = "no attempt", end: "refused" | "spent" = "spent";
     for (let attempt = 0; attempt <= this.#delays.length; attempt += 1) {
-      if (this.#closed) return;
+      if (this.#closed) return "closed";
       const result = await attemptOnce();
-      if (result.ok) { counts.delivered += 1; counts.last_delivered_at = new Date().toISOString(); this.#options.audit.record({ action, outcome: "allowed", target: message.event }); return; }
+      if (result.ok) { counts.delivered += 1; counts.last_delivered_at = new Date().toISOString(); this.#options.audit.record({ action, outcome: "allowed", target: message.event }); return "delivered"; }
       detail = result.detail;
-      if (result.final) break;
+      if (result.final) { end = "refused"; break; }
       if (attempt < this.#delays.length) await new Promise<void>(resolve => { const timer = setTimeout(() => { this.#timers.delete(timer); resolve(); }, this.#delays[attempt]); timer.unref(); this.#timers.add(timer); });
     }
     counts.failed += 1; counts.last_failure_at = new Date().toISOString(); counts.last_failure = detail.slice(0, 80);
     this.#options.audit.record({ action, outcome: "failed", target: message.event, detail });
+    return end;
   }
 }

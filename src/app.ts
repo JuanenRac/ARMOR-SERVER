@@ -395,6 +395,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     mqtt.on("close", () => discovery.stop());
   }
   if (mqtt) context.notifier.setPublisher((topic, payload) => { if (mqtt.connected) mqtt.publish(topic, payload, { qos: 1 }); });
+  context.notifier.resume();   // the alarms an earlier run could not deliver
   if (mqtt) {
     // Devices speak over the same broker: subscribe to their topics (again whenever the list changes), hand their messages to the registry, and publish commands.
     context.deviceLink.publish = (topic, payload) => { if (!mqtt.connected) throw new Error("the MQTT broker is not connected"); mqtt.publish(topic, payload, { qos: 1 }); };

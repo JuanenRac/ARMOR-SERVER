@@ -122,6 +122,26 @@ test("the authenticator code the person typed is handed on to the agent for upda
   } finally { await running.stop(); await agent.close(); }
 });
 
+test("every call the agent may ask a code for carries the one the person typed", async () => {
+  const agent = await fakeAgent();
+  const running = await startServer({ ARMOR_MAINT_SOCKET: agent.socket, ARMOR_MAINT_TOKEN: TOKEN });
+  try {
+    const cookie = await studioCookie(running.base);
+    const code = { "X-Armor-Maint-Totp": "123456" };
+    await call(running, cookie, "POST", "/api/v1/admin/system/upgrade", undefined, code);
+    await call(running, cookie, "POST", "/api/v1/admin/system/reboot", undefined, code);
+    await call(running, cookie, "PUT", "/api/v1/admin/system/auto-updates", { enabled: true }, code);
+    await call(running, cookie, "PUT", "/api/v1/admin/maintenance/staging", { enabled: true }, code);
+    assert.equal((await call(running, cookie, "POST", "/api/v1/admin/console/unlock", { password: SECRETS.ARMOR_STUDIO_PASSWORD })).status, 200);
+    await call(running, cookie, "POST", "/api/v1/admin/console/run", { command: "uptime" }, code);
+    await call(running, cookie, "POST", "/api/v1/admin/remote/wireguard/setup", { endpoint: "home.example.org" }, code);
+    await call(running, cookie, "POST", "/api/v1/admin/remote/ddns/setup", { provider: "duckdns", domain: "example" }, code);
+    for (const url of ["/v1/system/upgrade", "/v1/system/reboot", "/v1/system/auto-updates", "/v1/staging", "/v1/console/run", "/v1/remote/wireguard/setup", "/v1/remote/ddns/setup"]) {
+      assert.equal(agent.seen.find(item => item.url === url)?.totp, "123456", url);
+    }
+  } finally { await running.stop(); await agent.close(); }
+});
+
 test("an operator who is not an administrator cannot reach any of it", async () => {
   const agent = await fakeAgent();
   const running = await startServer({ ARMOR_MAINT_SOCKET: agent.socket, ARMOR_MAINT_TOKEN: TOKEN });

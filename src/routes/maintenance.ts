@@ -94,7 +94,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
     app.post(`/api/v1/admin/system/${action}`, requireAdmin, action === "check" ? looking : context.requireElevated, async (request: Request, response: Response) => {
       const mode = action === "upgrade" && typeof body(request).mode === "string" ? String(body(request).mode) : undefined;
       if (mode !== undefined && !["upgrade", "full", "repair"].includes(mode)) return response.status(422).json({ error: "bad_mode" });
-      const reply = await ask(response, "POST", `/v1/system/${action}`, mode === undefined ? undefined : { mode });
+      const reply = await ask(response, "POST", `/v1/system/${action}`, mode === undefined ? undefined : { mode }, action === "check" ? undefined : approval(request));
       if (!reply) return;
       audit.record({ action: `maintenance.system.${action}`, outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), ...(mode ? { detail: mode } : {}) });
       relay(response, reply);
@@ -119,7 +119,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
     if ("reboot" in change && change.reboot !== "never" && change.reboot !== "disarmed") return response.status(422).json({ error: "bad_reboot" });
     const timeOfDay = (value: unknown) => typeof value === "string" && /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
     if (("window_start" in change && !timeOfDay(change.window_start)) || ("window_end" in change && !timeOfDay(change.window_end))) return response.status(422).json({ error: "bad_window" });
-    const reply = await ask(response, "POST", "/v1/system/auto-updates", change);
+    const reply = await ask(response, "POST", "/v1/system/auto-updates", change, approval(request));
     if (!reply) return;
     audit.record({ action: "maintenance.auto_updates", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), detail: Object.entries(change).map(([key, value]) => `${key}=${String(value)}`).join(" ") });
     relay(response, reply);
@@ -134,7 +134,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
     const input = body(request);
     if (Object.keys(input).some(key => key !== "enabled")) return response.status(422).json({ error: "unknown_setting" });
     if (typeof input.enabled !== "boolean") return response.status(422).json({ error: "bad_enabled" });
-    const reply = await ask(response, "POST", "/v1/staging", { enabled: input.enabled });
+    const reply = await ask(response, "POST", "/v1/staging", { enabled: input.enabled }, approval(request));
     if (!reply) return;
     audit.record({ action: "maintenance.staging", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), detail: `enabled=${String(input.enabled)}` });
     relay(response, reply);
@@ -215,7 +215,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
     // Every command is written down before anything else, with who asked and where; what it printed is not (it may hold a secret). It is written before it is sent: an agent that
     // does not answer (a timeout, a broken socket) may have run it as root all the same.
     audit.record({ action: "console.run", outcome: "allowed", actor: actor(request), target: cwd, detail: `requested: ${command.slice(0, 290)}` });
-    const reply = await ask(response, "POST", "/v1/console/run", { command, cwd, timeout });
+    const reply = await ask(response, "POST", "/v1/console/run", { command, cwd, timeout }, approval(request));
     if (!reply) { audit.record({ action: "console.run", outcome: "failed", actor: actor(request), target: cwd, detail: "the agent did not answer: the command may have run" }); return; }
     audit.record({ action: "console.run", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), target: cwd, detail: `answered ${reply.status}` });
     const open = unlocked.get(sessionOf(request));
@@ -290,7 +290,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
     const input = body(request);
     const payload: Record<string, unknown> = pick(input, [["endpoint", 260], ["lan", 20], ["subnet", 20], ["route_lan", 15]]);
     if (typeof input.port === "number" && Number.isInteger(input.port)) payload.port = input.port;
-    const reply = await ask(response, "POST", "/v1/remote/wireguard/setup", payload);
+    const reply = await ask(response, "POST", "/v1/remote/wireguard/setup", payload, approval(request));
     if (!reply) return;
     audit.record({ action: "remote.vpn.setup", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), target: String(payload.endpoint ?? "") });
     relay(response, reply);
@@ -329,7 +329,7 @@ export function registerMaintenanceRoutes(app: Express, context: AppContext): vo
   app.post("/api/v1/admin/remote/ddns/setup", requireAdmin, context.requireElevated, async (request, response) => {
     const input = body(request);
     const payload = pick(input, [["provider", 12], ["domain", 63], ["token", 200], ["zone", 32], ["record_name", 253], ["url", 1000]]);
-    const reply = await ask(response, "POST", "/v1/remote/ddns/setup", payload);
+    const reply = await ask(response, "POST", "/v1/remote/ddns/setup", payload, approval(request));
     if (!reply) return;
     audit.record({ action: "remote.ddns.setup", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), target: String(payload.provider ?? "") });
     relay(response, reply);
