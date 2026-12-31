@@ -147,7 +147,8 @@ test("a sensor whose own Bluetooth is open raises a warning while it lasts; a co
 test("a sensor that two reports in a row do not hear is warned about, and the warning goes when it answers", () => {
   let clock = 1_800_000_000_000;
   const store = new NodeHealthStore({ now: () => clock });
-  const two = (first: string, second: string, step: number) => {
+  type State = "reporting" | "no_data" | "silent" | "bridge";
+  const two = (first: State, second: State, step: number) => {
     clock += 60_000;
     return store.ingest(report({ timestamp_ms: step, reset_reason: "power_on", uptime_s: 5000 + step * 60, sensors: [{ ...SENSOR, sensor_id: 1, state: first }, { ...SENSOR, sensor_id: 2, state: second }], radar: { ...FACTS } }));
   };
