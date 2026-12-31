@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The WebSocket library `ws` is raised to 8.23.4** (from 8.23.1), which carries the fixes of four high severity advisories.
+
 ## [0.8.4.8] - Lost sensor warning, kept alarm notices and safer device addresses
 
 ### Fixed
