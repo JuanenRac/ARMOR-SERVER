@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **An alarm sent by push sounds on an iPhone:** the message now carries the sound, the buttons of the notice and its urgency (time-sensitive for a critical alarm), and with `ARMOR_FCM_DATA_ONLY=1` also the words, so an iPhone no longer shows nothing. Android gets what it got before. `ARMOR_FCM_APPLE_NOTICE=0` turns the Apple part off.
+
 ### Changed
 
 - The test counts and figures of the README match what runs now.

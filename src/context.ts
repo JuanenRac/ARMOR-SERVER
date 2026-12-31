@@ -408,7 +408,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   }
   const notices = new NoticeStore(path.join(config.dataDir, "notice-settings.json"));
   const loginCountries = new LoginCountries(path.join(config.dataDir, "login-countries.json"));
-  if (config.fcmServiceAccount) channels.push(fcmChannel({ account: parseServiceAccount(fs.readFileSync(config.fcmServiceAccount, "utf8")), devices: fcmDevices, dataOnly: config.fcmDataOnly, wants: (user, message) => notices.always(message) || message.level === undefined || message.level >= notices.effectiveMin(user) }));
+  if (config.fcmServiceAccount) channels.push(fcmChannel({ account: parseServiceAccount(fs.readFileSync(config.fcmServiceAccount, "utf8")), devices: fcmDevices, dataOnly: config.fcmDataOnly, appleNotice: config.fcmAppleNotice, wants: (user, message) => notices.always(message) || message.level === undefined || message.level >= notices.effectiveMin(user) }));
   if (config.homeAssistant) channels.push(homeAssistantChannel({ url: config.homeAssistant.url, webhookId: config.homeAssistant.webhookId }));
   const notifier = new AlertNotifier({ webhookUrl: config.alertWebhookUrl ?? undefined, webhookSecret: config.alertWebhookSecret || undefined, audit, channels, language: config.alertLanguage, silentPush: () => securitySettings.get("alarm.duress_hide_trail") === true, notices, pendingFile: path.join(config.dataDir, "notify-pending.json") });
   const deviceLink: AppContext["deviceLink"] = {};
