@@ -27,14 +27,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 o posterior">
   <img src="https://img.shields.io/badge/Language-TypeScript-3178c6.svg" alt="Lenguaje">
   <img src="https://img.shields.io/badge/Runtime-Node%2022%2B-43853d.svg" alt="Runtime">
-  <img src="https://img.shields.io/badge/Tests-1685%20passing-2ea44f.svg" alt="Pruebas">
+  <img src="https://img.shields.io/badge/Tests-1706%20passing-2ea44f.svg" alt="Pruebas">
   <img src="https://img.shields.io/badge/Version-0.8.4.9-0f6cbd.svg" alt="Versión">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Madurez">
 </p>
 
 ---
 
-**Comprobación de honestidad - qué funciona hoy:** Cada ruta, sesión, cifrado y regla de evidencias de abajo es real y está cubierta por tests (`npm test`: 1685 tests, con una suite completa de integración HTTP contra un servidor aislado y una comprobación de que cada ruta está documentada en el fichero OpenAPI). Corre en el banco de pruebas CM5 con un broker MQTT real, el firmware de un nodo radar real en una placa ESP32-S3, baterías solares y un inversor reales leídos por un nodo solar, cámaras IP reales (vídeo en directo, capturas, grabaciones, PTZ en las Hi3510), la consola Studio, la app de Android (con avisos push) y los servicios de voz y observación. Se ha usado con cámaras ONVIF reales. Lo que **no** está probado todavía: cualquier hardware Jetson y las rutas eléctricas, de centrales de alarma y del panel táctil con nodos reales (se prueban con mensajes generados).
+**Comprobación de honestidad - qué funciona hoy:** Cada ruta, sesión, cifrado y regla de evidencias de abajo es real y está cubierta por tests (`npm test`: 1706 tests, con una suite completa de integración HTTP contra un servidor aislado y una comprobación de que cada ruta está documentada en el fichero OpenAPI). Corre en el banco de pruebas CM5 con un broker MQTT real, el firmware de un nodo radar real en una placa ESP32-S3, baterías solares y un inversor reales leídos por un nodo solar, cámaras IP reales (vídeo en directo, capturas, grabaciones, PTZ en las Hi3510), la consola Studio, la app de Android (con avisos push) y los servicios de voz y observación. Se ha usado con cámaras ONVIF reales. Lo que **no** está probado todavía: cualquier hardware Jetson y las rutas eléctricas, de centrales de alarma y del panel táctil con nodos reales (se prueban con mensajes generados).
 
 ---
 
@@ -46,7 +46,7 @@ GPL-3.0-or-later - see LICENSE
 | Madurez | Establecido |
 | Función | Coordinador central de seguridad de la familia: nodos, alarmas, dispositivos, energía, cámaras, red |
 | Tecnología | Node.js 22+, TypeScript, Express 5, MQTT, WebSocket, FFmpeg |
-| Pruebas | 1685 (`npm test`: unitarias e integración HTTP completa) |
+| Pruebas | 1706 (`npm test`: unitarias e integración HTTP completa) |
 | Contrato | 305 rutas HTTP, 390 operaciones (OpenAPI en ARMOR-COMMON), tabla de rutas en `docs/ROUTES.md` |
 | Escucha en | `127.0.0.1:18080` (`ARMOR_HOST`, `ARMOR_PORT`) |
 | Funciona en | El banco de la CM5 (como servicio, ver ARMOR-DEVOPS) o cualquier ordenador con Node.js |
@@ -64,7 +64,7 @@ Cada línea es una parte de este repositorio y la luz dice hasta dónde llega ho
 | Área | Estado | Qué significa aquí |
 |---|---|---|
 | Software | 🟢 | Las rutas, sesiones, cifrado y reglas de evidencias corren en el banco de pruebas CM5. |
-| Pruebas | 🟢 | Pasan 1685 pruebas (`npm test`), incluida una suite de integración HTTP completa contra un servidor aislado y una comprobación de que cada ruta está documentada en el archivo OpenAPI. |
+| Pruebas | 🟢 | Pasan 1706 pruebas (`npm test`), incluida una suite de integración HTTP completa contra un servidor aislado y una comprobación de que cada ruta está documentada en el archivo OpenAPI. |
 | Protocolos y datos | 🟡 | Los mensajes de radar y solares vienen de placas reales; las rutas eléctricas, de centrales de alarma y del panel táctil se prueban con mensajes generados; ONVIF se ha usado con cámaras reales. |
 | Hardware | 🟠 | Funciona en el banco de pruebas CM5 con un broker MQTT real, cámaras IP reales (vídeo en vivo, capturas, grabaciones, PTZ en las unidades Hi3510) y un nodo radar real; nada ha funcionado en una Jetson. |
 | Seguridad | 🟠 | Las reglas de sesiones, cifrado, evidencias y acceso están cubiertas por pruebas; no ha habido una revisión independiente. |
@@ -221,7 +221,7 @@ Copia `.env.example` a `.env` (ignorado por Git), o deja que `run.bat` / `run.sh
 ```powershell
 npm install           # dependencias
 npm run typecheck     # tsc --noEmit
-npm test              # 1685 pruebas: unitarias e integración HTTP completa
+npm test              # 1706 pruebas: unitarias e integración HTTP completa
 npm run build         # dist/server.mjs
 .\run.bat   (run.sh)  # servidor de desarrollo con recarga en caliente
 ```
