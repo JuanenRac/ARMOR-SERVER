@@ -43,6 +43,7 @@ export const CODE_LEVELS: Readonly<Record<string, number>> = {
   triggered: 8,
   tamper: 8,
   node_radar_masked: 8,
+  node_sensor_lost: 8,
   node_wifi_jam: 8,
   solar_battery_fault: 8,
   solar_battery_alarm: 8,

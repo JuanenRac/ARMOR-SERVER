@@ -9,6 +9,7 @@
  *   - node_weak_signal     the Wi-Fi signal has stayed at -80 dBm or worse;
  *   - node_sensor_bluetooth_open  a radar sensor's own Bluetooth is open while the node's rule is to keep it closed (anyone near the house could reach the sensor with a phone);
  *   - node_radar_masked    the sensors of a radar node see nothing while its perimeter is armed (something covers them);
+ *   - node_sensor_lost     a sensor of a radar node gave no good data in two reports in a row: what it watches is not watched;
  *   - node_wifi_jam        a radar node suspects the Wi-Fi is being jammed.
  * A report is information: it never moves anything. A node that falls silent is the business of the checks that already exist (the radar's heartbeat, the state of each family);
  * here it is only shown as "no report" after a few minutes.
@@ -49,7 +50,7 @@ export type NodeHealthMessage = {
 export const CONTROL_STATES = ["running", "paused", "standby"] as const;
 export type ControlState = (typeof CONTROL_STATES)[number];
 
-export const HEALTH_CODES = ["node_low_memory", "node_frequent_resets", "node_link_flapping", "node_weak_signal", "node_sensor_bluetooth_open", "node_radar_masked", "node_wifi_jam"] as const;
+export const HEALTH_CODES = ["node_low_memory", "node_frequent_resets", "node_link_flapping", "node_weak_signal", "node_sensor_bluetooth_open", "node_radar_masked", "node_sensor_lost", "node_wifi_jam"] as const;
 export type HealthCode = (typeof HEALTH_CODES)[number];
 export type HealthWarning = { code: HealthCode; detail: Record<string, string | number | boolean> };
 
@@ -217,14 +218,14 @@ export class NodeHealthStore {
     }
     entry.samples.push({ at: now, heap_free: report.heap_free, heap_min: report.heap_min, ...(report.heap_internal_free !== undefined ? { heap_internal_free: report.heap_internal_free, heap_internal_largest: report.heap_internal_largest } : {}), ...(report.rssi_dbm !== undefined ? { rssi_dbm: report.rssi_dbm } : {}), link_up: report.link_up, uptime_s: report.uptime_s, broker_reconnects: report.broker_reconnects });
     if (entry.samples.length > MAX_SAMPLES) entry.samples.splice(0, entry.samples.length - MAX_SAMPLES);
-    entry.warnings = this.#judge(entry, now);
+    entry.warnings = this.#judge(entry, now, previous);
     const view = this.#view(report.node_id, entry, now);
     this.#options.onReport?.(view);
     return view;
   }
 
   /** The warnings a node deserves now, from its reports. The low-memory warning has two levels so that a heap that hovers around the line does not raise and clear it all day. */
-  #judge(entry: Entry, now: number): HealthWarning[] {
+  #judge(entry: Entry, now: number, previous?: NodeHealthMessage): HealthWarning[] {
     const out: HealthWarning[] = [];
     const report = entry.report;
     const had = (code: HealthCode): boolean => entry.warnings.some(item => item.code === code);
@@ -256,6 +257,11 @@ export class NodeHealthStore {
     // A sensor whose own Bluetooth is open while the node's rule is to keep it closed (or that the node itself flags): anybody within reach of the house could talk to the sensor.
     const open = (report.sensors ?? []).filter(sensor => sensor.bluetooth_alert === true || (sensor.bluetooth === "open" && report.radar?.sensor_bluetooth_off !== false));
     if (open.length > 0) out.push({ code: "node_sensor_bluetooth_open", detail: { sensors: open.map(sensor => sensor.sensor_id).join(","), models: [...new Set(open.map(sensor => sensor.model))].join(",") } });
+
+    // One lost sensor leaves its side of the house unwatched while the node stays online. Two reports in a row, so that a start or a hiccup says nothing ("bridge" is its own set-up mode).
+    const unheard = (item: SensorHealth): boolean => item.state !== "reporting" && item.state !== "bridge";
+    const lost = (report.sensors ?? []).filter(sensor => unheard(sensor) && (had("node_sensor_lost") || (previous?.sensors ?? []).some(old => old.sensor_id === sensor.sensor_id && unheard(old))));
+    if (lost.length > 0) out.push({ code: "node_sensor_lost", detail: { sensors: lost.map(sensor => sensor.sensor_id).join(",") } });
 
     if (report.radar?.masked === true) out.push({ code: "node_radar_masked", detail: { events_buffered: report.radar.events_buffered } });
     if (report.radar?.wifi_jam === true) out.push({ code: "node_wifi_jam", detail: { rssi_dbm: report.rssi_dbm ?? 0 } });

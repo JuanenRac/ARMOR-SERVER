@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A radar sensor that stops answering is warned about:** a node with several radars stayed online and the area of the lost one just looked empty. Two health reports in a row without good data raise `node_sensor_lost`, with the number of the sensor.
 - **The passwords of the devices drawn in the network design are answered to administrators only:** a viewer could read them. A save by somebody who was not given them keeps them.
 - **The observation service is told the arming mode** (`arming_mode` in `GET /api/v1/ai/context`), so its profiles by mode apply.
 - **A door opened and closed within the entry delay sounds every time.** After the first such alarm, the next intrusion by the same door or window raised nothing until the old alarm was deleted from the record.

@@ -144,6 +144,21 @@ test("a sensor whose own Bluetooth is open raises a warning while it lasts; a co
   assert.ok(codes().includes("node_radar_masked") && codes().includes("node_wifi_jam"));
 });
 
+test("a sensor that two reports in a row do not hear is warned about, and the warning goes when it answers", () => {
+  let clock = 1_800_000_000_000;
+  const store = new NodeHealthStore({ now: () => clock });
+  const two = (first: string, second: string, step: number) => {
+    clock += 60_000;
+    return store.ingest(report({ timestamp_ms: step, reset_reason: "power_on", uptime_s: 5000 + step * 60, sensors: [{ ...SENSOR, sensor_id: 1, state: first }, { ...SENSOR, sensor_id: 2, state: second }], radar: { ...FACTS } }));
+  };
+  const lost = (view: { warnings: { code: string; detail: Record<string, unknown> }[] }) => view.warnings.find(item => item.code === "node_sensor_lost")?.detail.sensors;
+  assert.equal(lost(two("reporting", "reporting", 1)), undefined);
+  assert.equal(lost(two("reporting", "silent", 2)), undefined, "one report is not enough");
+  assert.equal(lost(two("reporting", "silent", 3)), "2");
+  assert.equal(lost(two("bridge", "no_data", 4)), "2");
+  assert.equal(lost(two("reporting", "reporting", 5)), undefined);
+});
+
 // ---- the events of the perimeter engine ---------------------------------------------------------------------------------------------------------------------
 
 test("the topic of a radar event names a node and nothing else", () => {
