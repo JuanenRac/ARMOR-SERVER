@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.4.9] - Security update of the WebSocket library
+
 ### Security
 
 - **The WebSocket library `ws` is raised to 8.23.4** (from 8.23.1), which carries the fixes of four high severity advisories.
