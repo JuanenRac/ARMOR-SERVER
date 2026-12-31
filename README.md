@@ -27,14 +27,14 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/License-GPL%203.0--or--later-blue.svg" alt="GPL 3.0 or later">
   <img src="https://img.shields.io/badge/Language-TypeScript-3178c6.svg" alt="Language">
   <img src="https://img.shields.io/badge/Runtime-Node%2022%2B-43853d.svg" alt="Runtime">
-  <img src="https://img.shields.io/badge/Tests-1685%20passing-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-1706%20passing-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Version-0.8.4.9-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
 ---
 
-**Honesty check - what runs today:** Every route, session, encryption and evidence rule below is real and covered by tests (`npm test`: 1685 tests, including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file). It runs on the CM5 test bench with a real MQTT broker, the firmware of a real radar node on an ESP32-S3 board, real solar batteries and an inverter read by a solar node, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units), the Studio console, the Android app (with push notices) and the voice and observation services. Real ONVIF cameras have been used with it. What is **not** proven yet: any Jetson hardware and the electrical, alarm-panel and touch-panel routes against real nodes (they are tested with generated messages).
+**Honesty check - what runs today:** Every route, session, encryption and evidence rule below is real and covered by tests (`npm test`: 1706 tests, including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file). It runs on the CM5 test bench with a real MQTT broker, the firmware of a real radar node on an ESP32-S3 board, real solar batteries and an inverter read by a solar node, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units), the Studio console, the Android app (with push notices) and the voice and observation services. Real ONVIF cameras have been used with it. What is **not** proven yet: any Jetson hardware and the electrical, alarm-panel and touch-panel routes against real nodes (they are tested with generated messages).
 
 ---
 
@@ -46,7 +46,7 @@ GPL-3.0-or-later - see LICENSE
 | Maturity | Established |
 | Role | Central security coordinator of the family: nodes, alarms, devices, energy, cameras, network |
 | Stack | Node.js 22+, TypeScript, Express 5, MQTT, WebSocket, FFmpeg |
-| Tests | 1685 (`npm test`: unit and full HTTP integration) |
+| Tests | 1706 (`npm test`: unit and full HTTP integration) |
 | Contract | 305 HTTP paths, 390 operations (OpenAPI in ARMOR-COMMON), route table in `docs/ROUTES.md` |
 | Listens on | `127.0.0.1:18080` (`ARMOR_HOST`, `ARMOR_PORT`) |
 | Runs on | The CM5 test bench (as a service, see ARMOR-DEVOPS) or any computer with Node.js |
@@ -64,7 +64,7 @@ Each line is one part of this repository and the light says how far it is today.
 | Area | State | What it means here |
 |---|---|---|
 | Software | 🟢 | The routes, sessions, encryption and evidence rules run on the CM5 test bench. |
-| Tests | 🟢 | 1685 tests pass (`npm test`), including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file. |
+| Tests | 🟢 | 1706 tests pass (`npm test`), including a full HTTP integration suite against an isolated server and a check that every route is documented in the OpenAPI file. |
 | Protocols and data | 🟡 | The radar and solar messages come from real boards; the electrical, alarm-panel and touch-panel routes are tested with generated messages; ONVIF has been used with real cameras. |
 | Hardware | 🟠 | It runs on the CM5 test bench with a real MQTT broker, real IP cameras (live video, snapshots, recordings, PTZ on the Hi3510 units) and a real radar node; nothing has run on a Jetson. |
 | Security | 🟠 | The sessions, encryption, evidence and login rules are covered by tests; there has been no independent review. |
@@ -221,7 +221,7 @@ Copy `.env.example` to `.env` (ignored by Git), or let `run.bat` / `run.sh` gene
 ```powershell
 npm install           # dependencies
 npm run typecheck     # tsc --noEmit
-npm test              # 1685 tests: unit and full HTTP integration
+npm test              # 1706 tests: unit and full HTTP integration
 npm run build         # dist/server.mjs
 .\run.bat   (run.sh)  # development server with hot reload
 ```

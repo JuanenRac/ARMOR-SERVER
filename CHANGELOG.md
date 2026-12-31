@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The test counts and figures of the README match what runs now.
+
 ## [0.8.4.9] - Security update of the WebSocket library
 
 ### Security
