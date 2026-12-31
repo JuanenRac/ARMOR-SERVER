@@ -3,7 +3,7 @@
  * installation's own Firebase project: nothing here goes through anybody else's), and it only ever sends what the other channels send: the line of an alarm. A phone registers the token that
  * Firebase gave its app (POST /api/v1/push/register, with its signed-in session); the server keeps the tokens in its data directory and drops one that Firebase says is gone. The access
  * token for Firebase is made from the service account's private key (a signed JWT exchanged at Google's token endpoint) and kept for most of its hour. Nothing here is written to a log
- * with a token, a key or an address in it.
+ * with a token, a key or an address in it. An iPhone shows only what the Apple part of a message says, its sound, buttons and urgency included; Android ignores that part.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import { createSign } from "node:crypto";
@@ -128,7 +128,7 @@ export class FcmDevices {
 }
 
 /** `dataOnly` sends the event as data and nothing else (the app writes the notice in its own language, once per event id); off, the message also carries the notice, as always, and the data tell the app which event it is. */
-export type FcmOptions = { account: FcmServiceAccount; devices: FcmDevices; fetchImpl?: typeof fetch; now?: () => number; dataOnly?: boolean; /** Whether a person wants this message on their phones (their own minimum level). */ wants?: (user: string, message: AlertMessage) => boolean };
+export type FcmOptions = { account: FcmServiceAccount; devices: FcmDevices; fetchImpl?: typeof fetch; now?: () => number; dataOnly?: boolean; /** The sound, the buttons and the urgency of the notice on an iPhone, and the notice itself when `dataOnly` is on; on unless false. */ appleNotice?: boolean; /** Whether a person wants this message on their phones (their own minimum level). */ wants?: (user: string, message: AlertMessage) => boolean };
 
 const base64url = (data: Buffer | string): string => Buffer.from(data).toString("base64url");
 
@@ -144,6 +144,24 @@ export function signedAssertion(account: FcmServiceAccount, nowSeconds: number):
 export const FCM_CHANNEL = { critical: "armor_alarm_critical", warning: "armor_alarm_warning", other: "armor_alarm" } as const;
 export const fcmChannelFor = (message: { severity?: string; event?: string }): string =>
   message.severity === "critical" || message.event === "alarm.escalated" ? FCM_CHANNEL.critical : message.severity === "warning" ? FCM_CHANNEL.warning : FCM_CHANNEL.other;
+
+const APPLE_ALARM_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const APPLE_CAMERA_ID = /^[A-Za-z0-9_.-]{1,80}$/;
+
+/** The category of the buttons of a notice, as the iPhone app declares them (ARMOR-IOS-CONTROL, NoticeActions): confirm the alarm, open the camera, both, or none. */
+export function appleCategoryFor(data: Record<string, string> | undefined): string | undefined {
+  if (!data) return undefined;
+  const alarm = data.type === "alarm" && APPLE_ALARM_ID.test(data.alarm_id ?? "");
+  const camera = APPLE_CAMERA_ID.test((data.type === "camera" ? data.camera_id : data.type === "alarm" && data.source_type === "camera" ? data.source : "") ?? "");
+  return alarm ? (camera ? "armor.alarm.ack.camera.open" : "armor.alarm.ack") : camera ? "armor.camera.open" : undefined;
+}
+
+/** The Apple part of a message. `alert` carries the words when the message has no notification of its own (data only), or the iPhone would show nothing at all. */
+function appleNotice(message: AlertMessage, data: Record<string, string> | undefined, alert?: { title: string; body: string }): { payload: { aps: Record<string, unknown> } } {
+  const critical = fcmChannelFor(message) === FCM_CHANNEL.critical;
+  const category = appleCategoryFor(data);
+  return { payload: { aps: { ...(alert ? { alert } : {}), sound: "default", "interruption-level": critical ? "time-sensitive" : "active", ...(category ? { category } : {}), "mutable-content": 1 } } };
+}
 
 const REQUEST_TIMEOUT_MS = 8_000;
 const CONCURRENCY = 4;
@@ -185,14 +203,16 @@ export function fcmChannel(options: FcmOptions): NotifyChannel {
         const send = async (token: string): Promise<void> => {
           // Each phone has its own time limit: one that does not answer must not cut the others short, or make the retry send the message again to the ones that already have it.
           try {
+            const notice = { title: alertTitle(spoken(token)), body: spoken(token) === language ? text : alertText(message, spoken(token)) };
+            const apple = options.appleNotice !== false;
             const reply = await doFetch(`https://fcm.googleapis.com/v1/projects/${options.account.project_id}/messages:send`, {
               method: "POST", redirect: "error", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearer}` },
               body: JSON.stringify({ message: options.dataOnly && event
-                ? { token, data: { event: String(message.event), ...event }, android: { priority: "HIGH" } }
-                : { token, notification: { title: alertTitle(spoken(token)), body: spoken(token) === language ? text : alertText(message, spoken(token)) }, data: { event: String(message.event), severity: String(message.severity ?? ""), ...(event ?? {}) },
+                ? { token, data: { event: String(message.event), ...event }, android: { priority: "HIGH" }, ...(apple ? { apns: appleNotice(message, event, notice) } : {}) }
+                : { token, notification: notice, data: { event: String(message.event), severity: String(message.severity ?? ""), ...(event ?? {}) },
                   android: { priority: "HIGH", notification: { channel_id: channelId } },
-                  // lets the notification service extension of the iPhone app change the notice before it is shown (to hide its words when the person asked); Android ignores it
-                  apns: { payload: { aps: { "mutable-content": 1 } } } } }),
+                  // "mutable-content" lets the notification service extension of the iPhone app change the notice before it is shown (to hide its words when the person asked)
+                  apns: apple ? appleNotice(message, event) : { payload: { aps: { "mutable-content": 1 } } } } }),
             });
             if (reply.ok) { got.add(token); return; }
             const reason = (await reply.text().catch(() => "")).slice(0, 500);

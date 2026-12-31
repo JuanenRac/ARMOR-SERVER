@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { FcmDevices, FcmFull, FcmInvalid, MAX_PER_USER, fcmChannel, fcmChannelFor, parseServiceAccount, signedAssertion, type FcmServiceAccount } from "../src/push_fcm.js";
+import { FcmDevices, FcmFull, FcmInvalid, MAX_PER_USER, appleCategoryFor, fcmChannel, fcmChannelFor, parseServiceAccount, signedAssertion, type FcmServiceAccount } from "../src/push_fcm.js";
 import { alertText, alertTitle } from "../src/alert_text.js";
 import { alertMessageFor, pushDataOf } from "../src/notify.js";
 import { startServer, studioCookie } from "./helpers.js";
@@ -74,7 +74,7 @@ test("an alarm is sent to every registered phone with one access token, and a ph
   const body = JSON.parse(sent!.body) as { message: { android: { priority: string; notification: { channel_id: string } }; notification: { body: string } } };
   assert.equal(body.message.android.priority, "HIGH");
   assert.equal(body.message.android.notification.channel_id, "armor_alarm_critical");   // the channel the Android app creates
-  assert.deepEqual((body.message as { apns?: unknown }).apns, { payload: { aps: { "mutable-content": 1 } } });   // the iPhone app may change the notice before showing it
+  assert.deepEqual((body.message as { apns?: unknown }).apns, { payload: { aps: { sound: "default", "interruption-level": "time-sensitive", "mutable-content": 1 } } });   // what an iPhone needs; no buttons without a known alarm
   assert.equal(body.message.notification.body, "Door open");
   await channel.deliver({ event: "alarm.raised", severity: "warning" } as never, "Battery low", "en", AbortSignal.timeout(5000));
   assert.equal(calls.filter(call => call.url === account.token_uri).length, 1);   // the access token is reused
@@ -249,4 +249,51 @@ test("the push carries the id of the event and what the phone needs to tell it, 
   devices.add(TOKEN_A);
   await fcmChannel({ account, devices, fetchImpl, now: () => 5_000_000, dataOnly: true }).deliver({ event: "alert.test", severity: undefined } as never, "Test", "en", AbortSignal.timeout(5000));
   assert.ok((bodies[0]!.message as { notification?: unknown }).notification);
+});
+
+/** Sends one message to one phone and gives back what Firebase was asked to deliver. */
+async function sentFor(message: unknown, extra: { dataOnly?: boolean; appleNotice?: boolean } = {}): Promise<Record<string, unknown>> {
+  const devices = new FcmDevices(devicesFile());
+  devices.add(TOKEN_A);
+  let sent: Record<string, unknown> = {};
+  const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url) === account.token_uri) return new Response(JSON.stringify({ access_token: "ya29.token" }), { status: 200 });
+    sent = (JSON.parse(String(init?.body)) as { message: Record<string, unknown> }).message;
+    return new Response("{}", { status: 200 });
+  }) as unknown as typeof fetch;
+  await fcmChannel({ account, devices, fetchImpl, now: () => 5_000_000, ...extra }).deliver(message as never, "Smoke", "en", AbortSignal.timeout(5000));
+  return sent;
+}
+
+const alarmEvent = { id: 9, at: "2026-01-01T10:00:00.000Z", type: "alarm", alarm_id: "alm-00002", state: "raised", severity: "critical", source: "smoke-1", source_type: "device", code: "smoke" } as const;
+type Aps = { payload: { aps: Record<string, unknown> } };
+
+test("an iPhone gets the sound, the buttons and the urgency of the notice, and Android's part is as before", async () => {
+  const sent = await sentFor(alertMessageFor(alarmEvent as never, "armed"));
+  assert.deepEqual((sent.apns as Aps).payload.aps, { sound: "default", "interruption-level": "time-sensitive", category: "armor.alarm.ack", "mutable-content": 1 });
+  assert.deepEqual(sent.android, { priority: "HIGH", notification: { channel_id: "armor_alarm_critical" } });
+  const warning = await sentFor(alertMessageFor({ ...alarmEvent, severity: "warning" } as never, "armed"));
+  assert.equal((warning.apns as Aps).payload.aps["interruption-level"], "active");
+});
+
+test("with data only, the iPhone still has words to show and Android still gets data alone", async () => {
+  const sent = await sentFor(alertMessageFor(alarmEvent as never, "armed"), { dataOnly: true });
+  assert.equal(sent.notification, undefined);
+  assert.deepEqual(sent.android, { priority: "HIGH" });
+  assert.deepEqual((sent.apns as Aps).payload.aps.alert, { title: alertTitle("en"), body: "Smoke" });
+});
+
+test("the Apple part can be turned off", async () => {
+  const message = alertMessageFor(alarmEvent as never, "armed");
+  assert.deepEqual((await sentFor(message, { appleNotice: false })).apns, { payload: { aps: { "mutable-content": 1 } } });
+  assert.equal((await sentFor(message, { appleNotice: false, dataOnly: true })).apns, undefined);
+});
+
+test("the buttons follow what the notice is about, and only for ids the app accepts", () => {
+  assert.equal(appleCategoryFor({ type: "alarm", alarm_id: "alm-1", source_type: "camera", source: "cam.1" }), "armor.alarm.ack.camera.open");
+  assert.equal(appleCategoryFor({ type: "camera", camera_id: "cam-1" }), "armor.camera.open");
+  assert.equal(appleCategoryFor({ type: "alarm", source_type: "device", source: "smoke-1" }), undefined, "a summary of several alarms has none to confirm");
+  assert.equal(appleCategoryFor({ type: "alarm", alarm_id: "no spaces allowed" }), undefined);
+  assert.equal(appleCategoryFor({ type: "node", node_id: "n1" }), undefined);
+  assert.equal(appleCategoryFor(undefined), undefined);
 });
