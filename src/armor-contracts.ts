@@ -1424,6 +1424,7 @@ export type Network = {
   node_id: string;
   contract?: number;
   timestamp_ms: number;
+  dhcp_check?: "checked" | "not_checked";
   interface: NetworkInterface;
   internet: NetworkInternet;
   devices: NetworkDevice[];

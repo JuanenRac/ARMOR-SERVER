@@ -57,6 +57,7 @@ test("the rules that join two fields", () => {
 });
 
 test("a node says which version of the contract it speaks and the server tells an older one from a current one", () => {
+  assert.equal(parseNetworkMessage(message({ dhcp_check: "not_checked" })).dhcp_check, "not_checked", "the node says it could not look for a second DHCP server");
   assert.equal(parseNetworkMessage(message({ contract: 1 })).contract, 1);
   assert.equal(parseNetworkMessage(message()).contract, undefined, "a node that does not say it speaks the first version");
   for (const bad of [0, -1, 1.5, "1", null]) assert.throws(() => parseNetworkMessage({ ...message(), contract: bad }), /contract/, String(bad));

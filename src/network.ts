@@ -98,7 +98,7 @@ function checkNetworkRules(body: Record<string, unknown>): { devices: NetworkDev
 
 export function parseNetworkMessage(value: unknown): NetworkMessage {
   const body = record(value, "network message");
-  onlyKnown(body, ["kind", "node_id", "contract", "timestamp_ms", "interface", "internet", "devices", "events", "scan", "public", "results"], "network message");
+  onlyKnown(body, ["kind", "node_id", "contract", "timestamp_ms", "dhcp_check", "interface", "internet", "devices", "events", "scan", "public", "results"], "network message");
   onlyKnownIn(body.interface, ["name", "ip", "cidr", "gateway", "rx_bps", "tx_bps"], "interface");
   const internet = body.internet as Record<string, unknown> | undefined;
   onlyKnownIn(internet, ["state", "since_ms", "gateway_ok", "latency_ms", "loss_percent", "probes", "last_outage", "outages_24h", "downtime_24h_s"], "internet");

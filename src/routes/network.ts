@@ -89,7 +89,7 @@ export function registerNetworkRoutes(app: Express, context: AppContext): void {
     const notes = networkNotes.all();
     const showHidden = request.query.hidden === "1";
     const nodes = networkNodes.list().map(view => ({
-      node_id: view.node_id, received_at: view.received_at, stale: view.stale, contract: view.state.contract ?? 1, outdated: outdatedContract(view.state.contract), interface: view.state.interface, internet: view.state.internet, ...(view.state.scan ? { scan: view.state.scan } : {}),
+      node_id: view.node_id, received_at: view.received_at, stale: view.stale, contract: view.state.contract ?? 1, outdated: outdatedContract(view.state.contract), interface: view.state.interface, internet: view.state.internet, ...(view.state.dhcp_check ? { dhcp_check: view.state.dhcp_check } : {}), ...(view.state.scan ? { scan: view.state.scan } : {}),
       ...(view.state.public ? { public: view.state.public } : {}),
       devices: view.state.devices.filter(device => showHidden || !notes[device.id]?.hidden).map(device => ({ ...device, ...(notes[device.id] ? { note: notes[device.id] } : {}), ...(deviceCredentials.summary(device.id) ? { login: deviceCredentials.summary(device.id) } : {}) })),
       hidden: view.state.devices.filter(device => notes[device.id]?.hidden).length,
