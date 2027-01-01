@@ -57,7 +57,7 @@ test("every alarm is told in every language, with its numbers and nothing left t
     for (const message of messages) {
       const text = alertText(message, language);
       assert.doesNotMatch(text, /\{\d\}/, `${language} ${message.event}`);
-      assert.ok(text.includes(base.at), `${language} ${message.event}`);
+      assert.ok(text.includes("10:00:00") && !text.includes(base.at), `the time of the house: ${language} ${message.event}`);
     }
     assert.ok(alertText(messages[0], language).includes("nodo-radar-1") && alertText(messages[0], language).includes("3"), language);
     assert.ok(alertText(messages[5], language).includes(alarmCodeWords("smoke", language)) && alertText(messages[5], language).includes("humo-cocina"), language);
