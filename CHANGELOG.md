@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Passwords in commented or `export`ed settings, around spaces before `=`, or in several logins of one address are now hidden too, and come back intact when the text is saved.
 - README: the test count is the 1710 the runner prints, and the outdated number of test files is gone.
 
 - **A change between armed modes no longer cancels the entry delays:** going from home to away while a door or a radar was waiting stopped the wait, so a door opened and closed never sounded. What the new mode still defends keeps its own time.
