@@ -127,6 +127,8 @@ An administrator turns these on and off from Studio (Security) or with `PUT /api
 | `vision.activity_events` | on, off (default on) | Whether the server takes the activity events of ARMOR-VISION (`POST /api/v1/ai/activity-events`). Turning it off is a loss of protection (an alert zone can no longer raise an alarm). Off, the route answers `{ raised: false, reason: feature_off }` and reads nothing. |
 | `vision.heatmap` | on, off (default off) | Whether administrators and operators may ask for the activity heat map of a camera (same section). Off, the route answers `404`. Turning it on is written in the audit as a loss. |
 
+A wall screen that hands over an order retiring, swapping or moving a battery (`POST /api/v1/panel/solar/service`) adds `admin_user`, `admin_pin` and `confirm: true`; without them the answer is `403 administrator_needed`. A wall panel asks for its own image with `GET /api/v1/panel/firmware?type=hmi` (`solar-hmi` when no type is sent).
+
 A wall panel acknowledges the alarms with `POST /api/v1/alarms/acknowledge`. The acknowledgement of a panel's account proves nobody is standing there, so it stays unverified and a critical alarm keeps being escalated; if the body carries `pin` (the PIN of that account, set by an administrator like any user's) and it is the right one, the acknowledgement counts as a person's. A wrong PIN is refused (403) and acknowledges nothing, repeated wrong ones lock the PIN (429, the same lockout as a disarm), and the duress PIN acknowledges without verifying. A panel cannot acknowledge a single alarm.
 
 ## Disarming under duress

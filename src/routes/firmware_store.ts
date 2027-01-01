@@ -94,37 +94,38 @@ export function registerFirmwareStoreRoutes(app: Express, context: AppContext, o
     } catch (error) { audit.record({ action: "admin.firmware_store.download", outcome: error instanceof StoreError && error.status === 404 ? "denied" : "failed", actor: actor(request), target: id.slice(0, 80), detail: error instanceof StoreError ? error.code : undefined }); return failure(response, error); }
   });
 
-  // ---- the solar screen, with the account of its wall panel: read only, off unless the option panel.firmware and the store are both on ------------------------------------
+  // ---- a screen (?type=solar-hmi, the default, or hmi), with the account of its wall panel: read only, off unless the option panel.firmware and the store are both on ------------------------------------
 
   /** The board asked for, only for the account of a wall panel or an administrator while both switches are on; answers the refusal itself. */
-  const asPanel = (request: Request, response: Response): string | undefined => {
+  const asPanel = (request: Request, response: Response): { type: "solar-hmi" | "hmi"; board: string } | undefined => {
     if (securitySettings.get("panel.firmware") !== true) { refuse(response, 403, "panel_firmware_disabled"); return undefined; }
     if (!switchedOn()) { off(response); return undefined; }
     const role = studioUser(request)?.role;
     if (role !== "panel" && role !== "admin") { refuse(response, 403, "panel_account_only"); return undefined; }
-    const board = one(request.query.board).toLowerCase();
-    if (!BOARD.test(board)) { refuse(response, 422, "unknown_kind_or_board"); return undefined; }
-    return board;
+    const type = one(request.query.type) || "solar-hmi", board = one(request.query.board).toLowerCase();
+    if ((type !== "solar-hmi" && type !== "hmi") || !BOARD.test(board)) { refuse(response, 422, "unknown_kind_or_board"); return undefined; }
+    return { type, board };
   };
 
   app.get("/api/v1/panel/firmware", requireOperator, (request, response) => {
-    const board = asPanel(request, response);
-    if (!board) return;
+    const asked = asPanel(request, response);
+    if (!asked) return;
+    const { type, board } = asked;
     const current = one(request.query.current);
-    const held = store.latest("solar-hmi", board);
+    const held = store.latest(type, board);
     response.setHeader("Cache-Control", "no-store");
     return response.json({
-      enabled: true, update_available: store.check("solar-hmi", board, VERSION.test(current) ? current : undefined).update_available,
+      enabled: true, update_available: store.check(type, board, VERSION.test(current) ? current : undefined).update_available,
       ...(held ? { latest: { version: held.version, size: held.size, sha256: held.sha256, signature: held.signature } } : {}),
     });
   });
 
   app.get("/api/v1/panel/firmware/image", requireOperator, (request, response) => {
-    const board = asPanel(request, response);
-    if (!board) return;
+    const asked = asPanel(request, response);
+    if (!asked) return;
     const version = one(request.query.version);
     if (!VERSION.test(version)) return refuse(response, 422, "unknown_version");
-    const id = `solar-hmi:${board}:${version}`;
+    const id = `${asked.type}:${asked.board}:${version}`;
     try {
       const { entry, bytes } = store.image(id);
       audit.record({ action: "firmware_store.panel_image", outcome: "allowed", actor: actor(request), target: entry.id, detail: `${entry.size} bytes` });

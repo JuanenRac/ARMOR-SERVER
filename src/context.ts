@@ -380,8 +380,8 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   const alarmSounds = new SoundLibrary(path.join(config.dataDir, "alarm-sounds"));
   const spokenAlarms = new SpokenCache();
   const rtspProxy = () => securitySettings.get("media.rtsp_proxy");
-  const evidence = new EvidenceLibrary({ root: path.join(config.dataDir, "media"), proxy: rtspProxy, ffmpegPath: config.ffmpegPath, maxBytes: config.maxMediaBytes, retentionMs: config.mediaRetentionMs, retentionByKind: () => ({ snapshot: securitySettings.get("media.retention_snapshot_days") * 86_400_000, recording: securitySettings.get("media.retention_recording_days") * 86_400_000 }), warn });
-  const relays = new RelayManager({ proxy: rtspProxy, ffmpegPath: config.ffmpegPath, maxRelays: config.maxMjpegRelays, fps: config.liveFps, width: config.liveWidth, lowFps: config.liveLowFps, lowWidth: config.liveLowWidth });
+  const evidence = new EvidenceLibrary({ root: path.join(config.dataDir, "media"), proxy: rtspProxy, ffmpegPath: config.ffmpegPath, stallMs: config.recordingStallS * 1000, maxBytes: config.maxMediaBytes, retentionMs: config.mediaRetentionMs, retentionByKind: () => ({ snapshot: securitySettings.get("media.retention_snapshot_days") * 86_400_000, recording: securitySettings.get("media.retention_recording_days") * 86_400_000 }), warn });
+  const relays = new RelayManager({ proxy: rtspProxy, ffmpegPath: config.ffmpegPath, maxRelays: config.maxMjpegRelays, stallMs: config.liveStallS * 1000, fps: config.liveFps, width: config.liveWidth, lowFps: config.liveLowFps, lowWidth: config.liveLowWidth });
   const events = new EventLog({ file: path.join(config.dataDir, "events.log") });
   const clients = new ClientRegistry({ file: path.join(config.dataDir, "connections.json"), now: overrides.now });
   const connections = new ConnectionTracker(clients, body => events.append(body));
@@ -773,7 +773,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     minPasswordLength: config.passwordMinLength, resetSeedPassword: config.resetStudioPassword, warn,
   });
   const preferences = new PreferencesStore(path.join(config.dataDir, "preferences.json"));
-  const presence = new PresenceStore(path.join(config.dataDir, "presence.json"));
+  const presence = new PresenceStore(path.join(config.dataDir, "presence.json"), Date.now, config.presenceHomeExpiryH * 3_600_000);
   const studioUser = (request: HeaderSource): PublicUser | undefined => { const id = studioSessions.userId(request); return id ? users.get(id) : undefined; };
   const duressLog = new DuressLog(path.join(config.dataDir, "duress-log.json"), overrides.now ? () => new Date(overrides.now!()) : undefined, warn);
   const raiseDuress = (request: HeaderSource, actor: string, via: DuressVia): void => {

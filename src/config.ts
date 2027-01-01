@@ -133,6 +133,11 @@ export type ArmorConfig = {
   dataDir: string;
   ffmpegPath: string;
   maxMjpegRelays: number;
+  /** A recording or a live picture that receives nothing for this long is ended (ARMOR_RECORDING_STALL_S, 30; ARMOR_LIVE_STALL_S, 20; 0 = never). */
+  recordingStallS: number;
+  liveStallS: number;
+  /** ARMOR_PRESENCE_HOME_EXPIRY_H: hours an old "home" still holds back "everyone away" after it stops counting (24; 0 = until that person says "away"). */
+  presenceHomeExpiryH: number;
   /** Pictures a second and widest picture of the live video the console shows (see media/relay.ts). */
   liveFps: number;
   liveWidth: number;
@@ -621,6 +626,9 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     dataDir,
     ffmpegPath: env.ARMOR_FFMPEG_PATH?.trim() ?? "",
     maxMjpegRelays: integer(env, "ARMOR_MAX_MJPEG_RELAYS", 8, 1, 64),
+    recordingStallS: integer(env, "ARMOR_RECORDING_STALL_S", 30, 0, 3600),
+    liveStallS: integer(env, "ARMOR_LIVE_STALL_S", 20, 0, 3600),
+    presenceHomeExpiryH: integer(env, "ARMOR_PRESENCE_HOME_EXPIRY_H", 24, 0, 8760),
     liveFps: integer(env, "ARMOR_LIVE_FPS", 12, 1, 30),
     liveWidth: integer(env, "ARMOR_LIVE_WIDTH", 960, 160, 1920),
     liveLowFps: integer(env, "ARMOR_LIVE_LOW_FPS", 4, 1, 30),

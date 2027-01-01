@@ -7,8 +7,8 @@
  * Checking a battery needs no route of its own: the screen reads the device again.
  *
  * The service mode of a battery group (POST /api/v1/panel/solar/service): the orders a screen kept while it could not reach the server, handed over one by one by the account of a wall panel from the
- * house or the VPN while the option solar.service is on; the origin is the screen's, the rights are an operator's (retiring or moving a battery stays with an administrator) and a command taken
- * before is not sent again.
+ * house or the VPN while the option solar.service is on; the origin is the screen's, the rights are an operator's and a command this account handed over before is not sent again. An order that
+ * retires, swaps or moves a battery also carries the name of an administrator (admin_user), the PIN of that administrator (admin_pin) and confirm: true.
  *
  * A spoken order (POST /api/v1/panel/solar/voice, only with panel.voice and panel.solar on): the screen sends a few seconds of audio and the closed list of phrases it understands; the
  * voice gateway writes down which of them it heard and the screen decides what it does. Nothing is carried out here, and neither the audio nor the words are kept.
@@ -17,11 +17,13 @@
  * for the account of a wall panel, from the house or the VPN, with the PIN of that account typed each time (the lockout of disarming; the duress PIN goes through and raises its silent alarm).
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import path from "node:path";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
 import { BatteryOpsError } from "../battery_ops.js";
-import { BatteryServiceError, type ServiceOrder } from "../battery_service.js";
+import { BatteryServiceError } from "../battery_service.js";
+import { PanelTakenOrders } from "../panel_taken.js";
 import type { BatteryOperation } from "../battery_write.js";
 import { INVERTER_FAMILIES } from "../solar_registry.js";
 import { BATTERY_CODES, BatteryNoticesInvalid } from "../battery_notices.js";
@@ -256,12 +258,10 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
   const serviceLimit = rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: "draft-8", legacyHeaders: false, message: { error: "too many orders to nodes", code: "rate_limited" } });
   const COMMAND_ID = /^[0-9a-f]{16}$/;
   /** What the screen said it did and the server does not take as an order field: the server writes them itself. */
-  const SCREEN_ONLY = new Set(["kind", "timestamp_ms", "command_id", "by", "origin"]);
-  /** The orders already taken, by the command_id the screen made, so that one repeated is the same order and sends nothing again (the screen repeats when it did not hear the answer). */
-  const taken = new Map<string, ServiceOrder>();
-  const TAKEN_MAX = 256;
+  const SCREEN_ONLY = new Set(["kind", "timestamp_ms", "command_id", "by", "origin", "admin_user", "admin_pin", "confirm"]);
+  const taken = new PanelTakenOrders(path.join(context.config.dataDir, "panel-service-orders.json"));
 
-  app.post("/api/v1/panel/solar/service", requireOperator, serviceLimit, (request, response) => {
+  app.post("/api/v1/panel/solar/service", requireOperator, serviceLimit, async (request, response) => {
     const user = studioUser(request);
     const deny = (status: number, code: string, error: string, extra: Record<string, unknown> = {}) => {
       audit.record({ action: "panel.solar_service", outcome: "denied", actor: user?.username, target: `${request.method} ${request.path}`, detail: code });
@@ -273,15 +273,29 @@ export function registerPanelSolarRoutes(app: Express, context: AppContext): voi
     if (Array.isArray(request.body) || Object.keys(input).length === 0) return deny(400, "invalid_request", "send one order of the service mode");
     const commandId = input.command_id;
     if (commandId !== undefined && (typeof commandId !== "string" || !COMMAND_ID.test(commandId))) return deny(400, "invalid_request", "the command_id is 16 hexadecimal digits");
-    const before = typeof commandId === "string" ? taken.get(commandId) : undefined;
-    if (before) return void response.status(200).json({ ...before });
+    const before = typeof commandId === "string" ? taken.find(user.username, commandId, input.op, input.session_id) : undefined;
+    if (before) return void response.status(200).json(before);
+    // The PIN of an administrator, typed on the screen and confirmed, gives that one order the rights of an administrator.
+    let approver: string | undefined;
+    if (input.admin_user !== undefined || input.admin_pin !== undefined) {
+      if (input.confirm !== true) return deny(400, "confirm_required", "confirm the order");
+      if (typeof input.admin_user !== "string" || typeof input.admin_pin !== "string" || input.admin_pin === "") return deny(400, "pin_required", "type the name and the PIN of an administrator");
+      const admin = users.byName(input.admin_user);
+      if (!admin || admin.role !== "admin") return deny(403, "wrong_pin", "the PIN is not right");
+      const result = await users.verifyPinLater(admin.id, input.admin_pin);
+      if (result === "none") return deny(403, "pin_not_set", "that administrator has no PIN");
+      if (result === "locked") return deny(429, "pin_locked", "too many wrong PINs; try again later", { retry_after_s: users.pinLockedFor(admin.id) });
+      if (result === "bad") return deny(403, "wrong_pin", "the PIN is not right");
+      if (result === "duress") context.raiseDuress(request, admin.username, "pin");
+      approver = admin.username;
+    }
     const order: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(input)) if (!SCREEN_ONLY.has(key)) order[key === "node_id" ? "node" : key] = value;
     if (order.op === "start") order.origin = "screen";
     try {
-      const sent = batteryService.send(user.username, order, "operator");
-      audit.record({ action: "panel.solar_service", outcome: "allowed", actor: user.username, target: `${sent.node}/${sent.device}`, detail: sent.op });
-      if (typeof commandId === "string") { taken.set(commandId, sent); if (taken.size > TAKEN_MAX) taken.delete(taken.keys().next().value as string); }
+      const sent = batteryService.send(user.username, order, approver === undefined ? "operator" : "admin");
+      audit.record({ action: "panel.solar_service", outcome: "allowed", actor: user.username, target: `${sent.node}/${sent.device}`, detail: approver === undefined ? sent.op : `${sent.op} confirmed by the administrator ${approver}` });
+      if (typeof commandId === "string") taken.keep(user.username, commandId, sent);
       return void response.status(202).json(sent);
     } catch (error) {
       if (error instanceof BatteryServiceError) {
