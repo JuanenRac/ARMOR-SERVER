@@ -347,7 +347,7 @@ export class BatteryService {
     if (role !== "admin") {
       if (op === "start" && retires(data.case)) throw denied("administrator_needed", "retiring or moving a battery is for an administrator", 403);
       if (op !== "start" && open && retires(open.case)) throw denied("administrator_needed", "a session that retires or moves a battery is for an administrator", 403);
-      if (op === "answer" && data.answer === "leave_retired") throw denied("administrator_needed", "retiring a battery is for an administrator", 403);
+      if (op === "answer" && (data.answer === "leave_retired" || data.answer === "missing_battery")) throw denied("administrator_needed", "retiring a battery is for an administrator", 403);
     }
     if (op === "start") {
       if (open) throw denied("busy", "that group already has an open session", 409, { busy_by: open.by ?? "" });

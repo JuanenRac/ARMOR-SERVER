@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- A wall screen can hand over an order that retires, swaps or moves a battery with the name and the PIN of an administrator and `confirm: true`; who confirmed it is written in the audit trail.
+- `GET /api/v1/panel/firmware` and `/image` take `type=hmi`, so that a wall panel gets the image of its own program (`solar-hmi` when no type is sent).
+- `ARMOR_RECORDING_STALL_S` (30) and `ARMOR_LIVE_STALL_S` (20): the seconds without anything from a camera after which a recording or a live view is ended.
+- `ARMOR_PRESENCE_HOME_EXPIRY_H` (24; 0 = never): how long an old "home" still holds back "everyone away".
+
+### Changed
+
+- The command ids of the service orders of a wall screen are kept per account and over a restart; the same id for another operation or session is a new order.
+- Answering that a battery is missing is an administrator's, as leaving it retired is.
+
 ### Fixed
 
 - Passwords in commented or `export`ed settings, around spaces before `=`, or in several logins of one address are now hidden too, and come back intact when the text is saved.

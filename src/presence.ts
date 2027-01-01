@@ -1,7 +1,7 @@
 /**
  * The word "home" or "away" that the phone of each signed-in person tells the server (security option `presence.by_user`, off by default). Only the word and the moment it was told are kept:
  * the position of the phone never reaches the server. A word older than a day is not counted (a phone that went silent says nothing). The sum of the fresh words is what the automations with a
- * presence trigger follow: `everyone_away` when there is at least one fresh word, all of them are away and nobody's last word (however old) was "home"; `someone_home` when a fresh
+ * presence trigger follow: `everyone_away` when there is at least one fresh word, all of them are away and nobody's unexpired last word was "home"; `someone_home` when a fresh
  * word is home; `unknown` otherwise.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
@@ -12,6 +12,8 @@ import { asObject, durableRename, readKeptAs } from "./durable.js";
 export type PresenceWord = "home" | "away";
 export type PresenceSum = "everyone_away" | "someone_home" | "unknown";
 export const PRESENCE_FRESH_MS = 24 * 3600_000;
+/** How long a "home" that no longer counts still holds back "everyone away" (ARMOR_PRESENCE_HOME_EXPIRY_H; 0 = until that person says "away"). */
+export const PRESENCE_HOME_EXPIRY_MS = 24 * 3600_000;
 const MAX_PEOPLE = 200;
 
 export const isPresenceWord = (value: unknown): value is PresenceWord => value === "home" || value === "away";
@@ -20,10 +22,12 @@ export class PresenceStore {
   readonly #words = new Map<string, { state: PresenceWord; at: number }>();
   readonly #file: string;
   readonly #now: () => number;
+  readonly #homeExpiryMs: number;
 
-  constructor(file: string, now: () => number = Date.now) {
+  constructor(file: string, now: () => number = Date.now, homeExpiryMs: number = PRESENCE_HOME_EXPIRY_MS) {
     this.#file = file;
     this.#now = now;
+    this.#homeExpiryMs = homeExpiryMs;
     readKeptAs(file, value => {
       const raw = asObject(value) as { schema?: unknown; users?: Record<string, { state?: unknown; at?: unknown }> };
       if (raw.schema !== 1 || !raw.users || typeof raw.users !== "object") throw new TypeError("not a presence file");
@@ -38,12 +42,12 @@ export class PresenceStore {
     return word && this.#now() - word.at < PRESENCE_FRESH_MS ? word : undefined;
   }
 
-  /** The sum of the fresh words. Somebody whose last word was "home" and is too old to count is not known to have left: then it is never "everyone_away". */
+  /** The sum of the fresh words. Somebody whose last word was "home" and is too old to count is not known to have left: until that word expires it is never "everyone_away". */
   sum(): PresenceSum {
     let any = false, unsure = false;
     for (const [id, last] of this.#words) {
       const word = this.#fresh(id);
-      if (!word) { unsure ||= last.state === "home"; continue; }
+      if (!word) { unsure ||= last.state === "home" && (this.#homeExpiryMs === 0 || this.#now() - last.at < PRESENCE_FRESH_MS + this.#homeExpiryMs); continue; }
       if (word.state === "home") return "someone_home";
       any = true;
     }
