@@ -266,7 +266,9 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
     audit.record({ action: "admin.node.provision", outcome: "allowed", actor: actor(request), target: nodeId, detail: existing ? "account renewed" : "account made" });
     response.setHeader("Cache-Control", "no-store");
 
-    const done = (written: boolean, why = "") => response.json({ ok: true, written, why, broker: { uri: `mqtt://${brokerHost}:${brokerPort}`, username: account.user, password: account.password } });
+    // A broker reached with TLS is written as such in the node; its certificate is set in the node by hand.
+    const brokerScheme = config.mqtt?.url.startsWith("mqtts:") ? "mqtts" : "mqtt";
+    const done = (written: boolean, why = "") => response.json({ ok: true, written, why, broker: { uri: `${brokerScheme}://${brokerHost}:${brokerPort}`, username: account.user, password: account.password } });
     if (!user || !password) return done(false, "no_panel_login");
     try {
       const base = `http://${address}${testPort > 0 ? `:${testPort}` : ""}`;
@@ -277,7 +279,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
       if (!login.ok || !cookie) return done(false, login.status === 401 ? "panel_login_refused" : "panel_login_failed");
       const saved = await fetch(`${base}/api/v1/config`, {
         method: "PUT", headers: { "Content-Type": "application/json", "X-Requested-With": "armor", Cookie: cookie },
-        body: JSON.stringify({ mqtt: { enabled: true, uri: `mqtt://${brokerHost}:${brokerPort}`, username: account.user, password: account.password } }), signal,
+        body: JSON.stringify({ mqtt: { enabled: true, uri: `${brokerScheme}://${brokerHost}:${brokerPort}`, username: account.user, password: account.password } }), signal,
       });
       if (!saved.ok) return done(false, "panel_config_refused");
       await fetch(`${base}/api/v1/reboot`, { method: "POST", headers: { Cookie: cookie, "X-Requested-With": "armor", "Content-Type": "application/json" }, body: "{}", signal }).catch(() => undefined);

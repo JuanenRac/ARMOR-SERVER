@@ -89,6 +89,7 @@ Every setting is an environment variable (a `.env` file next to the server is re
 | `ARMOR_LOGIN_ALERTS` |  | `1` | 0 turns off the notice sent to the alarm channels when someone signs in from outside the house from a place not seen before. |
 | `ARMOR_MAINT_SOCKET` |  | `/run/armor/maint.sock` | The other services: the voice gateway, the observation service, the administration and maintenance agents of ARMOR-DEVOPS, Home Assistant discovery. |
 | `ARMOR_MAINT_TOKEN` |  | `replace-with-long-random-maint-token` | The other services: the voice gateway, the observation service, the administration and maintenance agents of ARMOR-DEVOPS, Home Assistant discovery. |
+| `ARMOR_MAX_LIVE_CLIENTS` | integer 1 to 1000, default 64 | `64` | Live sockets open at once, of the console and of the wall panels each; one more is refused. |
 | `ARMOR_MAX_MJPEG_RELAYS` | integer 1 to 64, default 8 | `8` | Live views share one FFmpeg relay per camera. Studio supports up to eight simultaneous camera tiles; lower this only when the local CPU requires it. |
 | `ARMOR_MEDIA_MAX_BYTES` | integer 64 * 1024 ** 2 to Number.MAXSAFEINTEGER, default 20 * 1024 ** 3 | `21474836480` | Evidence retention is oldest-first after the configured capacity or age. |
 | `ARMOR_MEDIA_RETENTION_DAYS` | integer 0 to 3650, default 30 | `30` | Evidence retention is oldest-first after the configured capacity or age. |

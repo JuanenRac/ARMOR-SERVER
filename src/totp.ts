@@ -73,15 +73,16 @@ export class TotpStore {
   readonly #file: string;
   readonly #key: Buffer;
   readonly #now: () => number;
-  /** Wrong codes in a row per user, in memory: five and the next tries wait. */
+  /** Wrong codes in a row per user, kept with the secrets so that a restart gives no new tries: five and the next tries wait. */
   readonly #fails = new Map<string, { count: number; until: number }>();
 
   constructor(options: { file: string; secret: string; now?: () => number }) {
     this.#file = options.file; this.#key = keyOf(options.secret); this.#now = options.now ?? Date.now;
     try {
-      const saved = JSON.parse(fs.readFileSync(this.#file, "utf8").replace(/^﻿/, "")) as { users?: Record<string, Record_> };
+      const saved = JSON.parse(fs.readFileSync(this.#file, "utf8").replace(/^﻿/, "")) as { users?: Record<string, Record_>; fails?: Record<string, { count?: unknown; until?: unknown }> };
       if (!saved.users || typeof saved.users !== "object") throw new Error("no users");
       for (const [id, record] of Object.entries(saved.users)) if (record && Array.isArray(record.recovery)) this.#records.set(id, { recovery: record.recovery.filter(item => typeof item === "string"), lastStep: Number(record.lastStep) || 0, secret: record.secret, pending: record.pending, enabledAt: record.enabledAt });
+      for (const [id, state] of Object.entries(saved.fails ?? {})) if (typeof state?.count === "number" && typeof state.until === "number") this.#fails.set(id, { count: state.count, until: state.until });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
       // Nobody knows who had the second factor: it is taken as on for everybody and the file is left where it is, rather than letting everybody in with a password alone.
@@ -95,7 +96,7 @@ export class TotpStore {
   #persist(): void {
     if (this.#broken) throw new Error("the file of the second factor cannot be read");
     const temporary = `${this.#file}.${process.pid}.tmp`;
-    fs.writeFileSync(temporary, JSON.stringify({ schema: 1, users: Object.fromEntries(this.#records) }), { encoding: "utf8", mode: 0o600 });
+    fs.writeFileSync(temporary, JSON.stringify({ schema: 1, users: Object.fromEntries(this.#records), fails: Object.fromEntries(this.#fails) }), { encoding: "utf8", mode: 0o600 });
     durableRename(temporary, this.#file);
   }
 
@@ -144,18 +145,18 @@ export class TotpStore {
     const text = code.trim();
     let good = false;
     const step = this.#match(secret, text, record.lastStep);
-    if (step !== undefined) { record.lastStep = step; good = true; this.#persist(); }
+    if (step !== undefined) { record.lastStep = step; good = true; this.#fails.delete(userId); this.#persist(); }
     else {
       const hashed = recoveryHash(text);
       const index = record.recovery.findIndex(item => equalText(item, hashed));
-      if (index >= 0) { record.recovery.splice(index, 1); good = true; this.#persist(); }
+      if (index >= 0) { record.recovery.splice(index, 1); good = true; this.#fails.delete(userId); this.#persist(); }
     }
-    if (good) this.#fails.delete(userId);
-    else {
+    if (!good) {
       const state = this.#fails.get(userId) ?? { count: 0, until: 0 };
       state.count += 1;
       if (state.count >= 5) state.until = this.#now() + Math.min(3_600_000, 30_000 * 2 ** (state.count - 5));
       this.#fails.set(userId, state);
+      try { this.#persist(); } catch { /* held in memory */ }
     }
     return good;
   }

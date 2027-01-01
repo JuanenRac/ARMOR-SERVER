@@ -38,6 +38,7 @@ export const DEFAULT_BALANCE: BalanceSettings = { allow_export: true, export_ale
 const RANGES = { export_alert_w: [10, 50_000], hold_s: [10, 3600], mismatch_pct: [10, 90], mismatch_min_w: [50, 50_000], stopped_h: [1, 48] } as const;
 const WATCH = /^[a-z0-9][a-z0-9_-]{0,63}\/[A-Za-z0-9._-]{1,40}$/;
 export const MAX_WATCH = 8;
+export const MAX_STOPPED_H = 22;
 
 export function parseBalanceSettings(value: unknown, base: BalanceSettings = DEFAULT_BALANCE): BalanceSettings {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new BalanceInvalid("the settings must be an object");
@@ -186,7 +187,8 @@ export class BalanceWatcher {
     for (const name of this.#settings.watch_channels) {
       const [node, channel] = name.split("/");
       const samples = this.#o.history(node, channel, 1440);
-      const stopped = samples !== undefined && applianceStopped(samples, now, this.#settings.stopped_h);
+      // Only a day of readings is kept: more than 22 hours of silence could never be seen in it.
+      const stopped = samples !== undefined && applianceStopped(samples, now, Math.min(this.#settings.stopped_h, MAX_STOPPED_H));
       this.#set({ code: "consumption_appliance_stopped", key: `balance:stopped:${name}`, source: name, detail: { hours: this.#settings.stopped_h } }, stopped);
       const standby = samples === undefined ? null : standbyHigh(samples, now);
       this.#set({ code: "consumption_standby_high", key: `balance:standby:${name}`, source: name, detail: standby ?? {} }, standby !== null);

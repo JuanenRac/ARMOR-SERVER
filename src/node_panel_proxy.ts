@@ -30,6 +30,11 @@ const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "DELETE"]);
 /** What a session from outside the house may not touch unless the policy of the installation is "full": the things that change the node itself. */
 const DANGEROUS = /^api\/v1\/(ota|factory-reset|reboot|users|account|ble-pin|setup|config)(\/|$)/;
 
+/** The address as a node that decodes it would read it; one that cannot be decoded counts as the things that change the node. */
+export function decodedPath(relative: string): string {
+  try { return decodeURIComponent(relative); } catch { return "api/v1/config"; }
+}
+
 /** The most orders to batteries one person may give through the panels in a minute: the same as through the server's own routes. */
 const BATTERY_ORDERS_PER_MINUTE = 20;
 
@@ -292,7 +297,7 @@ export function registerNodePanelRoutes(app: Express, context: AppContext): Pane
     const write = request.method !== "GET" && request.method !== "HEAD";
     const remote = access.remote;
     // The things that change the node itself stay in the house (or on the VPN) unless the installation allows everything from outside.
-    if (remote && config.remotePolicy !== "full" && (DANGEROUS.test(relative) || (write && relative.startsWith("api/")) )) {
+    if (remote && config.remotePolicy !== "full" && (DANGEROUS.test(decodedPath(relative)) || (write && decodedPath(relative).startsWith("api/")) )) {
       audit.record({ action: "node-panel.blocked", outcome: "denied", actor: who, target: id, detail: `${request.method} ${relative}` });
       return response.status(403).json({ error: "this is only possible from the house or over the VPN", code: "remote_policy", needs: "vpn" });
     }

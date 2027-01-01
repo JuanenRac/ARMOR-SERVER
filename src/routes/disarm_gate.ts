@@ -20,7 +20,7 @@ export async function checkDisarm(context: AppContext, user: { id: string } | un
   // `never`: no PIN is asked, so a wrong or missing one stops nothing. The duress PIN is the exception: it is still recognised when it is typed, so that it keeps raising its silent alarm.
   const typed = typeof pin === "string" && pin !== "";
   const result = !user ? "none" : mode === "never" && !typed ? "none" : await users.verifyPinLater(user.id, pin);
-  if (mode === "never" && (result === "bad" || result === "locked")) return { allow: true, duress: false };
+  if (mode === "never" && (result === "bad" || result === "locked")) return { allow: true, duress: result === "locked" && user !== undefined && users.isDuressPin(user.id, pin) };
   if (result === "locked") {
     audit.record({ action: `control.${what}`, outcome: "denied", actor, detail: "pin locked" });
     return { allow: false, status: 429, body: { error: "too many wrong PINs; try again later", code: "pin_locked", retry_after_s: user ? users.pinLockedFor(user.id) : 60 } };

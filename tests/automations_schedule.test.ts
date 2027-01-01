@@ -7,8 +7,8 @@ import { AutomationEngine, AutomationError, MAX_JITTER_MIN, SCHEDULE_GRACE_MIN, 
 import { SECURITY_DEFAULTS, lowers } from "../src/security_settings.js";
 import { tempDir } from "./helpers.js";
 
-// The local clock of the test: 2026-03-03 is a Tuesday (getDay() === 2).
-const at = (hour: number, minute: number, day = 3) => new Date(2026, 2, day, hour, minute, 0);
+// The clock of the house in the test (ARMOR_TZ=UTC, set by the helpers): 2026-03-03 is a Tuesday.
+const at = (hour: number, minute: number, day = 3) => new Date(Date.UTC(2026, 2, day, hour, minute, 0));
 
 function build(options: { scheduling?: boolean; clock: () => Date }) {
   const ran: string[] = [];

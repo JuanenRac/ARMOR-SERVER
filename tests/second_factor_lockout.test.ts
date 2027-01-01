@@ -200,3 +200,15 @@ test("setting the second factor up twice, or without the right password, is refu
     assert.deepEqual(state, { enabled: true, recovery_left: 10, policy: "off" });
   } finally { await running.stop(); }
 });
+
+test("a sign-in that waits for its code ends when the account changes meanwhile", async () => {
+  const { running, first, second, secret } = await withSecondFactor();
+  try {
+    const { challenge } = await first();
+    const { users } = running.app.context;
+    await new Promise(resolve => setTimeout(resolve, 10));
+    users.update(users.byName(SECRETS.ARMOR_STUDIO_USERNAME)!.id, { password: "another-long-password-1" });
+    const answer = await second(challenge, totpCode(secret, stepOf(Date.now()) + 1));
+    assert.equal(((await answer.json()) as { code: string }).code, "challenge_expired");
+  } finally { await running.stop(); }
+});

@@ -9,7 +9,7 @@ export type Origin = "local" | "remote";
 type Range = { family: 4 | 6; network: bigint; bits: number };
 
 const toBigInt = (address: string): { family: 4 | 6; value: bigint } | undefined => {
-  const plain = address.replace(/^::ffff:/i, "");
+  const plain = address.replace(/^::ffff:/i, "").replace(/%.*$/, "");   // a link-local address may name its interface (fe80::1%eth0)
   if (net.isIPv4(plain)) return { family: 4, value: plain.split(".").reduce((total, part) => total * 256n + BigInt(part), 0n) };
   if (net.isIPv6(plain)) {
     const [head = "", tail = ""] = plain.split("::");

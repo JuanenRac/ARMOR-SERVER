@@ -219,6 +219,7 @@ export function fcmChannel(options: FcmOptions): NotifyChannel {
             // Firebase says that phone's app is gone (404/410), or that the token is not a registration token at all (400): either way it is never going to work.
             if (reply.status === 404 || reply.status === 410 || (reply.status === 400 && /registration token|UNREGISTERED/i.test(reason))) { options.devices.remove(token); return; }
             failed += 1;
+            if (reply.status === 401) access = undefined;   // the pass was refused: the next try asks for a new one
             if (reply.status >= 500 || reply.status === 429 || reply.status === 401) retry = true;
           } catch { failed += 1; retry = true; }
         };

@@ -138,3 +138,14 @@ test("an operator who is not an administrator cannot reach any of it", async () 
     assert.equal(agent.seen.length, 0);
   } finally { await running.stop(); await agent.close(); }
 });
+
+test("two updates asked at once do not both pass", async () => {
+  const agent = await fakeAgent();
+  const running = await startServer(ON(agent));
+  try {
+    const cookie = await studioCookie(running.base);
+    const apply = () => call(running, cookie, "POST", "/api/v1/admin/machine-update/apply", { project: "ARMOR-SERVER", plan_id: PLAN, confirm: "ARMOR-SERVER" });
+    const both = await Promise.all([apply(), apply()]);
+    assert.deepEqual(both.map(answer => answer.status).sort(), [202, 429]);
+  } finally { await running.stop(); await agent.close(); }
+});

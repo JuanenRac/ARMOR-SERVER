@@ -3,6 +3,7 @@
  * told in the language the installation asks for (ARMOR_ALERT_LANGUAGE; Spanish when it is not set).
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import { houseZone } from "./local_time.js";
 import type { AlertMessage } from "./notify.js";
 import { alarmCodeWords } from "./alarm_codes.js";
 
@@ -69,7 +70,15 @@ export function alertText(message: AlertMessage, language: AlertLanguage): strin
       case "alarm.summary": return message.code === "network_port_opened" || message.code === "network_risky_port" ? fill(words.ports, message.count ?? 0, message.devices ?? 0) : fill(words.summary, message.count ?? 0, message.devices ?? 0, what);
     }
   })();
-  return `${text}\n${message.mode === "armed" ? words.armed : words.disarmed} · ${message.at}`;
+  return `${text}\n${message.mode === "armed" ? words.armed : words.disarmed} · ${houseMoment(message.at, language)}`;
+}
+
+/** The moment of a notice as people of the house read it; the text as it came when it is not a date. */
+function houseMoment(at: string, language: AlertLanguage): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return at;
+  const locale = language === "en" ? "en-GB" : language === "pt" ? "pt-PT" : language;
+  return new Intl.DateTimeFormat(locale, { timeZone: houseZone(), dateStyle: "short", timeStyle: "medium" }).format(date);
 }
 
 export const alertTitle = (language: AlertLanguage): string => WORDS[language].title;

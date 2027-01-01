@@ -12,6 +12,7 @@
   "include": [
     "src/**/*.ts",
     "tests/**/*.ts",
+    "tools/**/*.ts",
     "package.json"
   ]
 }

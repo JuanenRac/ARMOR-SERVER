@@ -67,7 +67,7 @@ function gateContext(mode: "never" | "if_set" | "always", pin: Pin, env?: "alway
     config: { disarmPinEnv: env },
     securitySettings: { get: () => mode },
     audit: { record: (entry: Record<string, unknown>) => audit.push(entry) },
-    users: { verifyPinLater: async () => pin, pinLockedFor: () => 42 },
+    users: { verifyPinLater: async () => pin, pinLockedFor: () => 42, isDuressPin: () => false },
   } as unknown as AppContext;
   return { context, audit };
 }

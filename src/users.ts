@@ -211,7 +211,7 @@ export class UserStore {
     const username = this.#checkUsername(input.username), password = this.#checkPassword(input.password), role = this.#checkRole(input.role);
     const user = this.#record(username, password, role);
     this.#users.push(user);
-    this.#save();
+    try { this.#save(); } catch (error) { this.#users = this.#users.filter(item => item !== user); throw error; }
     return UserStore.#view(user);
   }
 
@@ -248,8 +248,9 @@ export class UserStore {
     const user = this.#users.find(item => item.id === id);
     if (!user) throw new UserError("not_found", "no such user", 404);
     if (user.role === "admin" && this.#admins() <= 1) throw new UserError("last_admin", "there must always be one administrator", 409);
-    this.#users = this.#users.filter(item => item.id !== id);
-    this.#save();
+    const before = this.#users;
+    this.#users = before.filter(item => item.id !== id);
+    try { this.#save(); } catch (error) { this.#users = before; throw error; }
   }
 
   /** Sets the PIN that disarms the system, and optionally a second one that disarms it while warning in silence (somebody being forced). Four to ten digits; the two must differ. */
@@ -312,6 +313,14 @@ export class UserStore {
     this.#pinTries.set(id, tries);
     this.#savePinTries();
     return tries.until > nowMs ? "locked" : "bad";
+  }
+
+  /** Whether this is the duress PIN of the user, without counting a try: asked only where no PIN is needed and the lockout would otherwise swallow the silent alarm. */
+  isDuressPin(id: string, pin: unknown): boolean {
+    const record = this.#users.find(item => item.id === id)?.duress;
+    if (!record || typeof pin !== "string" || pin === "" || pin.length > 12) return false;
+    const expected = Buffer.from(record.hash, "base64"), actual = hash(pin, Buffer.from(record.salt, "base64"));
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
   }
 
   /** Checks a PIN typed to disarm. Three wrong ones in a row lock the user for a minute, then five, then fifteen, then an hour (the count survives a restart); a right one (either) clears the count. Takes the same work whichever PIN it is. */

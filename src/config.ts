@@ -133,6 +133,8 @@ export type ArmorConfig = {
   dataDir: string;
   ffmpegPath: string;
   maxMjpegRelays: number;
+  /** ARMOR_MAX_LIVE_CLIENTS: the live sockets open at once, of the console and of the wall panels each (64). */
+  maxLiveClients: number;
   /** A recording or a live picture that receives nothing for this long is ended (ARMOR_RECORDING_STALL_S, 30; ARMOR_LIVE_STALL_S, 20; 0 = never). */
   recordingStallS: number;
   liveStallS: number;
@@ -626,6 +628,7 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     dataDir,
     ffmpegPath: env.ARMOR_FFMPEG_PATH?.trim() ?? "",
     maxMjpegRelays: integer(env, "ARMOR_MAX_MJPEG_RELAYS", 8, 1, 64),
+    maxLiveClients: integer(env, "ARMOR_MAX_LIVE_CLIENTS", 64, 1, 1000),
     recordingStallS: integer(env, "ARMOR_RECORDING_STALL_S", 30, 0, 3600),
     liveStallS: integer(env, "ARMOR_LIVE_STALL_S", 20, 0, 3600),
     presenceHomeExpiryH: integer(env, "ARMOR_PRESENCE_HOME_EXPIRY_H", 24, 0, 8760),

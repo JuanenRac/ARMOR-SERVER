@@ -768,6 +768,11 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   panelSyncLink.view = () => modePanelSync.view();
   alarmRules.arming = { guards: (type, id) => armingModes.guards(type, id), entryDelayMs: (type, id) => armingModes.entryDelayMs(type, id), later: (key, ms, run) => armingModes.later(key, ms, run), cancelLater: () => armingModes.cancelLater(), waiting: key => armingModes.waiting(key) };
   alarmRules.deviceTriggered = id => { const device = devices.get(id); return device ? isTriggered(device.kind, device.state) : false; };
+  // A restart in the middle of an entry delay does not forget who came in.
+  for (const { key, due } of armingModes.interrupted) {
+    const device = devices.get(key.slice("device:".length, key.lastIndexOf(":")));
+    if (device && store.armed) alarmRules.resumeEntry(device.id, device.kind, due - (overrides.now ?? Date.now)());
+  }
   const users = new UserStore({
     file: path.join(config.dataDir, "users.json"), seed: { username: config.studioUsername, password: config.studioPassword },
     minPasswordLength: config.passwordMinLength, resetSeedPassword: config.resetStudioPassword, warn,
