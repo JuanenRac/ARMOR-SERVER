@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The network message may say that the look for a second DHCP server could not be made, and the server passes it to Studio; a node may announce a maintenance window of up to eight hours.
+
 - A mode chosen while a panel was still answering the previous one is sent to that panel when its answer arrives, instead of leaving it on the old mode.
 - A periodic check that fails no longer stops the checks that come after it, and the log names which one fails.
 - Tests: every administrator route refuses no session, a viewer and an operator, against a list written by hand; tests that compare with the contracts are skipped by name when these are not there.
