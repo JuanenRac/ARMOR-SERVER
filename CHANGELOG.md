@@ -8,11 +8,34 @@ All notable changes to this project are documented here.
 
 - README: the test count is the 1710 the runner prints, and the outdated number of test files is gone.
 
+- **A change between armed modes no longer cancels the entry delays:** going from home to away while a door or a radar was waiting stopped the wait, so a door opened and closed never sounded. What the new mode still defends keeps its own time.
+- **A radar intrusion at an entry is not sent to the phones before the entry delay ends;** a disarm in time tells nobody.
+- **A cause taken off the alarm list while it went on is said again after a disarm and a new arming.**
+- **The live sockets obey `network.public_access`:** a connection from outside the house was refused for requests but not for the WebSockets.
+- **A settings file that cannot be read is kept as `<name>.damaged`** and reported, instead of being replaced by the defaults without a copy (arming modes and profiles, zone links, backup and its key, load shedding, presence, capture on detection, notice levels, node panels).
+- **Load shedding leaves alone a load that is already off** or has not said whether it is on, so it never switches on what somebody else had switched off.
+- **A switch-back of an automation that fails is kept and tried again** (after 5, 15 and 60 seconds, then every 5 minutes, for 24 hours), instead of being forgotten and leaving the siren or the relay on.
+- **Presence:** somebody whose last word was "home" and is more than a day old is no longer counted as away.
+- **A camera that stops sending without closing the connection** ends its recording (the part recorded is kept) and its live picture.
+- **A large incident document can be checked:** the check no longer answers 413.
+- **An operator cannot enable, change, run or delete an automation that switches a circuit,** nor make one for a device the server does not know.
+- **Renaming your own account keeps your notice level and your phones.**
+- **A node whose clock runs more than 5 minutes ahead** is stamped with the time of arrival and is not shut out afterwards.
+- **Looking for the video paths of a camera** no longer writes back a camera that was edited or removed meanwhile (`409 camera_changed`).
+- **The load energy of a parallel inverter system** is added once, by the output of the whole system.
+- **The number of the signed zone messages survives a restart,** so a panel does not reject them when the clock of the server is behind.
+- **A half line left in the audit trail by a power cut** loses only itself; the trail and the incident document say how many lines cannot be read.
+
+### Security
+
+- **Reading the token of a node asks a session from outside the house for a new proof of identity,** and is closed to it under the `operate` and `view` policies.
+
 - **An alarm sent by push sounds on an iPhone:** the message now carries the sound, the buttons of the notice and its urgency (time-sensitive for a critical alarm), and with `ARMOR_FCM_DATA_ONLY=1` also the words, so an iPhone no longer shows nothing. Android gets what it got before. `ARMOR_FCM_APPLE_NOTICE=0` turns the Apple part off.
 
 ### Changed
 
 - The test counts and figures of the README match what runs now.
+- The table of broker topics is now `src/mqtt_routes.ts`, tested row by row, with more tests of what happens when things fail.
 
 ## [0.8.4.9] - Security update of the WebSocket library
 

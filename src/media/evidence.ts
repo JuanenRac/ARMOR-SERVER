@@ -19,7 +19,7 @@ export type PublicMediaKind = "snapshot" | "recording";
 export type MediaItem = { id: string; cameraId: string; kind: PublicMediaKind; file: string; createdAt: string; bytes: number; protected: boolean };
 
 export type EvidenceOptions = {
-  root: string; ffmpegPath: string; spawn?: typeof spawn; /** The setting media.rtsp_proxy, read each time a stream starts (default on). */ proxy?: () => boolean; maxBytes: number; retentionMs: number;
+  root: string; ffmpegPath: string; spawn?: typeof spawn; /** A recording whose file has not grown for this long is ended (what there is of it is kept); 30 s when not given, 0 for never. */ stallMs?: number; /** The setting media.rtsp_proxy, read each time a stream starts (default on). */ proxy?: () => boolean; maxBytes: number; retentionMs: number;
   /** A different age limit, in milliseconds, for one kind of file (ARMOR_MEDIA_RETENTION_SNAPSHOT_DAYS / _RECORDING_DAYS): snapshots are small and worth keeping longer than recordings, or the other way round. Missing or 0: the general `retentionMs` applies. */
   retentionByKind?: Partial<Record<PublicMediaKind, number>> | (() => Partial<Record<PublicMediaKind, number>>);
   /** Extra text for a failed recording's server log; never sent to a client. */
@@ -266,13 +266,28 @@ export class EvidenceLibrary {
     settled.catch(() => undefined); // A recording nobody awaits must not raise an unhandled rejection.
     const active: ActiveRecording = { process: child, cameraId: camera.id, temporaryPath, completedPath, startedAt: new Date().toISOString(), stopRequested: false, settled };
     this.#active.set(camera.id, active);
+    // A camera that stops sending without closing the connection leaves FFmpeg waiting for ever: the file that no longer grows says so.
+    const stallMs = this.#options.stallMs ?? 30_000;
+    let size = 0, grewAt = Date.now();
+    const watch = stallMs > 0 ? setInterval(() => {
+      let now = 0;
+      try { now = fs.statSync(temporaryPath).size; } catch { /* not there yet */ }
+      if (now > size) { size = now; grewAt = Date.now(); return; }
+      if (Date.now() - grewAt < stallMs) return;
+      this.#options.warn?.(`ARMOR_RECORDING=STALLED camera=${camera.id}: nothing has arrived for ${Math.round(stallMs / 1000)} s, the recording is ended`);
+      clearInterval(watch);
+      child.kill("SIGKILL");
+    }, Math.max(10, Math.floor(stallMs / 4))) : undefined;
+    watch?.unref();
     child.once("error", () => {
+      clearInterval(watch);
       tunnel.close();
       if (this.#active.get(camera.id) === active) this.#active.delete(camera.id);
       fs.rmSync(temporaryPath, { force: true });
       rejectSettled(mediaError("configured FFmpeg executable could not start"));
     });
     child.once("close", code => {
+      clearInterval(watch);
       tunnel.close();
       if (this.#active.get(camera.id) === active) this.#active.delete(camera.id);
       try {

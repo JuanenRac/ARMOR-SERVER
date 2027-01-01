@@ -35,13 +35,19 @@ export function registerUserRoutes(app: Express, context: AppContext): void {
     }
   });
 
+  // What is kept under the name of a person (their phones and their notice level) follows a new name, whoever changes it.
+  const renamed = (before: string | undefined, after: string): void => {
+    if (!before || before === after) return;
+    context.fcmDevices.rename(before, after);
+    context.notices.renameUser(before, after);
+  };
+
   app.patch("/api/v1/users/:id", requireAdmin, requireElevated, (request, response) => {
     const input = body(request), actor = studioUser(request), id = String(request.params.id);
     try {
       const before = users.get(id)?.username;
       const changed = users.update(id, { username: input.username, password: input.password, role: input.role, panicPhraseAllowed: input.panicPhraseAllowed });
-      if (before && before !== changed.user.username) context.fcmDevices.rename(before, changed.user.username);
-      if (before && before !== changed.user.username) context.notices.renameUser(before, changed.user.username);
+      renamed(before, changed.user.username);
       // A different password or role must take effect at once: the user's other sessions end (this one stays when it is your own).
       if (changed.passwordChanged || changed.roleChanged) studioSessions.revokeUser(id, id === actor?.id ? request : undefined);
       // The phones that were trusted for the old password or role renew sessions by key alone: they have to be registered again.
@@ -147,7 +153,9 @@ export function registerUserRoutes(app: Express, context: AppContext): void {
       return response.status(403).json({ error: "the current password is not right", code: "wrong_password" });
     }
     try {
+      const before = me.username;
       const changed = users.update(me.id, { username: input.username, password: input.newPassword });
+      renamed(before, changed.user.username);
       if (changed.passwordChanged) { studioSessions.revokeUser(me.id, request); context.trustedDevices.removeUser(me.id); }   // a trusted phone renews by key alone: it does not outlive the password
       audit.record({ action: "account.update", outcome: "allowed", actor: changed.user.username, detail: [input.username !== undefined && "name", changed.passwordChanged && "password"].filter(Boolean).join(",") });
       return response.json({ id: changed.user.id, username: changed.user.username, role: changed.user.role });

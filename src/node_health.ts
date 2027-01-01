@@ -19,6 +19,7 @@ import { checkAgainstContract, onlyKnown, record } from "./contracts.js";
 import type { MaintenanceReason } from "./node_control.js";
 import { parseBootReport, parseConfigCheck, parseCoredumpFact, parseMemoryGate, parseRadarFacts, parseSensors, type BootReport, type ConfigCheck, type CoredumpFact, type MemoryGate, type RadarFacts, type SensorHealth } from "./node_diag_contract.js";
 import { currentPortProblems, notePortProblem, type KeptPortProblem, type PortProblemView } from "./port_problem.js";
+import { CLOCK_AHEAD_MS } from "./mqtt.js";
 
 export const HEALTH_FAMILIES = ["radar", "solar", "electrical", "alarm", "hmi"] as const;
 export type HealthFamily = (typeof HEALTH_FAMILIES)[number];
@@ -183,7 +184,8 @@ export class NodeHealthStore {
     const now = this.#now();
     let entry = this.#entries.get(report.node_id);
     if (!entry && this.#entries.size >= this.#max) throw new Error("too many nodes");
-    if (entry && report.timestamp_ms < entry.report.timestamp_ms) return this.#view(report.node_id, entry, now);
+    // a kept time from the future (a clock that ran ahead) does not shut the node out
+    if (entry && report.timestamp_ms < entry.report.timestamp_ms && entry.report.timestamp_ms <= now + CLOCK_AHEAD_MS) return this.#view(report.node_id, entry, now);
     const previous = entry?.report;
     if (!entry) { entry = { report, receivedAtMs: now, samples: [], restarts: [], warnings: [] }; this.#entries.set(report.node_id, entry); }
     // A restart: the uptime went back, or the count of connections to the broker did. A node first heard just after it started counts once (a server that was restarted meanwhile keeps its own log, so it is not counted twice).

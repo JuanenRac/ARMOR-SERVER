@@ -190,11 +190,17 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
   });
 
   app.post("/api/v1/cameras/:id/discover-rtsp", requireOperator, sensitiveLimit, async (request, response) => {
-    const camera = withCamera(request, response);
+    let camera = withCamera(request, response);
     if (!camera) return;
     if (!camera.secrets?.username || !camera.secrets.password) return response.status(409).json({ error: "complete camera credentials are required" });
+    const reached = (item: NonNullable<typeof camera>): string => JSON.stringify([item.host, item.rtspPort, item.secrets]);
+    const asked = reached(camera);
     const paths = await discoverRtspPaths(camera);
+    // Looking takes a while: the camera may have been edited or removed meanwhile, and what was read before must not be written back over it.
+    const current = vault.get(camera.id);
+    if (!current || reached(current) !== asked) return response.status(409).json({ error: "the camera changed while its paths were being looked for: try again", code: "camera_changed" });
     if (paths[0]) {
+      camera = current;
       camera.rtspPath = paths[0].replace(/^\/+/, "");
       // The same camera usually offers a lighter second stream; the live picture of the console uses it and the recordings keep the main one.
       const light = paths.find(path => path !== paths[0] && SUB_STREAM.test(path));

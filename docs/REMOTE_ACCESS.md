@@ -18,7 +18,7 @@ By default, from outside the house a session needs the second factor and can ope
 
 * **Its origin is recorded** (local or remote, the address, the browser) and shown in `GET /api/v1/studio/sessions`, where the person ends the ones they do not know (`DELETE /api/v1/studio/sessions/:id`, `POST /api/v1/studio/sessions/end-others`). Changing the password or the second factor ends the others.
 * **It is shorter and idle-limited** (see the table).
-* **Critical actions need a new proof** (`POST /api/v1/studio/elevate` with the password, or a code when the second factor is on): managing users and PINs, starting a firmware update. Inside the house nothing more is asked.
+* **Critical actions need a new proof** (`POST /api/v1/studio/elevate` with the password, or a code when the second factor is on): managing users and PINs, starting a firmware update, reading the token of a node. Inside the house nothing more is asked.
 * **The root console asks for the second factor:** unlocking it from outside takes the password and a code of the app (or a recovery code); an account without a second factor cannot unlock it from there (`403 totp_setup_required`), and an unlock made inside the house does not serve outside. The security setting `remote.console_second_factor` (on by default) can be turned off.
 * **The policy** can close administering (or everything but looking) to remote sessions: the answer is `403 { code: "remote_policy", needs: "vpn" }`. What counts as administering is read from the routes themselves: every route that asks for an administrator is closed from outside under `operate` (settings, connection, history, files, secrets), except the few that operate the house (the alarm command, switching a circuit, the arming modes), and under `view` all of them. A route added later is closed the same way. The security setting `remote.gate_by_route` (on by default) can be turned off from the house to go back to the older list of paths.
 
@@ -44,3 +44,5 @@ With it on, a request from outside is still refused unless:
 * the server has strong secrets and its own TLS: a control token of at least 32 characters, a sign-in password of at least 12 and a Secure cookie: otherwise `403 public_access_unsafe` with the reasons in `problems` (`tls_missing`, `control_token_short`, `password_short`, `cookie_not_secure`).
 
 An address that fails to sign in `ARMOR_PUBLIC_LOGIN_ATTEMPTS` times (5 by default, 3 to 20) inside `ARMOR_PUBLIC_LOGIN_WINDOW_S` seconds (900 by default) is answered `429 public_login_locked` with `Retry-After` until the oldest failure leaves the window; another address is not affected. Every refusal is recorded in the audit trail. The checklist to follow before opening the port is in the ARMOR-DEVOPS guide `PUBLIC_ACCESS.md`.
+
+The WebSockets (`/api/v1/events` and `/api/v1/panel/events`) are gated like every request: from outside the house they are closed unless `network.public_access` allows it.

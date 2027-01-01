@@ -33,7 +33,8 @@ export function bodyMatchesTopic(topic: string, body: { node_id: string }): bool
  * anything before the year 2001 in milliseconds is replaced by the moment the server received the message. A real date is kept as it came.
  */
 export const WALL_CLOCK_FROM_MS = 1_000_000_000_000;
-export const stampOf = (timestampMs: number, receivedMs: number): number => (timestampMs < WALL_CLOCK_FROM_MS ? receivedMs : timestampMs);
+export const CLOCK_AHEAD_MS = 5 * 60_000;
+export const stampOf = (timestampMs: number, receivedMs: number): number => (timestampMs < WALL_CLOCK_FROM_MS || timestampMs > receivedMs + CLOCK_AHEAD_MS ? receivedMs : timestampMs);
 
 /**
  * `ca` (the PEM of ARMOR_MQTT_CA_FILE) is the one authority trusted for an mqtts:// broker: the certificate of the broker must be signed by it and must vouch for the name or the address

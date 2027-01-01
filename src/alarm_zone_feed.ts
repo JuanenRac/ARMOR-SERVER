@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHmac, randomBytes } from "node:crypto";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 import { isTriggered } from "./devices/catalog.js";
 import type { Device } from "./devices/registry.js";
 
@@ -85,6 +85,9 @@ export type AlarmPolicy = { config_hash: boolean; zone_feed: boolean; zone_feed_
   /** Asks the panel to keep the secrets it stores encrypted in its flash (the setting nodes.nvs_encryption). Left out while it is off. */
   nvs_encryption?: "secrets" };
 
+/** How far ahead of the last number sent the kept one is: one write a minute for each panel at most. */
+const SEQ_MARGIN = 60_000;
+
 export class AlarmZoneFeed {
   #links: ZoneLink[] = [];
   #last = 0;
@@ -98,7 +101,28 @@ export class AlarmZoneFeed {
     signer?: () => ZoneFeedSigner | undefined;
     /** The panels to tell the policy to, and the policy (the settings that concern a panel). */
     panels?: () => string[]; policy?: () => AlarmPolicy }) {
-    try { this.#links = parseZoneLinks(JSON.parse(fs.readFileSync(file, "utf8"))); } catch { this.#links = []; }
+    this.#links = readKeptAs(file, parseZoneLinks, options.warn) ?? [];
+    this.#seqFile = `${file}.seq`;
+    // What is kept is a number ahead of the last one sent, so that a restart never goes back, even with a clock that is behind.
+    for (const [node, ceiling] of Object.entries(readKeptAs(this.#seqFile, asObject, options.warn) ?? {})) {
+      if (typeof ceiling !== "number" || !Number.isSafeInteger(ceiling) || ceiling < 0) continue;
+      this.#seqs.set(node, ceiling);
+      this.#ceilings.set(node, ceiling);
+    }
+  }
+
+  readonly #seqFile: string;
+  readonly #ceilings = new Map<string, number>();
+
+  #keepCeiling(node: string, seq: number): void {
+    if (seq < (this.#ceilings.get(node) ?? 0)) return;
+    this.#ceilings.set(node, seq + SEQ_MARGIN);
+    try {
+      const temporary = `${this.#seqFile}.tmp`;
+      fs.mkdirSync(path.dirname(this.#seqFile), { recursive: true });
+      fs.writeFileSync(temporary, JSON.stringify(Object.fromEntries(this.#ceilings)), { mode: 0o600 });
+      durableRename(temporary, this.#seqFile);
+    } catch (error) { this.options.warn?.(`zone feed: its number could not be written: ${error instanceof Error ? error.message : String(error)}`); }
   }
 
   /** The last number each panel was sent. */
@@ -155,6 +179,7 @@ export class AlarmZoneFeed {
       // one counter for each panel that only goes up: the panel keeps a single last number for all its zones and refuses anything that is not greater, so two zones sent in the same millisecond (or a clock that went back) must not share one
       const seq = Math.max((this.options.now ?? Date.now)(), (this.#seqs.get(link.node_id) ?? 0) + 1);
       this.#seqs.set(link.node_id, seq);
+      this.#keepCeiling(link.node_id, seq);
       this.options.publish(`armor/alarm/${link.node_id}/zigbee`, JSON.stringify(signer ? { ...message, seq, sig: signer.sign(link.node_id, message, seq) } : message));
     }
     catch (error) { this.options.warn?.(`zone feed: ${error instanceof Error ? error.message : String(error)}`); }

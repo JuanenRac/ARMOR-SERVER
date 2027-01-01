@@ -22,7 +22,7 @@ function build(options: { enabled?: boolean; base?: number; loads?: Record<strin
   const service = new LoadShedding({
     file: path.join(tempDir(), "load-shedding.json"), enabled: () => enabled, now: () => clock,
     gridW: () => (gridReading === "simulated" ? grid() : gridReading),
-    device: id => (options.unknown?.includes(id) || !(id in loads) ? { exists: false, critical: false } : { exists: true, critical: Boolean(options.critical?.includes(id)) }),
+    device: id => (options.unknown?.includes(id) || !(id in loads) ? { exists: false, critical: false } : { exists: true, critical: Boolean(options.critical?.includes(id)), on: on.get(id) }),
     command: async (id, command) => { if (options.fail?.includes(id)) throw new Error("plug does not answer"); calls.push(`${id}=${command}`); on.set(id, command === "on"); },
     onEvent: entry => { events.push(`${entry.action}:${entry.device}`); },
   });
@@ -146,7 +146,7 @@ test("a device that does not answer is logged as failed, is not counted as shed,
 
 test("the state survives a restart: what was shed is still known, and is switched back on later", async () => {
   const file = path.join(tempDir(), "load-shedding.json");
-  const first = new LoadShedding({ file, enabled: () => true, gridW: () => 9000, device: () => ({ exists: true, critical: false }), command: async () => undefined, now: (() => { let clock = 0; return () => (clock += 1000); })() });
+  const first = new LoadShedding({ file, enabled: () => true, gridW: () => 9000, device: () => ({ exists: true, critical: false, on: true }), command: async () => undefined, now: (() => { let clock = 0; return () => (clock += 1000); })() });
   first.configure({ loads: ["heater"] });
   for (let index = 0; index < 40; index += 1) await first.tick();
   assert.deepEqual(first.status().shed, ["heater"]);

@@ -39,6 +39,24 @@ export function createAuditLog(dataDir: string, sink: (line: string) => void = l
       fs.renameSync(file, `${file}.1`);
     } catch { /* No log yet, or rotation raced: the next write retries. */ }
   };
+  // A power cut can leave half a line at the end: the next one starts on its own line, so that only the torn one is lost.
+  let checked = false;
+  const torn = (): boolean => {
+    let fd: number | undefined;
+    try {
+      fd = fs.openSync(file, "r");
+      const size = fs.fstatSync(fd).size, last = Buffer.alloc(1);
+      return size > 0 && fs.readSync(fd, last, 0, 1, size - 1) === 1 && last[0] !== 10;
+    } catch { return false; }
+    finally { if (fd !== undefined) fs.closeSync(fd); }
+  };
+  const append = (text: string): void => {
+    const fd = fs.openSync(file, "a", 0o600);
+    try {
+      fs.writeFileSync(fd, text, "utf8");
+      try { fs.fsyncSync(fd); } catch { /* a system that cannot does not */ }
+    } finally { fs.closeSync(fd); }
+  };
   return {
     record(event) {
       const entry = {
@@ -52,8 +70,9 @@ export function createAuditLog(dataDir: string, sink: (line: string) => void = l
       try {
         fs.mkdirSync(dataDir, { recursive: true });
         rotate();
-        fs.appendFileSync(file, line + "\n", { encoding: "utf8", mode: 0o600 });
-      } catch { /* Auditing must never break the request it describes. */ }
+        append((checked || !torn() ? "" : "\n") + line + "\n");
+        checked = true;
+      } catch { checked = false; /* Auditing must never break the request it describes. */ }
     },
   };
 }

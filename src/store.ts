@@ -7,6 +7,7 @@ import type { Health, Info, RadarTrack, Telemetry } from "./contracts.js";
 import type { ArmorEventBody, NodeStatus } from "./events.js";
 import type { PersistedState, StatePersistence } from "./persistence.js";
 import { defaultRules, targetCounts, type Rules } from "./rules.js";
+import { CLOCK_AHEAD_MS } from "./mqtt.js";
 
 export type SecurityMode = "disarmed" | "armed";
 export type AlertLevel = "normal" | "review" | "high";
@@ -81,6 +82,9 @@ export class ArmorStore {
   readonly #rules: () => Rules;
   readonly #persistence: StatePersistence | undefined;
 
+  /** A kept time from the future (a node whose clock ran ahead) counts as no time, so that it does not shut the node out. */
+  #mark(timestampMs: number): number { return timestampMs > this.#now() + CLOCK_AHEAD_MS ? 0 : timestampMs; }
+
   constructor(onChange?: (state: SystemState) => void, options: StoreOptions = {}) {
     this.#onChange = onChange;
     this.#onEvent = options.onEvent;
@@ -138,7 +142,7 @@ export class ArmorStore {
   telemetry(message: Telemetry): SystemState {
     const previous = this.#nodes.get(message.node_id);
     if (!previous && this.#nodes.size >= MAX_NODES) throw new Error("too many nodes");
-    if (previous && message.timestamp_ms < previous.timestamp_ms) return this.snapshot();
+    if (previous && message.timestamp_ms < this.#mark(previous.timestamp_ms)) return this.snapshot();
     const now = this.#now();
     this.#telemetrySeen.add(message.node_id);
     const rules = this.#rules();
@@ -156,7 +160,7 @@ export class ArmorStore {
     if (message.kind === "panel") {
       if (!this.#wallPanels.has(message.node_id) && this.#wallPanels.size >= 32) throw new Error("too many panels");
       const before = this.#wallPanels.get(message.node_id);
-      if (!(before && message.timestamp_ms < before.timestamp_ms && message.online)) this.#wallPanels.set(message.node_id, { online: message.online, timestamp_ms: Math.max(message.timestamp_ms, before?.timestamp_ms ?? 0) });
+      if (!(before && message.timestamp_ms < this.#mark(before.timestamp_ms) && message.online)) this.#wallPanels.set(message.node_id, { online: message.online, timestamp_ms: Math.max(message.timestamp_ms, this.#mark(before?.timestamp_ms ?? 0)) });
       return this.snapshot();
     }
     const previous = this.#nodes.get(message.node_id);
@@ -165,8 +169,8 @@ export class ArmorStore {
     // before it knew the time of its own death, so its timestamp is necessarily older than the node's last
     // message. An older "online" message is still ignored. The stored timestamp never moves backwards, and
     // the next fresh heartbeat brings a node that is really alive back online.
-    if (previous && message.timestamp_ms < previous.timestamp_ms && message.online) return this.snapshot();
-    const timestamp = Math.max(message.timestamp_ms, previous?.timestamp_ms ?? 0);
+    if (previous && message.timestamp_ms < this.#mark(previous.timestamp_ms) && message.online) return this.snapshot();
+    const timestamp = Math.max(message.timestamp_ms, this.#mark(previous?.timestamp_ms ?? 0));
     const node: StoredNode = {
       node_id: message.node_id, online: message.online, timestamp_ms: timestamp, lux: previous?.lux ?? null,
       target_count: previous?.target_count ?? 0, targets: previous?.targets ?? [], alert_level: previous?.alert_level ?? "normal",

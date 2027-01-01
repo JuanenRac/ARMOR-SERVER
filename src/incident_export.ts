@@ -27,6 +27,8 @@ export type Incident = {
   truncated: { events: boolean; audit: boolean; files: boolean };
   /** Whether the audit trail still reaches back to the start of the window (older lines are rotated away). */
   audit_complete: boolean;
+  /** How many lines of the audit trail could not be read (present only when there are some). */
+  audit_unreadable?: number;
   signature: { algorithm: "HMAC-SHA256"; value: string };
 };
 
@@ -51,16 +53,16 @@ export function parseWindow(from: unknown, to: unknown): { fromMs: number; toMs:
 }
 
 /** The lines of the audit trail inside the window, oldest first, from the current file and the rotated ones; `from` is the time of the oldest line kept at all. */
-export function auditBetween(dataDir: string, fromMs: number, toMs: number, cap = MAX_AUDIT): { lines: Array<Record<string, unknown>>; from: string | null; truncated: boolean } {
+export function auditBetween(dataDir: string, fromMs: number, toMs: number, cap = MAX_AUDIT): { lines: Array<Record<string, unknown>>; from: string | null; truncated: boolean; /** Lines of the trail that cannot be read, wherever they are. */ unreadable?: number } {
   const lines: Array<Record<string, unknown>> = [];
-  let oldest: string | null = null, truncated = false;
+  let oldest: string | null = null, truncated = false, unreadable = 0;
   for (const name of ["audit.log.3", "audit.log.2", "audit.log.1", "audit.log"]) {
     let text: string;
     try { text = fs.readFileSync(path.join(dataDir, name), "utf8"); } catch { continue; }
     for (const raw of text.split("\n")) {
       if (!raw) continue;
       let parsed: Record<string, unknown>;
-      try { parsed = JSON.parse(raw) as Record<string, unknown>; } catch { continue; }
+      try { parsed = JSON.parse(raw) as Record<string, unknown>; } catch { unreadable += 1; continue; }
       if (typeof parsed.at !== "string") continue;
       if (oldest === null) oldest = parsed.at;
       const time = Date.parse(parsed.at);
@@ -69,7 +71,7 @@ export function auditBetween(dataDir: string, fromMs: number, toMs: number, cap 
       lines.push(parsed);
     }
   }
-  return { lines, from: oldest, truncated };
+  return { lines, from: oldest, truncated, unreadable };
 }
 
 export function buildIncident(secret: string, input: {
@@ -81,6 +83,7 @@ export function buildIncident(secret: string, input: {
     events: input.events, audit: input.audit.lines, files: input.files,
     truncated: { events: input.eventsTruncated, audit: input.audit.truncated, files: input.filesTruncated },
     audit_complete: input.audit.from !== null && Date.parse(input.audit.from) <= input.fromMs,
+    ...(input.audit.unreadable ? { audit_unreadable: input.audit.unreadable } : {}),
   };
   return { ...body, signature: { algorithm: "HMAC-SHA256", value: createHmac("sha256", key(secret)).update(canonical(body)).digest("hex") } };
 }

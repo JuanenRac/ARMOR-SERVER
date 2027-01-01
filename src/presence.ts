@@ -1,12 +1,13 @@
 /**
  * The word "home" or "away" that the phone of each signed-in person tells the server (security option `presence.by_user`, off by default). Only the word and the moment it was told are kept:
  * the position of the phone never reaches the server. A word older than a day is not counted (a phone that went silent says nothing). The sum of the fresh words is what the automations with a
- * presence trigger follow: `everyone_away` when there is at least one fresh word and all of them are away, `someone_home` when one is home, `unknown` when there is none.
+ * presence trigger follow: `everyone_away` when there is at least one fresh word, all of them are away and nobody's last word (however old) was "home"; `someone_home` when a fresh
+ * word is home; `unknown` otherwise.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 
 export type PresenceWord = "home" | "away";
 export type PresenceSum = "everyone_away" | "someone_home" | "unknown";
@@ -23,14 +24,13 @@ export class PresenceStore {
   constructor(file: string, now: () => number = Date.now) {
     this.#file = file;
     this.#now = now;
-    try {
-      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as { schema?: unknown; users?: Record<string, { state?: unknown; at?: unknown }> };
-      if (raw?.schema === 1 && raw.users && typeof raw.users === "object") {
-        for (const [id, value] of Object.entries(raw.users).slice(0, MAX_PEOPLE)) {
-          if (isPresenceWord(value?.state) && typeof value.at === "number" && Number.isFinite(value.at)) this.#words.set(id, { state: value.state, at: value.at });
-        }
+    readKeptAs(file, value => {
+      const raw = asObject(value) as { schema?: unknown; users?: Record<string, { state?: unknown; at?: unknown }> };
+      if (raw.schema !== 1 || !raw.users || typeof raw.users !== "object") throw new TypeError("not a presence file");
+      for (const [id, word] of Object.entries(raw.users).slice(0, MAX_PEOPLE)) {
+        if (isPresenceWord(word?.state) && typeof word.at === "number" && Number.isFinite(word.at)) this.#words.set(id, { state: word.state, at: word.at });
       }
-    } catch { /* none yet */ }
+    });
   }
 
   #fresh(id: string): { state: PresenceWord; at: number } | undefined {
@@ -38,16 +38,16 @@ export class PresenceStore {
     return word && this.#now() - word.at < PRESENCE_FRESH_MS ? word : undefined;
   }
 
-  /** The sum of the fresh words. */
+  /** The sum of the fresh words. Somebody whose last word was "home" and is too old to count is not known to have left: then it is never "everyone_away". */
   sum(): PresenceSum {
-    let any = false;
-    for (const id of this.#words.keys()) {
+    let any = false, unsure = false;
+    for (const [id, last] of this.#words) {
       const word = this.#fresh(id);
-      if (!word) continue;
+      if (!word) { unsure ||= last.state === "home"; continue; }
       if (word.state === "home") return "someone_home";
       any = true;
     }
-    return any ? "everyone_away" : "unknown";
+    return any && !unsure ? "everyone_away" : "unknown";
   }
 
   /** Keeps the word of one person; returns the sum before and after, so the caller can tell whether it changed. */

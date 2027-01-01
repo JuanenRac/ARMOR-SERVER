@@ -173,6 +173,13 @@ export class AlarmCentre {
   }
 
   /** A cause whose alarm was taken off the list stays quiet until it ends; the memory of that is bounded (the oldest is forgotten first). */
+  /** Forgets the mutes of the causes whose key passes the test. */
+  unmuteMatching(test: (key: string) => boolean): void {
+    let changed = false;
+    for (const key of [...this.#muted]) if (test(key)) changed = this.#muted.delete(key);
+    if (changed) this.#save();
+  }
+
   #mute(key: string): void {
     this.#muted.add(key);
     while (this.#muted.size > MAX_KEPT) this.#muted.delete(this.#muted.values().next().value as string);
@@ -320,6 +327,7 @@ export type ArmingGate = {
   /** Run `run` after `ms`, unless the system is disarmed or the mode changes first (then it never runs). One timer per key. */
   later(key: string, ms: number, run: () => void): void;
   cancelLater(): void;
+  waiting?(key: string): boolean;
 };
 
 /**
@@ -394,6 +402,10 @@ export class AlarmRules {
   raisePresentProblems(problems: { nodesDown: string[]; camerasDown: string[]; devicesTriggered: Array<{ id: string; kind: string }> }): void {
     problems = { nodesDown: problems.nodesDown.filter(id => this.#guarded("node", id)), camerasDown: problems.camerasDown.filter(id => this.#guarded("camera", id)),
       devicesTriggered: problems.devicesTriggered.filter(device => this.#guarded("device", device.id)) };
+    // What is still waiting out its entry delay is not raised ahead of its time.
+    const waits = (key: string): boolean => this.arming?.waiting?.(key) === true;
+    problems = { nodesDown: problems.nodesDown.filter(id => !waits(`node:${id}:down`)), camerasDown: problems.camerasDown.filter(id => !waits(`camera:${id}:down`)),
+      devicesTriggered: problems.devicesTriggered.filter(device => !waits(`device:${device.id}:trigger`)) };
     for (const id of problems.nodesDown) this.centre.raise(`node:${id}:down`, { source: { type: "node", id }, severity: "warning", code: "node_down" });
     for (const id of problems.camerasDown) this.centre.raise(`camera:${id}:down`, { source: { type: "camera", id }, severity: "warning", code: "camera_down" });
     for (const device of problems.devicesTriggered) {
@@ -414,7 +426,6 @@ export class AlarmRules {
 
   /** The arming mode changed from one armed mode to another: what the new one does not defend stops being an alarm (it goes to the record, as on a disarm), and what it defends now and is wrong is raised. */
   modeSwitched(): void {
-    this.arming?.cancelLater();
     const ends = (alarm: Alarm): boolean => (armedOnlyCodes.has(alarm.code) || alarm.code === "node_down" || alarm.code === "camera_down")
       && (alarm.source.type === "node" || alarm.source.type === "camera" || alarm.source.type === "device") && !this.#guarded(alarm.source.type, alarm.source.id);
     this.centre.clearMatching(ends);
@@ -455,6 +466,8 @@ export class AlarmRules {
           this.arming?.cancelLater();
           const ends = (alarm: Alarm) => armedOnlyCodes.has(alarm.code) || alarm.code === "node_down" || alarm.code === "camera_down";
           this.centre.clearMatching(ends);
+          // Nor is a cause that somebody took off the list while it went on still muted the next time the system is armed.
+          this.centre.unmuteMatching(key => /^(device:.+:trigger|node:.+:(intrusion|down)|camera:.+:down)$/.test(key));
           // Whoever disarms has dealt with them: they do not wait for a second click to leave the list (they go to the record, with "disarm" as who).
           this.centre.acknowledgeMatching(ends, "disarm");
         }

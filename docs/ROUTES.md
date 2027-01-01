@@ -64,7 +64,7 @@ Every route the code registers, with who may call it and the file that registers
 | PUT | `/api/v1/admin/node-panels/:id` | administrator, fresh proof of identity | `node_panel_proxy.ts` |
 | POST | `/api/v1/admin/node-panels/:id/fingerprint` | administrator, fresh proof of identity | `node_panel_proxy.ts` |
 | POST | `/api/v1/admin/node-panels/:id/ticket` | administrator | `node_panel_proxy.ts` |
-| GET | `/api/v1/admin/nodes/:id/token` | administrator | `routes/admin.ts` |
+| GET | `/api/v1/admin/nodes/:id/token` | administrator, fresh proof of identity | `routes/admin.ts` |
 | POST | `/api/v1/admin/nodes/provision` | administrator, fresh proof of identity | `routes/admin.ts` |
 | POST | `/api/v1/admin/nodes/settings` | administrator, fresh proof of identity | `routes/admin.ts` |
 | GET | `/api/v1/admin/notifications` | administrator | `routes/notifications.ts` |
