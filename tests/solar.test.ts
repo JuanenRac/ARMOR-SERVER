@@ -283,11 +283,11 @@ test("the history survives a restart, reaches back past a day with five-minute a
   assert.equal(next.energy(400).length, 1);
 });
 
-test("solar parsing agrees with every shared conformance vector", () => {
+test("solar parsing agrees with every shared conformance vector", t => {
   const directory = path.resolve(import.meta.dirname, "..", "..", "ARMOR-COMMON", "conformance");
   for (const kind of ["solar_inverter", "solar_battery"]) {
     const file = path.join(directory, `${kind}.json`);
-    if (!fs.existsSync(file)) continue;   // ARMOR-COMMON is not checked out next to this repository
+    if (!fs.existsSync(file)) { assert.ok(!process.env.ARMOR_REQUIRE_SIBLINGS, `${file} is missing`); t.skip("ARMOR-COMMON is not checked out next to this repository"); return; }
     const { vectors } = JSON.parse(fs.readFileSync(file, "utf8")) as { vectors: Array<{ name: string; valid: boolean; payload: unknown }> };
     assert.ok(vectors.length > 20, kind);
     for (const vector of vectors) {

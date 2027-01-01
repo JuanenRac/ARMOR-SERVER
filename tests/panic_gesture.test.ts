@@ -2,6 +2,8 @@
 // GPL-3.0-or-later - see LICENSE
 // The hidden panic gesture of the apps: a signed-in person asks for help without anything showing. Off by default (404), the same answer whether an alarm was raised or not, once per quiet time.
 import assert from "node:assert/strict";
+import path from "node:path";
+import fs from "node:fs";
 import test from "node:test";
 import { SECRETS, startServer, studioCookie, type Running } from "./helpers.js";
 import { SECURITY_DEFAULTS, lowers } from "../src/security_settings.js";
@@ -45,6 +47,9 @@ test("on, the gesture raises the silent alarm, the answer says nothing, the mode
     assert.deepEqual(seen.raised, [SECRETS.ARMOR_STUDIO_USERNAME], "the silent alarm is raised for the person");
     assert.equal(running.app.context.alarms.active().length, 0, "and it shows on no list a console reads");
     assert.equal(running.app.context.store.snapshot().mode, mode, "the mode is not touched");
+    const trail = fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8").split("\n").filter(line => line.includes('"panic.gesture"'));
+    assert.equal(trail.length, 1, "the fact is in the trail");
+    assert.ok(trail[0].includes(`"actor":"${SECRETS.ARMOR_STUDIO_USERNAME}"`), "with who made it");
   } finally { await running.stop(); }
 });
 

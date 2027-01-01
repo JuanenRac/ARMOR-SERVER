@@ -434,18 +434,26 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   // The "switch it back after N seconds" of an automation that were pending when the server stopped: done a few seconds after the start, once the broker had time to connect.
   const resume = setTimeout(() => context.automations.resumePending(), 5000);
   resume.unref();
-  let sweepFailing = false;
+  // Each check is guarded on its own: one that keeps failing does not stop the ones after it. It is named once, and again only after it worked.
+  const checks: Array<[string, () => void]> = [
+    ["escalator", () => context.escalator.tick()], ["automations", () => context.automations.tick()], ["alarm-zone-feed", () => context.alarmZoneFeed.tick()], ["alerts", () => context.store.sweep()],
+    ["devices", () => context.devices.sweep()], ["solar", () => context.solar.sweep()], ["electrical-nodes", () => context.electricalNodes.sweep()], ["electrical-switching", () => context.electricalSwitching.sweep()],
+    ["battery-write", () => context.batteryWrite.sweep()], ["battery-history", () => context.batteryHistoryReads.sweep()], ["node-control", () => context.nodeControl.sweep()], ["diagnostic-tokens", () => context.diagnosticTokens.sweep()],
+    ["alarm-nodes", () => context.alarmNodes.sweep()], ["alarm-commands", () => context.alarmCommands.sweep()], ["arming-modes", () => context.armingModes.tick()], ["silent-nodes", () => context.reportSilentNodes()],
+    ["network-nodes", () => context.networkNodes.sweep()],
+    ["solar-dongle", () => { void context.solarDongle.sync(); }],   // the port for an inverter's Wi-Fi dongle follows its option too
+    ["panel-origin", () => { void panelOrigin?.sync(); }],   // the second origin of the panels follows its option: open while it is on, closed when it is off
+    ["studio-sessions", () => context.studioSessions.sweep()], ["operator-sessions", () => context.operatorSessions.sweep()], ["connections", () => context.connections.registry.tick()], ["node-life", () => context.nodeLife.flush()],
+    ["backup", () => { void context.backup.tick(context.securitySettings.get("admin.backup")); }],
+  ];
+  const failing = new Set<string>();
   const sweeper = setInterval(() => {
-    try {
-      context.escalator.tick(); context.automations.tick(); context.alarmZoneFeed.tick(); context.store.sweep(); context.devices.sweep(); context.solar.sweep(); context.electricalNodes.sweep(); context.electricalSwitching.sweep(); context.batteryWrite.sweep(); context.batteryHistoryReads.sweep(); context.nodeControl.sweep(); context.diagnosticTokens.sweep(); context.alarmNodes.sweep(); context.alarmCommands.sweep(); context.armingModes.tick(); context.reportSilentNodes(); context.networkNodes.sweep();
-      void context.solarDongle.sync();   // the port for an inverter's Wi-Fi dongle follows its option too
-      void panelOrigin?.sync();   // the second origin of the panels follows its option: open while it is on, closed when it is off
-      context.studioSessions.sweep(); context.operatorSessions.sweep(); context.connections.registry.tick(); context.nodeLife.flush();
-      void context.backup.tick(context.securitySettings.get("admin.backup"));
-      sweepFailing = false;
-    } catch (error) {
-      if (!sweepFailing) console.warn("ARMOR_SWEEP=FAILED", error instanceof Error ? error.message : "unknown error");
-      sweepFailing = true;
+    for (const [name, check] of checks) {
+      try { check(); failing.delete(name); }
+      catch (error) {
+        if (!failing.has(name)) console.warn("ARMOR_SWEEP=FAILED", name, error instanceof Error ? error.message : "unknown error");
+        failing.add(name);
+      }
     }
   }, 2_000);
   sweeper.unref();
