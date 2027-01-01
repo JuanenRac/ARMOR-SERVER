@@ -66,9 +66,12 @@ export function registerMachineUpdateRoutes(app: Express, context: AppContext): 
     }
     // Written down before it is sent: an agent that does not answer may have started it all the same.
     if (context.securitySettings.get("admin.cm5_update") && maintenance) audit.record({ action: "machine_update.apply", outcome: "allowed", actor: actor(request), target: project, detail: "requested" });
+    // Taken before asking, so that two at once cannot both pass; given back when the agent refuses.
+    const before = lastApply, mine = Date.now();
+    lastApply = mine;
     const reply = await ask(response, "POST", "/v1/updater/apply", { project, plan_id: plan }, typeof code === "string" ? { "X-Armor-Maint-Totp": code } : undefined);
+    if (!reply || reply.status >= 300) { if (lastApply === mine) lastApply = before; }
     if (!reply) return;
-    if (reply.status < 300) lastApply = Date.now();
     audit.record({ action: "machine_update.apply", outcome: reply.status < 300 ? "allowed" : "failed", actor: actor(request), target: project, detail: `answered ${reply.status}${reply.status >= 300 ? ` ${String(reply.body.error ?? "")}`.slice(0, 60) : ""}` });
     relay(response, reply);
   });

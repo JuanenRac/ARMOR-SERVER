@@ -237,7 +237,7 @@ export function registerCameraRoutes(app: Express, context: AppContext): void {
       const detach = relays.attach(camera, response, quality);
       request.once("close", detach);
       return undefined;
-    } catch (error) {
+    } catch (error) { response.set("Content-Type", "application/json; charset=utf-8");
       return response.status(503).json({ error: clientMessage(error, "live-video relay unavailable") });
     }
   });

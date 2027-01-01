@@ -151,7 +151,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   // The site design and the electrical design have their own, larger body limit (routes/alarms.ts); everything else is small.
   const smallJson = express.json({ limit: "64kb", type: "application/json" });
   // The panel of a node is passed on as it comes (its body goes to the node untouched), and the installation file has its own, larger limit (9 MB): neither is read here.
-  app.use((request, response, next) => (/^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || (request.method === "POST" && (request.path === "/api/v1/admin/installation" || request.path === "/api/v1/admin/incident/verify")) || ((request.path === "/api/v1/site" || request.path === "/api/v1/electrical/design" || request.path === "/api/v1/network/design" || request.path === "/api/v1/alarm/design" || request.path === "/api/v1/solar/design") && request.method === "PUT") ? next() : smallJson(request, response, next)));
+  app.use((request, response, next) => (/^\/api\/v1\/nodes\/[^/]+\/panel(\/|$)/.test(request.path) || (request.method === "POST" && (request.path === "/api/v1/admin/installation" || request.path === "/api/v1/admin/incident/verify")) || ((request.path === "/api/v1/site" || request.path === "/api/v1/electrical/design" || request.path === "/api/v1/network/design" || request.path === "/api/v1/alarm/design" || request.path === "/api/v1/solar/design" || request.path === "/api/v1/energy/topology") && request.method === "PUT") ? next() : smallJson(request, response, next)));
   // The second origin of the node panels (panel.separate_origin) has no business with the API: a page that comes from there is refused whatever it asks, before any session is read.
   let panelOrigin: PanelOriginControl | undefined;
   app.use((request, response, next) => {
@@ -307,6 +307,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     if (path === "/api/v1/panel/events") {
       // The wall panel's own channel: the account of a panel, an operator or an administrator (never a viewer), and only while the administrator has it on (`panel.live_events`).
       if (!originOk || !context.securitySettings.get("panel.live_events") || !panelMayListen(reader)) return socket.destroy();
+      if (panelClients.clients.size >= config.maxLiveClients) return socket.destroy();
       return panelClients.handleUpgrade(request, socket, head, client => {
         panelAdmitted.set(client, { reader, alive: true });
         client.on("pong", () => { const entry = panelAdmitted.get(client); if (entry) entry.alive = true; });
@@ -319,6 +320,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     const allowed = path === "/api/v1/events" && (hasBearer(reader, config.controlToken) || (originOk && context.operatorAuthorized(reader)));
     if (!allowed) return socket.destroy();
     const viaToken = hasBearer(reader, config.controlToken);
+    if (clients.clients.size >= config.maxLiveClients) return socket.destroy();
     return clients.handleUpgrade(request, socket, head, client => {
       admitted.set(client, { reader, viaToken, alive: true });
       client.on("pong", () => { const entry = admitted.get(client); if (entry) entry.alive = true; });

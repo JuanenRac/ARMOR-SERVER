@@ -82,6 +82,8 @@ export class LoadShedding {
   /** The devices already told as refused during this stretch over the limit (one line in the log, not one a second). */
   readonly #refused = new Set<string>();
   #busy = false;
+  /** The loads whose release already failed: one line in the log, then one try every step until it works. */
+  readonly #stuck = new Set<string>();
 
   constructor(options: SheddingOptions) {
     this.#o = options;
@@ -176,9 +178,11 @@ export class LoadShedding {
   async #releaseAll(why: string): Promise<"released" | null> {
     if (this.#shed.length === 0) return null;
     this.#over = 0; this.#under = 0;
+    if (this.#stuck.size > 0 && this.#now() - this.#lastAction < this.#settings.step_s * 1000) return null;
+    this.#lastAction = this.#now();
     for (const id of [...this.#shed].reverse()) {
-      try { await this.#o.command(id, "on"); this.#shed = this.#shed.filter(item => item !== id); this.#record({ action: "released", device: id, grid_w: this.#o.gridW(), detail: why }); }
-      catch (error) { this.#record({ action: "failed", device: id, grid_w: this.#o.gridW(), detail: error instanceof Error ? error.message : "not switched on" }); }
+      try { await this.#o.command(id, "on"); this.#shed = this.#shed.filter(item => item !== id); this.#stuck.delete(id); this.#record({ action: "released", device: id, grid_w: this.#o.gridW(), detail: why }); }
+      catch (error) { if (!this.#stuck.has(id)) { this.#stuck.add(id); this.#record({ action: "failed", device: id, grid_w: this.#o.gridW(), detail: error instanceof Error ? error.message : "not switched on" }); } }
     }
     this.#save();
     return "released";

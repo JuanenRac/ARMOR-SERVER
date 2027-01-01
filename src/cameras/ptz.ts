@@ -226,7 +226,11 @@ export class PtzController {
   }
 
   async move(camera: CameraConnection, command: unknown): Promise<void> {
-    await this.#move(camera, command);
+    // A camera may move although its answer never arrives: the stop is set up also when the order fails.
+    try { await this.#move(camera, command); } finally { this.#stopLater(camera, command); }
+  }
+
+  #stopLater(camera: CameraConnection, command: unknown): void {
     const pending = this.#timers.get(camera.id);
     if (pending) clearTimeout(pending);
     this.#timers.delete(camera.id);

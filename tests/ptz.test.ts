@@ -96,11 +96,11 @@ test("a move stops itself, an explicit stop cancels that, and a repeated move ke
   assert.deepEqual(sent, ["down"], "closing the controller cancels pending stops");
 });
 
-test("a failed move does not leave a stop timer behind", async () => {
+test("a move whose order fails is still stopped, once: the camera may have moved", async () => {
   const sent: string[] = [];
   const controller = new PtzController({ maxMoveMs: 30, move: async (_camera, command) => { sent.push(String(command)); throw new Error("refused"); } });
   const camera = { id: "cam-test" } as CameraConnection;
   await assert.rejects(() => controller.move(camera, "left"), /refused/);
   await new Promise(resolve => setTimeout(resolve, 80));
-  assert.deepEqual(sent, ["left"]);
+  assert.deepEqual(sent, ["left", "stop"]);
 });

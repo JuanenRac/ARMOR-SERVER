@@ -42,6 +42,8 @@ export const CATALOG: readonly CatalogEntry[] = [
   { id: "broker", name: "MQTT broker", family: "Core", description: "Where the field nodes publish what they read", unit: "armor-mosquitto.service", port: ARMOR_PORTS.mqtt },
   { id: "network", name: "ARMOR-NETWORK", family: "Network", description: "Watches the local network: devices, internet and what changes", unit: "armor-network.service" },
   { id: "server-ai", name: "ARMOR-SERVER-AI", family: "AI and voice", description: "Decides what a camera detection means (day and night, movement first)", unit: "armor-server-ai.service" },
+  { id: "maintenance", name: "ARMOR maintenance agent", family: "Core", description: "Updates, restarts and network settings asked from the console", unit: "armor-maintenance.service" },
+  { id: "admin", name: "ARMOR administration helper", family: "Core", description: "Broker accounts of the nodes and other administration of the machine", unit: "armor-admin.service" },
   { id: "voice-ai", name: "ARMOR-VOICE-AI", family: "AI and voice", description: "Written and spoken commands (a closed list of sixteen commands, arm and disarm confirmed in two turns)", unit: "armor-voice.service", port: ARMOR_PORTS.voice },
 ];
 

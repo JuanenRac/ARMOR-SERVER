@@ -181,6 +181,8 @@ export class ArmingModes {
   /** When each pending entry delay ends (ms), by the same key as #delayed. */
   #due = new Map<string, number>();
   #lastTick = "";
+  /** The entry delays of sensors that were running when the server stopped; the alarm rules take them up again. */
+  readonly interrupted: Array<{ key: string; due: number }> = [];
   readonly #o: ArmingOptions;
   readonly #now: () => number;
   readonly #timers: Timers;
@@ -197,6 +199,9 @@ export class ArmingModes {
         updated_by: typeof stored.updated_by === "string" ? stored.updated_by.slice(0, 60) : "" };
       if (typeof stored.current === "string" && (stored.current === "disarmed" || (ARMED_MODES as readonly string[]).includes(stored.current))) this.#current = stored.current as ArmingMode;
     }, message => options.warn?.(`ARMOR_ARMING_MODES=DEFAULTS ${message}; home and night defend nothing until they are set again`));
+    readKeptAs(this.#delaysFile, value => {
+      for (const [key, due] of Object.entries(asObject(value))) if (key.startsWith("device:") && typeof due === "number" && Number.isFinite(due)) this.interrupted.push({ key, due });
+    }, options.warn);
   }
 
   get enabled(): boolean { return this.#o.enabled(); }
@@ -322,15 +327,17 @@ export class ArmingModes {
 
   later(key: string, ms: number, run: () => void): void {
     if (this.#delayed.has(key)) return;   // a second opening of the same door does not extend the wait
-    const handle = this.#timers.set(() => { this.#delayed.delete(key); this.#due.delete(key); run(); }, ms);
+    const handle = this.#timers.set(() => { this.#delayed.delete(key); this.#due.delete(key); run(); this.#keepDelays(); }, ms);
     this.#delayed.set(key, handle);
     this.#due.set(key, this.#now() + ms);
+    this.#keepDelays();
   }
 
   cancelLater(): void {
     for (const handle of this.#delayed.values()) this.#timers.clear(handle);
     this.#delayed.clear();
     this.#due.clear();
+    this.#keepDelays();
   }
 
   /** Whether something is waiting out its entry delay under this key (`device:<id>:trigger`, `node:<id>:down`...). */
@@ -345,6 +352,18 @@ export class ArmingModes {
       this.#delayed.delete(key);
       this.#due.delete(key);
     }
+    this.#keepDelays();
+  }
+
+  get #delaysFile(): string { return `${this.#o.file.replace(/\.json$/, "")}-delays.json`; }
+
+  #keepDelays(): void {
+    try {
+      fs.mkdirSync(path.dirname(this.#o.file), { recursive: true });
+      const temporary = `${this.#delaysFile}.tmp`;
+      fs.writeFileSync(temporary, JSON.stringify(Object.fromEntries(this.#due)), { mode: 0o600 });
+      durableRename(temporary, this.#delaysFile);
+    } catch (error) { this.#o.warn?.(`the entry delays could not be written: ${(error as Error).message}`); }
   }
 
   /** Whether an exit delay is running, and when it ends (ms); for the answer to a client. */

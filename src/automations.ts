@@ -7,6 +7,7 @@
  * the mode away: it never runs at home. An automation can run at most a few times a minute, so a flapping sensor cannot make a light strobe or flood a phone.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import { houseTime } from "./local_time.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { Alarm } from "./alarms.js";
@@ -322,12 +323,11 @@ export class AutomationEngine {
   tick(): number {
     if (!this.#options.scheduling?.()) return 0;
     const now = this.#now();
-    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const minute = now.getHours() * 60 + now.getMinutes();
+    const { day, weekday, minute } = houseTime(now);
     let ran = 0;
     this.#fire(automation => {
       const trigger = automation.trigger;
-      if (trigger.type !== "schedule" || (trigger.days && !trigger.days.includes(now.getDay())) || this.#scheduledDay.get(automation.id) === day) return false;
+      if (trigger.type !== "schedule" || (trigger.days && !trigger.days.includes(weekday)) || this.#scheduledDay.get(automation.id) === day) return false;
       const due = scheduledMinute(trigger, trigger.seed ?? automation.id, day);
       if (minute < due || minute - due > SCHEDULE_GRACE_MIN) return false;
       this.#scheduledDay.set(automation.id, day);

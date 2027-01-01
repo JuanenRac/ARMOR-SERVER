@@ -49,7 +49,7 @@ export class SolarEventLog {
       for (const raw of list.slice(0, KEEP_PER_DEVICE)) {
         const item = raw as Partial<LoggedEvent> | null;
         const event = item?.event as Partial<SolarEvent> | undefined;
-        if (!item || typeof item.n !== "number" || !Number.isInteger(item.n) || item.n < 1 || item.n > 16 || typeof item.seen_at !== "number" || !Number.isFinite(item.seen_at)) continue;
+        if (!item || typeof item.n !== "number" || !Number.isInteger(item.n) || item.n < 1 || item.n > 32 || typeof item.seen_at !== "number" || !Number.isFinite(item.seen_at)) continue;
         if (!event || typeof event !== "object" || typeof event.index !== "number" || !Number.isInteger(event.index) || typeof event.time !== "string" || event.time.length > 40) continue;
         kept.push({ n: item.n, seen_at: item.seen_at, event: event as SolarEvent });
       }

@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A restart in the middle of an entry delay no longer forgets who came in.
+- The schedules of automations and the time written in notices use the time zone of the house (`ARMOR_TZ`).
+- The watch of a stopped appliance works with any value (more than 22 hours is read as 22).
+- Loads that cannot be released write one line and are tried once every step.
+- A link-local address that names its interface no longer makes a request fail.
+- A push pass refused by the service is asked for again; a camera that moves but does not answer is still stopped.
+- A blocked order to a node panel is judged on the decoded address.
+- A large energy layout can be saved; live video that cannot start answers its error as JSON.
+- A user that could not be written is not kept in memory; wrong codes of the second factor survive a restart; a sign-in waiting for its code ends when the account changes.
+- The duress PIN raises its alarm also while the PIN is locked and no PIN is needed to disarm.
+- Removing a node removes its solar devices and their history; module 17 to 32 events are kept after a restart.
+- A node set up from the console is given `mqtts://` when the broker uses TLS.
+- Two machine updates asked at once cannot both pass.
+
+### Changed
+
+- Trusting a phone, or for longer, is shown as lowering the security; erasing the history says who did it.
+- At most `ARMOR_MAX_LIVE_CLIENTS` (64) live sockets of each kind are open at once.
+- The list of services shows the maintenance agent and the administration helper.
+
 ### Added
 
 - A wall screen can hand over an order that retires, swaps or moves a battery with the name and the PIN of an administrator and `confirm: true`; who confirmed it is written in the audit trail.

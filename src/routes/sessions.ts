@@ -11,7 +11,7 @@ import { hasBearer } from "../http/auth.js";
 import { PublicLoginLimiter } from "../public_access.js";
 
 /** A sign-in that passed the password and waits for the second factor: two minutes, five tries. */
-type Challenge = { userId: string; username: string; role: string; origin: "local" | "remote"; ip: string; agent: string; until: number; tries: number };
+type Challenge = { userId: string; changed: string; username: string; role: string; origin: "local" | "remote"; ip: string; agent: string; until: number; tries: number };
 const CHALLENGE_MS = 120_000;
 
 /**
@@ -117,7 +117,7 @@ export function registerSessionRoutes(app: Express, context: AppContext): void {
       for (const [key, item] of challenges) if (item.until <= Date.now()) challenges.delete(key);
       if (challenges.size >= 200) challenges.delete(challenges.keys().next().value!);
       const challenge = randomBytes(24).toString("base64url");
-      challenges.set(challenge, { userId: user.id, username: user.username, role: user.role, origin, ip, agent: agentOf(request), until: Date.now() + CHALLENGE_MS, tries: 0 });
+      challenges.set(challenge, { userId: user.id, changed: user.updatedAt, username: user.username, role: user.role, origin, ip, agent: agentOf(request), until: Date.now() + CHALLENGE_MS, tries: 0 });
       return response.status(200).json({ totp_required: true, challenge, expires_in_s: CHALLENGE_MS / 1000 });
     }
     return response.status(201).json(open(response, user, origin, ip, agentOf(request), request, false));
@@ -129,6 +129,7 @@ export function registerSessionRoutes(app: Express, context: AppContext): void {
     const code = typeof request.body?.code === "string" ? request.body.code : "";
     const pending = challenges.get(challenge);
     if (!pending || pending.until <= Date.now()) { challenges.delete(challenge); return response.status(401).json({ error: "the sign-in expired: start again", code: "challenge_expired" }); }
+    if (users.get(pending.userId)?.updatedAt !== pending.changed) { challenges.delete(challenge); return response.status(401).json({ error: "the account changed: start again", code: "challenge_expired" }); }
     const wait = totp.waitFor(pending.userId);
     if (wait > 0) return response.status(429).set("Retry-After", String(wait)).json({ error: "too many wrong codes", code: "totp_locked", retry_after_s: wait });
     pending.tries += 1;

@@ -414,6 +414,17 @@ export class AlarmRules {
     }
   }
 
+  /** An entry delay that was running when the server stopped goes on for the time it had left. */
+  resumeEntry(id: string, kind: string, remainingMs: number): void {
+    const key = `device:${id}:trigger`;
+    this.arming?.later(key, Math.max(0, remainingMs), () => { if (this.mode() === "armed" && this.#guarded("device", id)) this.#soundEnded(id, kind); });
+  }
+
+  #soundEnded(id: string, kind: string): void {
+    const info = kindInfo(kind as never), instant = this.deviceTriggered?.(id) === false, key = `device:${id}:trigger`;
+    this.centre.raise(instant ? `${key}:ended:${Date.now()}` : key, { source: { type: "device", id }, severity: info.severity, code: DEVICE_CODE[kind] ?? "triggered", ...(instant ? { instant: true } : {}) });
+  }
+
   /** An intrusion sensor sounds: at once, or after the entry delay of the mode when it is an entry sensor (the system must still be armed, and still defend it, when the delay is over). */
   #sound(id: string, kind: string, immediate = false): void {
     const info = kindInfo(kind as never), key = `device:${id}:trigger`;

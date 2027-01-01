@@ -84,7 +84,7 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
       before = Date.now() - days * 86_400_000;
     } else if (scope !== "all") return response.status(400).json({ error: "scope must be all or older-than" });
     const result = events.delete({ before, type: type as ArmorEvent["type"] | undefined });
-    audit.record({ action: "history.delete", outcome: "allowed", detail: `scope ${String(scope)}${type ? `, type ${type}` : ""}${before !== undefined ? `, days ${String(request.query.days)}` : ""}: ${result.deleted} removed` });
+    audit.record({ action: "history.delete", outcome: "allowed", actor: studioUser(request)?.username, detail: `scope ${String(scope)}${type ? `, type ${type}` : ""}${before !== undefined ? `, days ${String(request.query.days)}` : ""}: ${result.deleted} removed` });
     return response.json(result);
   });
 
@@ -96,7 +96,7 @@ export function registerHistoryRoutes(app: Express, context: AppContext): void {
     const id = String(request.params.id);
     if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) return response.status(400).json({ error: "invalid node id" });
     // The id can be a radar node, an electrical node, an alarm panel or a network watcher: all of them are forgotten, with their silence.
-    const memory = [store.removeNode(id), context.electricalNodes.remove(id), context.alarmNodes.remove(id), context.networkNodes.remove(id)];
+    const memory = [store.removeNode(id), context.electricalNodes.remove(id), context.alarmNodes.remove(id), context.networkNodes.remove(id), context.solar.removeNode(id)];
     const remembered = (["electrical", "alarm", "network"] as const).map(kind => context.knownNodes.forget(kind, id));
     // a solar gateway is remembered by gateway and device (`node/device`): taking the node away takes all its devices
     for (const known of context.knownNodes.list()) if (known.kind === "solar" && known.id.startsWith(`${id}/`)) remembered.push(context.knownNodes.forget("solar", known.id));

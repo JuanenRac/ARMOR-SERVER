@@ -273,7 +273,14 @@ export class SolarStore {
   resetDayCells(node: string, device: string): boolean { return this.#cells.reset(`${node}/${device}`, this.#options.now()); }
 
   /** Forget a device (its reading and its history). */
-  remove(node: string, device: string): boolean { this.#cells.forget(`${node}/${device}`); this.#events.forget(`${node}/${device}`); return this.#entries.delete(`${node}/${device}`); }
+  remove(node: string, device: string): boolean { this.#pending.delete(`${node}/${device}`); this.#cells.forget(`${node}/${device}`); this.#events.forget(`${node}/${device}`); return this.#entries.delete(`${node}/${device}`); }
+
+  /** Forget every device of a gateway, also the history that waits for one that never came back. */
+  removeNode(node: string): boolean {
+    const keys = [...new Set([...this.#entries.keys(), ...this.#pending.keys()])].filter(key => key.startsWith(`${node}/`));
+    for (const key of keys) this.remove(node, key.slice(node.length + 1));
+    return keys.length > 0;
+  }
 
   /** Mark the devices that went quiet (and tell), or came back. Called now and then. */
   sweep(): void {

@@ -517,6 +517,8 @@ export function lowers(key: SecuritySettingKey, from: unknown, to: unknown): boo
   if (key === "vacation.mode") return false;   // lights that switch by themselves when nobody is home: a convenience that adds no way in
   if (key === "voice.wake_word" || key === "voice.mobile_turn") return from === false && to === true;   // a panel that listens for its word all the time is the loss, even if the audio never leaves the house
   if (key === "panel.preflight" || key === "panel.camera_view") return from === false && to === true;   // letting the account of a wall panel read more than the summary is the loss
+  if (key === "client.trusted_devices") return from === false && to === true;   // a phone that renews its session with its key alone is one more way in
+  if (key === "client.trusted_session_h") return typeof from === "number" && typeof to === "number" && to > from;   // a longer time without the password
   if (key === "panel.firmware") return from === false && to === true;   // images of the screen handed to the account of a wall panel
   if (key === "panel.voice" || key === "panel.silence") return from === false && to === true;   // one more thing the account of a wall panel may ask of the server: a spoken order taken down, or a battery notice silenced
   if (key === "panel.solar" || key === "solar.panel_battery_ops") return from === false && to === true;   // more for the account of a wall panel to read, or a way for it to write to a battery
