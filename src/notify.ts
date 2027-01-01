@@ -97,6 +97,9 @@ function alertMessageForEvent(event: ArmorEvent, mode: SecurityMode): AlertMessa
   if (event.type === "camera" && mode === "armed" && event.to === "offline") return { ...base, event: "camera.offline", camera_id: event.camera_id };
   // Nodes and cameras already have their own messages above; a device alarm (smoke, a door, a flood...) is announced here.
   if (event.type === "alarm" && event.state === "raised" && event.source_type === "device") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, device_id: event.source };
+  // A node or a camera that was already down when the system was armed: its fall was not news then, and nothing else would say it now.
+  if (event.type === "alarm" && event.state === "raised" && event.announce && event.source_type === "node") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, node_id: event.source };
+  if (event.type === "alarm" && event.state === "raised" && event.announce && event.source_type === "camera") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, camera_id: event.source };
   // Solar equipment: an inverter fault, a battery that is low or protecting itself, or equipment that went silent (the alarm centre raises each once until it clears).
   // A camera that saw movement (the observation service): told with the camera; "camera_down" has its own message above.
   if (event.type === "alarm" && event.state === "raised" && event.source_type === "camera" && event.code === "camera_motion") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, camera_id: event.source };

@@ -489,6 +489,8 @@ export class BatteryService {
 
   #event(serial: string, event: BookEvent, status: BookEntry["status"] | undefined, where: { node?: string; device?: string; position?: number } | undefined, brand?: string): void {
     const entry = this.#entry(serial, brand);
+    // The node says how a session ended again after a restart of the server: what the book already has of that session is not written twice.
+    if (event.session_id !== undefined && entry.events.some(old => old.kind === event.kind && old.session_id === event.session_id && old.node === event.node && old.device === event.device)) return;
     entry.events = [...entry.events, event].slice(-KEPT_EVENTS);
     if (status) entry.status = status;
     if (where) { if (where.node !== undefined) entry.node = where.node; if (where.device !== undefined) entry.device = where.device; if (where.position !== undefined) entry.position = where.position; }

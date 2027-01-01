@@ -140,6 +140,16 @@ export type ArmorConfig = {
   liveStallS: number;
   /** ARMOR_PRESENCE_HOME_EXPIRY_H: hours an old "home" still holds back "everyone away" after it stops counting (24; 0 = until that person says "away"). */
   presenceHomeExpiryH: number;
+  /** ARMOR_SCHEDULE_CATCHUP_MIN: minutes back that a missed entry of the arming timetable is still applied (15; 0 = never). */
+  scheduleCatchUpMin: number;
+  /** ARMOR_WATCHDOG_S: seconds the program may stay without answering before it ends itself so that the system starts it again (60; 0 = off). */
+  watchdogS: number;
+  /** ARMOR_HEALTH_CHECK_DATA (on): /healthz answers that it is not well when the data folder cannot be written. */
+  healthCheckData: boolean;
+  /** ARMOR_AUDIT_CHAIN (on): each line of the audit trail carries the hash of the one before it. */
+  auditChain: boolean;
+  /** ARMOR_BACKUP_RESTORE=1 (off): an administrator may ask for a backup to be restored at the next start. */
+  backupRestore: boolean;
   /** Pictures a second and widest picture of the live video the console shows (see media/relay.ts). */
   liveFps: number;
   liveWidth: number;
@@ -632,6 +642,11 @@ export function readConfig(env: Env = process.env): ArmorConfig {
     recordingStallS: integer(env, "ARMOR_RECORDING_STALL_S", 30, 0, 3600),
     liveStallS: integer(env, "ARMOR_LIVE_STALL_S", 20, 0, 3600),
     presenceHomeExpiryH: integer(env, "ARMOR_PRESENCE_HOME_EXPIRY_H", 24, 0, 8760),
+    scheduleCatchUpMin: integer(env, "ARMOR_SCHEDULE_CATCHUP_MIN", 15, 0, 720),
+    watchdogS: integer(env, "ARMOR_WATCHDOG_S", 60, 0, 3600),
+    healthCheckData: env.ARMOR_HEALTH_CHECK_DATA?.trim() !== "0",
+    auditChain: env.ARMOR_AUDIT_CHAIN?.trim() !== "0",
+    backupRestore: env.ARMOR_BACKUP_RESTORE === "1",
     liveFps: integer(env, "ARMOR_LIVE_FPS", 12, 1, 30),
     liveWidth: integer(env, "ARMOR_LIVE_WIDTH", 960, 160, 1920),
     liveLowFps: integer(env, "ARMOR_LIVE_LOW_FPS", 4, 1, 30),

@@ -112,10 +112,10 @@ export class AlarmCentre {
     } catch (error) { this.#options.warn?.(`the alarms file could not be written: ${(error as Error).message}`); }
   }
 
-  #emit(alarm: Alarm, state: "raised" | "acknowledged" | "cleared"): void {
+  #emit(alarm: Alarm, state: "raised" | "acknowledged" | "cleared", announce?: boolean): void {
     // judged before the event goes out, so that no place is told of an alarm that must not be announced
     const quiet = state === "raised" ? this.#options.judge?.(alarm) : undefined;
-    this.#options.onEvent?.({ type: "alarm", alarm_id: alarm.id, state, severity: alarm.severity, source: alarm.source.id, source_type: alarm.source.type, code: alarm.code, ...(alarm.silent ? { silent: true as const } : {}), ...(quiet ? { quiet } : {}) });
+    this.#options.onEvent?.({ type: "alarm", alarm_id: alarm.id, state, severity: alarm.severity, source: alarm.source.id, source_type: alarm.source.type, code: alarm.code, ...(alarm.silent ? { silent: true as const } : {}), ...(quiet ? { quiet } : {}), ...(announce ? { announce: true as const } : {}) });
   }
 
   /** The open alarm (its cause has not ended) for a key. */
@@ -125,7 +125,7 @@ export class AlarmCentre {
    * Raise an alarm unless one for the same cause is already open. An `instant` alarm is an event, not a condition (somebody disarmed under duress, a watched device came onto the
    * network, a camera saw something): its cause is over the moment it happens, so it is created already ended and leaves the list as soon as somebody acknowledges it.
    */
-  raise(key: string, info: { source: AlarmSource; severity: Severity; code: string; detail?: Record<string, unknown>; silent?: boolean; instant?: boolean; shown?: boolean }): Alarm | undefined {
+  raise(key: string, info: { source: AlarmSource; severity: Severity; code: string; detail?: Record<string, unknown>; silent?: boolean; instant?: boolean; shown?: boolean; announce?: boolean }): Alarm | undefined {
     // An event (instant) is raised once per key, whatever became of its alarm since; a condition once while it lasts (and not at all while somebody has taken it off the list).
     if (info.instant ? this.#alarms.some(alarm => alarm.key === key) : (this.#open(key) || this.#muted.has(key))) return undefined;
     const detail = cleanDetail(info.detail);
@@ -140,7 +140,7 @@ export class AlarmCentre {
     this.#alarms.push(alarm);
     this.#trim();
     this.#save();
-    this.#emit(alarm, "raised");
+    this.#emit(alarm, "raised", info.announce);
     this.#options.onRaised?.(alarm);
     return alarm;
   }
@@ -406,8 +406,8 @@ export class AlarmRules {
     const waits = (key: string): boolean => this.arming?.waiting?.(key) === true;
     problems = { nodesDown: problems.nodesDown.filter(id => !waits(`node:${id}:down`)), camerasDown: problems.camerasDown.filter(id => !waits(`camera:${id}:down`)),
       devicesTriggered: problems.devicesTriggered.filter(device => !waits(`device:${device.id}:trigger`)) };
-    for (const id of problems.nodesDown) this.centre.raise(`node:${id}:down`, { source: { type: "node", id }, severity: "warning", code: "node_down" });
-    for (const id of problems.camerasDown) this.centre.raise(`camera:${id}:down`, { source: { type: "camera", id }, severity: "warning", code: "camera_down" });
+    for (const id of problems.nodesDown) this.centre.raise(`node:${id}:down`, { source: { type: "node", id }, severity: "warning", code: "node_down", announce: true });
+    for (const id of problems.camerasDown) this.centre.raise(`camera:${id}:down`, { source: { type: "camera", id }, severity: "warning", code: "camera_down", announce: true });
     for (const device of problems.devicesTriggered) {
       const info = kindInfo(device.kind as never);
       if (info.alarm === "armed") this.#sound(device.id, device.kind, true);

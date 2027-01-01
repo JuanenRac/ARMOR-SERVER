@@ -338,3 +338,14 @@ Every route the server registers is listed, with who may call it and the file th
 * `GET /api/v1/admin/nodes/:id/token` answers `403 { code: "elevation_required" }` to a session from outside the house until it proves itself again.
 * The kept number of the signed zone messages is in `alarm-zone-links.json.seq`.
 * A recording whose file has not grown for 30 seconds, and a live picture that has sent nothing for 20, are ended.
+
+## Refusals, health, audit trail and restore
+
+Every JSON refusal (status 400 and above) carries `code`, a fixed word a program can act on, next to the sentence in `error`. A route names its own code where it has one; otherwise it is the code of the status: `bad_request` (400), `forbidden` (401, 403), `not_found` (404), `method_not_allowed` (405), `conflict` (409), `gone` (410), `too_large` (413), `unsupported_type` (415), `invalid_request` (422), `locked` (423), `rate_limited` (429), `internal_error` (500), `not_supported` (501), `bad_gateway` (502), `unavailable` (503), `timeout` (504).
+
+`GET /healthz` answers `ok: true`, or 503 with `ok: false` and `status: "degraded"` when the data folder cannot be written (tried at most every 10 s; `ARMOR_HEALTH_CHECK_DATA=0` turns it off). A signed-in client also reads `data_writable` and `broker_connected`. The program ends itself when its main loop does not answer for `ARMOR_WATCHDOG_S` seconds (60; 0 = off), so that systemd or Docker starts it again; a process that was stopped from outside (`kill -STOP`) is not seen by this watch.
+
+Each line of `audit.log` carries the hash of the line before it. `GET /api/v1/audit/verify` (administrator) answers `ok` and, if not, the file and line where the chain breaks. Lines taken from the end of the trail, or the oldest files, cannot be noticed from the trail alone.
+
+With `ARMOR_BACKUP_RESTORE=1` and backups on, `POST /api/v1/admin/backup/restore` with `name`, `confirm: "RESTORE"` and, when the server does not hold the key of that backup, `passphrase`, proves the backup and keeps the request; the restore happens when the server starts again, what was there is copied to `<data folder>.before-restore-<time>` and a restore that fails leaves it as it was. `DELETE` on the same route takes the request back; `GET /api/v1/admin/backup` shows the pending request and the last result. The folder above the data folder has to be writable for the copy.
+

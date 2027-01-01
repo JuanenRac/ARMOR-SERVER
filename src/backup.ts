@@ -318,6 +318,17 @@ export class BackupService {
     return this.#lastVerify;
   }
 
+  /** Proves the named backup and gives what a restore at the next start needs: where it is and the key that opens this one file. */
+  async prepareRestore(name: string, passphrase?: string): Promise<{ file: string; key: string; files: number }> {
+    if (!FILE_NAME.test(name)) throw new BackupError("invalid_name", "not the name of a backup", 422);
+    const file = path.resolve(this.destinationDir(), name);
+    let raw: Buffer;
+    try { raw = fs.readFileSync(file); } catch { throw new BackupError("no_backup", "no such backup", 404); }
+    const files = await this.open(raw, passphrase);
+    const key = passphrase === undefined ? this.#key!.key : keyFromPassphrase(raw, passphrase).toString("hex");
+    return { file, key, files: files.length };
+  }
+
   /** The files inside a backup, after the authentication tag and every hash have been checked. Used by `verify` and by a restore tool. */
   async open(raw: Buffer, passphrase?: string): Promise<Array<{ path: string; data: Buffer }>> {
     if (raw.length < MAGIC.length + 16 + 12 + 16 + 1 || !raw.subarray(0, MAGIC.length).equals(MAGIC)) throw new BackupError("corrupt", "not a backup of this server", 422);

@@ -11,6 +11,8 @@ Every route the code registers, with who may call it and the file that registers
 | POST | `/api/v1/admin/apps/upload` | administrator, fresh proof of identity | `routes/app_updates.ts` |
 | GET | `/api/v1/admin/backup` | administrator | `routes/backup.ts` |
 | PUT | `/api/v1/admin/backup` | administrator, fresh proof of identity | `routes/backup.ts` |
+| DELETE | `/api/v1/admin/backup/restore` | administrator | `routes/backup.ts` |
+| POST | `/api/v1/admin/backup/restore` | administrator, fresh proof of identity | `routes/backup.ts` |
 | POST | `/api/v1/admin/backup/run` | administrator, fresh proof of identity | `routes/backup.ts` |
 | POST | `/api/v1/admin/backup/verify` | administrator | `routes/backup.ts` |
 | GET | `/api/v1/admin/console` | administrator | `routes/maintenance.ts` |
@@ -129,6 +131,7 @@ Every route the code registers, with who may call it and the file that registers
 | GET | `/api/v1/apps` | operator | `routes/app_updates.ts` |
 | GET | `/api/v1/apps/:app/apk` | operator | `routes/app_updates.ts` |
 | GET | `/api/v1/audit` | administrator | `routes/system.ts` |
+| GET | `/api/v1/audit/verify` | administrator | `routes/system.ts` |
 | GET | `/api/v1/automations` | operator | `routes/alarms.ts` |
 | POST | `/api/v1/automations` | operator | `routes/alarms.ts` |
 | DELETE | `/api/v1/automations/:id` | operator | `routes/alarms.ts` |

@@ -84,6 +84,7 @@ import { registerUserRoutes } from "./routes/users.js";
 import type { SystemState } from "./store.js";
 import { remoteBackstopMayRequest } from "./remote_policy.js";
 import { attachCommandLinks, buildRoutes } from "./mqtt_routes.js";
+import { codedErrors } from "./http/error_codes.js";
 
 export type ArmorApp = { server: Server; context: AppContext; express: Express; /** The second origin of the node panels (it listens only while panel.separate_origin is on). */ panelOrigin: PanelOriginControl; /** The second listener over HTTPS (ARMOR_HTTPS=1); absent while it is off. */ https?: HttpsListener; close(): Promise<void> };
 
@@ -148,6 +149,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
     if (config.tls) response.set("Strict-Transport-Security", "max-age=86400");
     next();
   });
+  app.use(codedErrors);
   // The site design and the electrical design have their own, larger body limit (routes/alarms.ts); everything else is small.
   const smallJson = express.json({ limit: "64kb", type: "application/json" });
   // The panel of a node is passed on as it comes (its body goes to the node untouched), and the installation file has its own, larger limit (9 MB): neither is read here.
@@ -384,6 +386,7 @@ export function createArmorApp(config: ArmorConfig, version: string, overrides: 
   if (mqtt) {
     // The link to the broker, in the history: one line when it is lost and one when it comes back (a broker that is down and retried every two seconds is not a line every two seconds).
     let brokerUp = false;
+    context.brokerConnected = () => mqtt.connected;
     mqtt.on("connect", () => { if (!brokerUp) { brokerUp = true; context.recordSystem({ category: "broker", action: "connected", subject: "mqtt" }); } });
     mqtt.on("close", () => { if (brokerUp) { brokerUp = false; context.recordSystem({ category: "broker", action: "disconnected", subject: "mqtt" }); } });
   }

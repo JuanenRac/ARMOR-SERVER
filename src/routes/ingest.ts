@@ -3,6 +3,8 @@
  * own token; neither is an operator credential.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import fs from "node:fs";
+import path from "node:path";
 import type { Express } from "express";
 import rateLimit from "express-rate-limit";
 import type { AppContext } from "../context.js";
@@ -17,7 +19,21 @@ export function registerIngestRoutes(app: Express, context: AppContext, startedA
   const ingestLimit = rateLimit({ windowMs: 60_000, limit: 6_000, standardHeaders: "draft-8", legacyHeaders: false });
   const controlLimit = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false });
 
-  app.get("/healthz", (_request, response) => response.json({ ok: true, service: "armor-server" }));
+  // Whether the program is in a state to work, not only whether it answers: the maintenance agent keeps or takes back a new version on this answer. A broker that is down is told to a
+  // signed-in client and is not a reason to be unwell (restarting the server would not bring it back). The folder is tried at most every 10 s.
+  let tried = { at: 0, writable: true };
+  const dataWritable = (): boolean => {
+    if (!config.healthCheckData || Date.now() - tried.at < 10_000) return tried.writable;
+    const probe = path.join(config.dataDir, ".healthz");
+    try { fs.mkdirSync(config.dataDir, { recursive: true }); fs.writeFileSync(probe, "ok"); fs.unlinkSync(probe); tried = { at: Date.now(), writable: true }; }
+    catch { tried = { at: Date.now(), writable: false }; }
+    return tried.writable;
+  };
+  app.get("/healthz", (request, response) => {
+    const ok = dataWritable();
+    const detail = operatorAuthorized(request) || context.studioUser(request) ? { data_writable: ok, ...(config.mqtt ? { broker_connected: context.brokerConnected() } : {}) } : {};
+    return response.status(ok ? 200 : 503).json({ ok, service: "armor-server", ...(ok ? {} : { status: "degraded" }), ...detail });
+  });
   // The perimeter state (armed or not, where the targets are) is for operators only: a stranger on the
   // network must not learn whether the system is armed.
   app.get("/api/v1/status", requireOperator, (_request, response) => response.json(store.snapshot()));

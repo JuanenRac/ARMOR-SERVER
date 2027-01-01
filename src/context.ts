@@ -125,6 +125,8 @@ export type AppContext = {
   events: EventLog;
   rules: RulesFile;
   notifier: AlertNotifier;
+  /** Whether the link to the MQTT broker is up (false without a broker); app.ts sets it. */
+  brokerConnected: () => boolean;
   /** The notice levels and the minimum, and the gate that sums up repeated alarms. */
   notices: NoticeStore;
   noticeGate: NoticeGate;
@@ -340,7 +342,7 @@ export function housePower(channels: Array<{ id: string; domain: string; power_w
 }
 
 export function createContext(config: ArmorConfig, overrides: ContextOverrides = {}): AppContext {
-  const baseAudit = overrides.audit ?? createAuditLog(config.dataDir);
+  const baseAudit = overrides.audit ?? createAuditLog(config.dataDir, undefined, undefined, config.auditChain);
   // What the audit trail says is also told to the history, in its own vocabulary (see systemFromAudit): the audit entry is recorded first and a failure of the history never reaches the caller.
   const audit: AuditLog = { record(event) { baseAudit.record(event); try { const input = systemFromAudit(event); if (input) recordSystem(input); } catch { /* the history never breaks what it records */ } } };
   const ended: { tell?: (info: EndedSession, reason: "expired" | "logout" | "revoked") => void } = {};
@@ -454,7 +456,9 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     else if (event.type === "device") live.notify("device", event.device_id, event.id);
     if (event.type === "node") { if (event.to === "online") nodeLife.report(event.node_id); else nodeLife.gone(event.node_id); }
     // A node that is being restarted on purpose, or is in maintenance, is not news to wake anybody for (it stays in the history).
-    if (!(event.type === "node" && event.to !== "online" && controlHolder.service?.isHeld(event.node_id))) tell(event);
+    // Outside what the mode in force defends, a node or a camera going quiet is not news (the same question the alarm centre asks).
+    const undefended = (event.type === "node" && event.to !== "online" && arming.modes?.guards("node", event.node_id) === false) || (event.type === "camera" && event.to === "offline" && arming.modes?.guards("camera", event.camera_id) === false);
+    if (!undefended && !(event.type === "node" && event.to !== "online" && controlHolder.service?.isHeld(event.node_id))) tell(event);
     if (event.type === "mode") arming.modes?.storeChanged(event.mode === "armed");
     alarmRules.handleEvent(event);
     alarmCaptureHolder.capture?.handle(event);
@@ -730,7 +734,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     devicesTriggered: devices.list().filter(device => isTriggered(device.kind, device.state)).map(device => ({ id: device.id, kind: device.kind })),
   });
   const armingModes = new ArmingModes({
-    file: path.join(config.dataDir, "arming-modes.json"), now: overrides.now, warn,
+    file: path.join(config.dataDir, "arming-modes.json"), now: overrides.now, warn, catchUpMin: config.scheduleCatchUpMin,
     enabled: () => securitySettings.get("alarm.arming_modes"), scheduleEnabled: () => securitySettings.get("alarm.mode_schedule"), scheduleMayLower: () => securitySettings.get("alarm.mode_schedule_lowers"),
     universe: () => [...devices.list().map(device => ({ type: "device" as const, id: device.id })), ...Object.keys(store.snapshot().nodes).map(id => ({ type: "node" as const, id })), ...vault.list().map(camera => ({ type: "camera" as const, id: camera.id }))],
     locationOf: unit => (unit.type === "device" ? devices.get(unit.id)?.location : undefined),
@@ -887,7 +891,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
     firmware: overrides.firmware ?? new FirmwareService({ allowUnsignedUploads: () => securitySettings.get("admin.firmware_unsigned_bench"), pinned: address => pinnedPanelOf(config.dataDir, address, Boolean(process.env.ARMOR_ADMIN_NODE_PORT)), nodePort: () => (process.env.ARMOR_ADMIN_NODE_PORT ? Number(process.env.ARMOR_ADMIN_NODE_PORT) : 0), releaseApi: () => process.env.ARMOR_FIRMWARE_RELEASE_API || "https://api.github.com", rollout: () => (securitySettings.get("admin.firmware_rollout") ? firmwareRollout.get() : null), refuseDowngrade: () => securitySettings.get("admin.firmware_refuse_downgrade") }),
     admin: overrides.admin ?? (config.admin ? { request: unixTransport(config.admin.socketPath, config.admin.token) } : null),
     maintenance: overrides.maintenance ?? (config.maintenance ? { request: unixTransport(config.maintenance.socketPath, config.maintenance.token, 70_000, "X-Armor-Maint-Token") } : null),
-    batteryService, duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, notices, noticeGate, knownNodes, reportSilentNodes, nodeControl, portSettings, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
+    batteryService, brokerConnected: () => false, duressLog, raiseDuress, alarmQuery, live, connections, detectionZones, recordSystem, sightingOf, nodeLife, alarmDesign, solarDesign, alarmZoneFeed, zoneFeedSigner, alarmStateSigner, securitySettings, ingestCaller, nodeTokens, sharedTokenWatch, geoip, loginCountries, visionTimeline, alarmSounds, runReport: overrides.runReport ?? runReportCommand, fetchVision: overrides.fetchVision ?? fetchVisionService, dailyLog, spokenAlarms, captureOnDetect, ignoreZones, ignoreProposals, countLines, fcmDevices, notices, noticeGate, knownNodes, reportSilentNodes, nodeControl, portSettings, controlLink, fcmEnabled: Boolean(config.fcmServiceAccount), config, store, events, rules, notifier, escalator, electricalEnergy, ingestLog, ingestRecorder, energyAlarms, fullCharges, batteryNotices, cameraWatcher, ptz: new PtzController(), audit, studioSessions, operatorSessions, totp, trustedDevices, originOfRequest, requireElevated, users, preferences, presence, studioUser, requireAdmin, refuseRemote, devices, alarms, alarmRules, electrical, electricalNodes, electricalSwitching, switchLink, batteryWrite, batteryCampaigns, batteryHistoryReads, batteryLink, alarmNodes, alarmCommands, armProfiles, armingModes, modePanelSync, armAway, disarmAll, nodeHealth, diagnosticTokens, nodeDiagnostics, radarEvents, alarmLink, networkNodes, networkNotes, networkCommands, deviceCredentials, systemMonitor, heartbeat, network, automations, site, solar, solarDongle, batteryHistory, energyHistory, energyTopology, solarRegistry, deviceLink, sendDeviceCommand, vault, evidence, relays, visionCounters,
     tickets: new StreamTickets(), discovery: new DiscoveryGate(), operatorAuthorized, requireOperator,
     balanceWatcher,
     publicCamera: camera => cameraPublic(camera, Boolean(config.ffmpegPath)),

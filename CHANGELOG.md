@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- An entry of the arming timetable that went by while the server was not looking is applied late, up to `ARMOR_SCHEDULE_CATCHUP_MIN` minutes (15; 0 = off), never over a mode somebody chose after its time; a time the spring clock change skips is due at the jump.
+- Arming over a node or a camera that is already down is told outside; outside what the mode in force defends, a node or camera going quiet is no longer told.
+- Telemetry still on its way no longer brings back a node that was said to be gone, so it does not alternate between the two states.
+- A closed battery session delivered again after a restart is not written twice in the book of batteries.
+- The installation file also carries the arming modes, the panel profiles, the notice levels, the load shedding and the security options; an import never lowers an option.
+- `/healthz` answers 503 `degraded` when the data folder cannot be written (`ARMOR_HEALTH_CHECK_DATA=0` to turn it off), and tells a signed-in client about the folder and the broker.
+- A server that stops answering without ending ends itself after `ARMOR_WATCHDOG_S` seconds (60; 0 = off), so that the service manager starts it again.
+- Each line of the audit trail carries the hash of the one before (`ARMOR_AUDIT_CHAIN=0` to turn it off); `GET /api/v1/audit/verify` says whether the chain holds.
+- Every JSON refusal has a `code`.
+- With `ARMOR_BACKUP_RESTORE=1` (off) an administrator may ask from the API for a backup to be restored at the next start (`POST /api/v1/admin/backup/restore`); what was there is copied aside.
+
 - The network message may say that the look for a second DHCP server could not be made, and the server passes it to Studio; a node may announce a maintenance window of up to eight hours.
 
 - A mode chosen while a panel was still answering the previous one is sent to that panel when its answer arrives, instead of leaving it on the old mode.

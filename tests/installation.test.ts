@@ -141,3 +141,27 @@ test("a dry run reports what an import would do and changes nothing", async () =
     assert.match(String(real.body.applied.devices), /2 added/);
   } finally { await target.stop(); }
 });
+
+test("the arming modes, notices and options travel too, and a file never loosens the security of the server", async () => {
+  const origin = await startServer();
+  let bundle: Record<string, any> = {};
+  try {
+    const cookie = await studioCookie(origin.base);
+    origin.app.context.armingModes.replace({ modes: { away: {}, home: { defends: ["zone:Hall"] }, night: {} }, schedule: [] }, undefined, "test");
+    origin.app.context.notices.update({ min_level: 3 });
+    bundle = (await call(origin.base, cookie, "GET", "/api/v1/admin/installation")).body;
+  } finally { await origin.stop(); }
+  const parts = bundle.parts as Record<string, any>;
+  assert.deepEqual(parts.arming_modes.modes.home.defends, ["zone:Hall"]);
+  parts.security_settings = { "alarm.arming_modes": true, "devices.allow_loopback": true };
+  const target = await startServer();
+  try {
+    const cookie = await studioCookie(target.base);
+    const report = (await call(target.base, cookie, "POST", "/api/v1/admin/installation", { bundle, parts: ["arming_modes", "notices", "security_settings"] })).body;
+    assert.deepEqual(report.failed, {});
+    assert.match(report.applied.security_settings, /^1 changed.*devices\.allow_loopback/);
+    assert.deepEqual(target.app.context.armingModes.get().modes.home.defends, ["zone:Hall"]);
+    assert.equal(target.app.context.notices.settings().min_level, 3);
+    assert.equal(target.app.context.securitySettings.get("devices.allow_loopback"), false);
+  } finally { await target.stop(); }
+});

@@ -2,6 +2,7 @@
  * The system page: what the server is, how busy and how full it is, and (for an administrator) the audit trail of who did what.
  * Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>. GPL-3.0-or-later.
  */
+import { verifyAuditChain } from "../audit.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
@@ -43,6 +44,7 @@ export function auditLinesAbout(dataDir: string, containing: string): { lines: A
       if (!raw) continue;
       let parsed: Record<string, unknown>;
       try { parsed = JSON.parse(raw) as Record<string, unknown>; } catch { continue; }
+      delete parsed.prev;   // the chain is for the check, not for the reader
       if (from === null && typeof parsed.at === "string") from = parsed.at;
       if (raw.includes(containing)) lines.push(parsed);
     }
@@ -187,8 +189,10 @@ export function registerSystemRoutes(app: Express, context: AppContext, version:
   app.get("/api/v1/audit", requireAdmin, (request, response) => {
     const limit = Math.max(1, Math.min(500, Math.trunc(Number(request.query.limit ?? 100)) || 100));
     let unreadable = 0;
-    const entries = tailLines(path.join(config.dataDir, "audit.log"), limit).flatMap(line => { try { return [JSON.parse(line) as Record<string, unknown>]; } catch { unreadable += 1; return []; } });
+    const entries = tailLines(path.join(config.dataDir, "audit.log"), limit).flatMap(line => { try { const { prev: _chain, ...entry } = JSON.parse(line) as Record<string, unknown>; return [entry]; } catch { unreadable += 1; return []; } });
     // A line that cannot be read (a power cut in the middle of it) is counted, never dropped in silence.
     response.json({ entries: entries.reverse(), ...(unreadable ? { unreadable } : {}) });
   });
+  // Whether a line of the trail was changed or taken out since it was written (see audit.ts). It says where, never what.
+  app.get("/api/v1/audit/verify", requireAdmin, (_request, response) => response.json({ enabled: config.auditChain, ...verifyAuditChain(config.dataDir) }));
 }

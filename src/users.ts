@@ -56,7 +56,7 @@ export type UserStoreOptions = {
 export class UserStore {
   readonly #options: UserStoreOptions;
   #users: UserRecord[] = [];
-  /** Wrong PINs in a row and the lock, in memory only: a restart is not a way round it (a power cut is how an intruder would try) but the counter is not worth a file. */
+  /** Wrong PINs in a row and the lock. Kept with the users, so that a restart (a power cut is how an intruder would try) is not a way round the lock. */
   readonly #pinTries = new Map<string, { fails: number; locks: number; until: number }>();
 
   constructor(options: UserStoreOptions) {
