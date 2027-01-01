@@ -124,11 +124,27 @@ export class ModePanelSync {
   settled(record: AlarmRecord): void {
     const state = this.#state;
     const entry = state?.nodes.find(node => node.command_id === record.command_id && node.status === "pending");
-    if (!state || !entry) return;
+    if (!state || !entry) { this.#askAgain(record.node_id); return; }
     entry.status = record.accepted ? "confirmed" : record.refusal === "timeout" ? "timeout" : "refused";
     if (!record.accepted) entry.reason = record.refusal;
     state.status = summarize(state.nodes);
     if (state.status !== "pending") { state.settled_at = new Date(this.#now()).toISOString(); this.#audit(state, "ended"); }
+    this.#told();
+    this.#alarm();
+  }
+
+  /** A mode chosen while this panel still waited for an earlier one was not sent (busy): that answer is in, so the chosen mode goes now. */
+  #askAgain(node: string): void {
+    const state = this.#state, entry = state?.nodes.find(item => item.node_id === node && item.reason === "busy");
+    const profile = state && this.#o.profile(state.profile);
+    if (!state || !entry || !profile) return;
+    try {
+      entry.command_id = this.#o.arm(node, profile.base, state.by, profile).command_id;
+      entry.status = "pending";
+      delete entry.reason;
+    } catch (error) { entry.reason = error instanceof AlarmCommandError ? error.code : "internal_error"; }
+    state.status = summarize(state.nodes);
+    if (state.status === "pending") delete state.settled_at;
     this.#told();
     this.#alarm();
   }

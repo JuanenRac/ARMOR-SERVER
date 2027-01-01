@@ -111,6 +111,8 @@ test("on, the phone tells the word, the administrator reads the sum, the audit t
     assert.deepEqual(fired, ["everyone_away"], "the same word again changes nothing");
     await call(running, "PUT", "/api/v1/presence/me", cookie, { state: "home" });
     assert.deepEqual(fired, ["everyone_away", "someone_home"]);
+    const trail = fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8").split("\n").filter(line => line.includes('"presence.word"'));
+    assert.ok(trail.length >= 2 && trail.every(line => line.includes('"actor":"admin"')), "each word is in the trail with who said it");
     const summary = await call(running, "GET", "/api/v1/presence", cookie);
     assert.equal(summary.body.state, "someone_home");
     assert.deepEqual((summary.body.people as Array<{ user: string; state: string }>).map(person => [person.user, person.state]), [["admin", "home"]]);

@@ -268,9 +268,9 @@ test("a release is installed only when its manifest is signed with the key of th
   await assert.rejects(fetchWith(release(unnamed, signed(pair.privateKey, "armor_alarm", "s3-eth", "1.2.3", unnamed))), (error: unknown) => codeOf(error) === "bad_signature"); // an image that does not say what it is
 });
 
-test("the key the server trusts for releases is the one the nodes carry", () => {
+test("the key the server trusts for releases is the one the nodes carry", t => {
   const header = path.resolve("..", "ARMOR-COMMON", "firmware_base", "core", "fw_trust.hpp");
-  if (!fs.existsSync(header)) return;   // ARMOR-COMMON is not checked out next to this repository
+  if (!fs.existsSync(header)) { assert.ok(!process.env.ARMOR_REQUIRE_SIBLINGS, `${header} is missing`); t.skip("ARMOR-COMMON is not checked out next to this repository"); return; }
   const bytes = /kPublicKey\[32\] = \{([^}]+)\}/.exec(fs.readFileSync(header, "utf8"))?.[1].split(",").map(item => Number.parseInt(item.trim(), 16)) ?? [];
   assert.equal(Buffer.from(bytes).toString("hex"), RELEASE_PUBLIC_KEY_HEX);
 });

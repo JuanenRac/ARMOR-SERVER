@@ -232,6 +232,12 @@ test("matrix: a second mode while the node still waits for the first answer is r
   b.sync.sync("night", "ana");
   assert.deepEqual([b.sync.view()?.status, b.sync.view()?.nodes[0].reason], ["failed", "busy"]);
   assert.equal(b.sent.length, 1);
+  b.answer(0, true);   // the panel answers the first one: the mode chosen meanwhile goes now
+  assert.equal(b.sent.length, 2);
+  assert.deepEqual(sentProfile(b, 1).slice(2), ["night"]);
+  assert.equal(b.sync.view()?.status, "pending");
+  b.answer(1, true);
+  assert.deepEqual([b.sync.view()?.mode, b.sync.view()?.status], ["night", "confirmed"]);
 });
 
 test("the setting off, or a disarm, leaves no report; the changes of the report are told so that the state is sent again", () => {

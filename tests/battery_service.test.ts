@@ -96,9 +96,9 @@ it("follows the order of the phases and refuses a step out of order or for anoth
   assert.equal(code(() => service.send("admin", { node: "solar-1", device: "battery-1", op: "close", session_id: "e5e5e5e512345678" })), "no_session");
 });
 
-it("keeps the same table of phases as the contract (when the repository is next to this one)", () => {
+it("keeps the same table of phases as the contract (when the repository is next to this one)", t => {
   const file = path.resolve(import.meta.dirname, "../../ARMOR-COMMON/src/armor_common/service_phases.json");
-  if (!fs.existsSync(file)) return;
+  if (!fs.existsSync(file)) { assert.ok(!process.env.ARMOR_REQUIRE_SIBLINGS, `${file} is missing`); t.skip("ARMOR-COMMON is not checked out next to this repository"); return; }
   const table = JSON.parse(fs.readFileSync(file, "utf8")) as { transitions: Record<string, string[]> };
   assert.deepEqual(SERVICE_TRANSITIONS, table.transitions);
 });
