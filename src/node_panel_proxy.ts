@@ -12,7 +12,7 @@ import path from "node:path";
 import tls from "node:tls";
 import type { Express, Request, Response } from "express";
 import type { AppContext } from "./context.js";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 import { buildPanelOriginApp, PanelOrigin, PanelSessions, PanelTickets, type PanelGrant } from "./panel_origin.js";
 
 export type PanelScheme = "http" | "https";
@@ -82,15 +82,13 @@ export class PanelRegistry {
   readonly #entries = new Map<string, PanelEntry>();
   constructor(file: string, allowLoopback = false) {
     this.#file = file;
-    try {
-      const stored = JSON.parse(fs.readFileSync(file, "utf8")) as { panels?: unknown };
-      if (Array.isArray(stored.panels)) {
-        for (const item of stored.panels.slice(0, MAX_PANELS)) {
-          const entry = PanelRegistry.check(item, allowLoopback);
-          if (entry) this.#entries.set(entry.id, entry);
-        }
+    const stored = readKept(file) as { panels?: unknown } | undefined;
+    if (stored && Array.isArray(stored.panels)) {
+      for (const item of stored.panels.slice(0, MAX_PANELS)) {
+        const entry = PanelRegistry.check(item, allowLoopback);
+        if (entry) this.#entries.set(entry.id, entry);
       }
-    } catch { /* nothing registered yet */ }
+    }
   }
 
   /** An entry as it must be, or undefined. The loopback address is accepted only when the tests ask for it. */

@@ -9,7 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 
 export class ProfilesInvalid extends Error {}
 export class ProfilesConflict extends Error {
@@ -94,13 +94,11 @@ export class ArmProfileStore {
 
   constructor(private readonly file: string, private readonly now: () => Date = () => new Date(), private readonly warn: (message: string) => void = () => undefined) {
     this.#doc = { revision: 0, updated_at: new Date(0).toISOString(), updated_by: "", profiles: defaultProfiles() };
-    try {
-      const stored = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<ProfilesDocument>;
+    readKeptAs(file, value => {
+      const stored = asObject(value) as Partial<ProfilesDocument>;
       this.#doc = { revision: Number.isInteger(stored.revision) ? Number(stored.revision) : 0, updated_at: typeof stored.updated_at === "string" ? stored.updated_at : this.#doc.updated_at,
         updated_by: typeof stored.updated_by === "string" ? stored.updated_by.slice(0, 60) : "", profiles: parseProfileList(stored.profiles) };
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") warn(`ARMOR_ARM_PROFILES=DEFAULTS the saved profiles could not be read (${error instanceof Error ? error.message : "unknown error"}): the defaults are used`);
-    }
+    }, message => warn(`ARMOR_ARM_PROFILES=DEFAULTS ${message}; the defaults are used`));
   }
 
   get(): ProfilesDocument { return { ...this.#doc, profiles: structuredClone(this.#doc.profiles) }; }

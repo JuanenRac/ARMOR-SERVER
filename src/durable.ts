@@ -35,6 +35,22 @@ export function setAside(file: string, warn: (message: string) => void = message
 }
 
 /**
+ * Like readKept, for a file with its own shape: `parse` throws on anything it cannot use, and then the file is put aside just like one that is not JSON.
+ */
+export function readKeptAs<T>(file: string, parse: (value: unknown) => T, warn?: (message: string) => void): T | undefined {
+  try { return parse(JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""))); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined; }
+  setAside(file, warn);
+  return undefined;
+}
+
+/** The value when it is a plain object; throws otherwise (for the `parse` of readKeptAs). */
+export function asObject(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("not an object");
+  return value as Record<string, unknown>;
+}
+
+/**
  * Reads a JSON file the server keeps. Only a file that is not there is a first run (undefined). One that is there and cannot be read, or does not hold an object, is put
  * aside (see setAside) before undefined is answered.
  */

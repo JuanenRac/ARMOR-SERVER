@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { durableRename, readKept } from "./durable.js";
 import type { ArmorEvent, ArmorEventBody } from "./events.js";
 import { ALWAYS_CODES, CODE_LEVELS, DEFAULT_GROUP_MAX_LEVEL, DEFAULT_GROUP_WINDOW_S, DEFAULT_MIN_LEVEL, HIGH_SEVERITY_LEVELS, MESSAGE_LEVELS, NOTICE_GROUPS } from "./notice_levels.js";
 import type { AlertMessage } from "./notify.js";
@@ -59,9 +59,8 @@ export class NoticeStore {
   constructor(file?: string) {
     this.#file = file;
     if (!file) return;
-    let raw: { settings?: unknown; users?: unknown };
-    try { raw = JSON.parse(fs.readFileSync(file, "utf8")); } catch { return; }
-    if (typeof raw !== "object" || raw === null) return;
+    const raw = readKept(file) as { settings?: unknown; users?: unknown } | undefined;
+    if (!raw) return;
     // one value that is wrong (a hand edit) loses only itself; a level of a kind that no longer exists is forgotten
     const kept = (typeof raw.settings === "object" && raw.settings !== null ? raw.settings : {}) as Record<string, unknown>;
     for (const [key, item] of Object.entries(kept)) {

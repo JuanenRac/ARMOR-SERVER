@@ -36,6 +36,9 @@ const AUTOMATION_ID = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 const SEVERITIES: readonly string[] = ["critical", "high", "warning"];
 const FIELD = /^[a-z_]{2,20}$/;
 const ID = /^[A-Za-z0-9._-]{1,80}$/;
+/** How long a reversal that fails waits before each new try (the last one repeats), and for how long after its time it is still tried. */
+export const REVERSAL_RETRY_MS: readonly number[] = [5_000, 15_000, 60_000, 300_000];
+export const REVERSAL_GIVE_UP_MS = 24 * 3600_000;
 export const MAX_JITTER_MIN = 120;
 /** A schedule fires only this long after its moment (a server that was down at that hour does not switch a light on at noon). */
 export const SCHEDULE_GRACE_MIN = 30;
@@ -174,7 +177,9 @@ export class AutomationEngine {
     for (const entry of [...this.#pending.values()]) this.#scheduleReversal(entry, Math.max(1000, entry.due_ms - this.#now().getTime()));
   }
 
-  #scheduleReversal(entry: PendingReversal, waitMs: number): void {
+  #closed = false;
+
+  #scheduleReversal(entry: PendingReversal, waitMs: number, failures = 0): void {
     const key = `${entry.automation_id}:${entry.device_id}`;
     this.#pending.set(key, entry);
     this.#save();
@@ -183,11 +188,16 @@ export class AutomationEngine {
     const timer = setTimeout(() => {
       this.#timers.delete(timer);
       this.#reversalTimers.delete(key);
-      this.#pending.delete(key);
-      this.#save();
       const automation = this.#automations.get(entry.automation_id) ?? ({ id: entry.automation_id, name: entry.automation_id, enabled: true, trigger: { type: "mode", mode: "armed" }, when_mode: "any", actions: [], runs: 0 } as unknown as Automation);
       const revert: Action = { type: "device", device_id: entry.device_id, command: entry.command };
-      void this.#options.run(revert, automation).then(() => this.#options.onResult?.(automation, revert, true), (error: Error) => this.#options.onResult?.(automation, revert, false, error.message));
+      // It is forgotten only once it has worked (a siren is not left on because the broker was away for a moment). A newer run of the automation replaces it.
+      const done = (): void => { if (this.#pending.get(key) === entry) { this.#pending.delete(key); this.#save(); } };
+      void this.#options.run(revert, automation).then(() => { done(); this.#options.onResult?.(automation, revert, true); }, (error: Error) => {
+        const giveUp = this.#now().getTime() - entry.due_ms >= REVERSAL_GIVE_UP_MS;
+        if (failures === 0 || giveUp) this.#options.onResult?.(automation, revert, false, error.message);
+        if (giveUp) done();
+        else if (!this.#closed && this.#pending.get(key) === entry) this.#scheduleReversal(entry, REVERSAL_RETRY_MS[Math.min(failures, REVERSAL_RETRY_MS.length - 1)], failures + 1);
+      });
     }, waitMs);
     timer.unref();
     this.#timers.add(timer);
@@ -210,7 +220,7 @@ export class AutomationEngine {
     } catch (error) { this.#options.warn?.(`the automations file could not be written: ${(error as Error).message}`); }
   }
 
-  close(): void { for (const timer of this.#timers) clearTimeout(timer); this.#timers.clear(); this.#reversalTimers.clear(); this.flush(); }
+  close(): void { this.#closed = true; for (const timer of this.#timers) clearTimeout(timer); this.#timers.clear(); this.#reversalTimers.clear(); this.flush(); }
 
   list(): Automation[] { return [...this.#automations.values()]; }
   get(id: string): Automation | undefined { return this.#automations.get(id); }

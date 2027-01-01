@@ -12,7 +12,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 
 export class SheddingInvalid extends Error {
   constructor(message: string, readonly code = "invalid_settings") { super(message); }
@@ -62,7 +62,7 @@ export type SheddingOptions = {
   /** The power drawn from the grid in watts (negative when the house feeds it); null when nothing reports it or the reading is old. */
   gridW: () => number | null;
   /** What the registry says about a device: whether it exists, whether it is a critical circuit and whether it can be switched. */
-  device: (id: string) => { exists: boolean; critical: boolean } | undefined;
+  device: (id: string) => { exists: boolean; critical: boolean; /** Whether it is on now; absent: it has not said. */ on?: boolean } | undefined;
   /** Switches a device; rejects when it cannot. */
   command: (id: string, command: "on" | "off") => Promise<unknown>;
   now?: () => number;
@@ -85,11 +85,12 @@ export class LoadShedding {
 
   constructor(options: SheddingOptions) {
     this.#o = options;
-    try {
-      const raw = JSON.parse(fs.readFileSync(options.file, "utf8")) as { settings?: unknown; shed?: unknown };
-      this.#settings = parseSheddingSettings(raw.settings ?? {});
+    readKeptAs(options.file, value => {
+      const raw = asObject(value) as { settings?: unknown; shed?: unknown };
+      // The list of what is switched off is read first: settings that cannot be used must not strand those loads.
       if (Array.isArray(raw.shed)) this.#shed = raw.shed.filter((item): item is string => typeof item === "string" && DEVICE_ID.test(item));
-    } catch { /* none yet */ }
+      this.#settings = parseSheddingSettings(raw.settings ?? {});
+    });
   }
 
   #now(): number { return (this.#o.now ?? Date.now)(); }
@@ -142,8 +143,11 @@ export class LoadShedding {
         for (const id of this.#settings.loads) {
           if (this.#shed.includes(id)) continue;
           const info = this.#o.device(id);
-          if (!info?.exists || info.critical) {
-            if (!this.#refused.has(id)) { this.#refused.add(id); this.#record({ action: "refused", device: id, grid_w: grid, detail: info?.exists ? "a critical circuit is never shed" : "not a known device" }); }
+          // Off already: somebody else left it like that, and it is not switched "back" on later.
+          if (info?.exists && info.on === false) continue;
+          if (!info?.exists || info.critical || info.on !== true) {
+            const why = !info?.exists ? "not a known device" : info.critical ? "a critical circuit is never shed" : "it has not said whether it is on";
+            if (!this.#refused.has(id)) { this.#refused.add(id); this.#record({ action: "refused", device: id, grid_w: grid, detail: why }); }
             continue;
           }
           this.#lastAction = now;

@@ -11,7 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 
 export const ARMED_MODES = ["away", "home", "night"] as const;
 export type ArmedMode = (typeof ARMED_MODES)[number];
@@ -190,15 +190,13 @@ export class ArmingModes {
     this.#now = options.now ?? Date.now;
     this.#timers = options.timers ?? realTimers;
     this.#doc = { ...defaultModes(), revision: 0, updated_at: new Date(0).toISOString(), updated_by: "" };
-    try {
-      const stored = JSON.parse(fs.readFileSync(options.file, "utf8")) as Partial<StoredModes> & { current?: unknown };
+    readKeptAs(options.file, value => {
+      const stored = asObject(value) as Partial<StoredModes> & { current?: unknown };
       const parsed = parseArmingModes({ modes: stored.modes, schedule: stored.schedule ?? [], ...(stored.panel_map !== undefined ? { panel_map: stored.panel_map } : {}) });
       this.#doc = { ...parsed, revision: Number.isInteger(stored.revision) ? Number(stored.revision) : 0, updated_at: typeof stored.updated_at === "string" ? stored.updated_at : this.#doc.updated_at,
         updated_by: typeof stored.updated_by === "string" ? stored.updated_by.slice(0, 60) : "" };
       if (typeof stored.current === "string" && (stored.current === "disarmed" || (ARMED_MODES as readonly string[]).includes(stored.current))) this.#current = stored.current as ArmingMode;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") options.warn?.(`ARMOR_ARMING_MODES=DEFAULTS the saved arming modes could not be read (${error instanceof Error ? error.message : "unknown error"}): home and night defend nothing until they are set again`);
-    }
+    }, message => options.warn?.(`ARMOR_ARMING_MODES=DEFAULTS ${message}; home and night defend nothing until they are set again`));
   }
 
   get enabled(): boolean { return this.#o.enabled(); }
@@ -285,7 +283,8 @@ export class ArmingModes {
     if (plan.kind === "noop") return told(plan);
     if (plan.empty && options.confirmUnassigned !== true) throw new ModeChangeError("no_zones_assigned", `the mode ${to} has no zones or sensors assigned, so it would defend nothing: assign some in the alarm designer, or confirm`);
     this.#clearExit();
-    this.cancelLater();
+    // A change between armed modes is not a disarm: a door that is waiting out its entry delay goes on waiting while the new mode defends it.
+    this.#cancelUndefended(to);
     const delay = (this.#doc.modes[to].exit_delay_s ?? 0) * 1000;
     if (this.enabled && delay > 0) {
       const handle = this.#timers.set(() => { this.#exit = undefined; this.#o.afterExit(); }, delay);
@@ -332,6 +331,20 @@ export class ArmingModes {
     for (const handle of this.#delayed.values()) this.#timers.clear(handle);
     this.#delayed.clear();
     this.#due.clear();
+  }
+
+  /** Whether something is waiting out its entry delay under this key (`device:<id>:trigger`, `node:<id>:down`...). */
+  waiting(key: string): boolean { return this.#delayed.has(key); }
+
+  /** Stops the waits of the things a mode does not defend; the others keep their own time. */
+  #cancelUndefended(mode: ArmingMode): void {
+    for (const [key, handle] of [...this.#delayed]) {
+      const unit = { type: key.slice(0, key.indexOf(":")) as Unit["type"], id: key.slice(key.indexOf(":") + 1, key.lastIndexOf(":")) };
+      if (this.defends(mode, unit)) continue;
+      this.#timers.clear(handle);
+      this.#delayed.delete(key);
+      this.#due.delete(key);
+    }
   }
 
   /** Whether an exit delay is running, and when it ends (ms); for the answer to a client. */

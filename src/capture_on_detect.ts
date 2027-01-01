@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { AuditLog } from "./audit.js";
 import type { CameraConnection } from "./cameras/model.js";
-import { durableRename } from "./durable.js";
+import { durableRename, readKeptAs } from "./durable.js";
 
 export class CaptureSettingsInvalid extends Error {}
 
@@ -81,7 +81,7 @@ export class CaptureOnDetect {
   constructor(private readonly options: CaptureOptions) {
     this.#now = options.now ?? Date.now;
     this.#sleep = options.sleep ?? (ms => new Promise(resolve => { setTimeout(resolve, ms).unref?.(); }));
-    try { this.#settings = parseCaptureSettings(JSON.parse(fs.readFileSync(options.file, "utf8"))); } catch { this.#settings = { ...DEFAULT_CAPTURE }; }
+    this.#settings = readKeptAs(options.file, parseCaptureSettings) ?? { ...DEFAULT_CAPTURE };
   }
 
   get(): CaptureSettings { return { ...this.#settings }; }

@@ -19,7 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { gunzip, gzip } from "node:zlib";
-import { durableRename } from "./durable.js";
+import { asObject, durableRename, readKeptAs } from "./durable.js";
 
 const gzipAsync = promisify(gzip), gunzipAsync = promisify(gunzip);
 
@@ -146,16 +146,17 @@ export class BackupService {
   constructor(options: BackupOptions) {
     this.#o = options;
     this.#now = options.now ?? (() => new Date());
-    try {
-      const raw = JSON.parse(fs.readFileSync(this.#settingsFile, "utf8")) as { settings?: unknown; allowed_roots?: unknown; last?: BackupResult };
+    readKeptAs(this.#settingsFile, value => {
+      const raw = asObject(value) as { settings?: unknown; allowed_roots?: unknown; last?: BackupResult };
       this.#settings = parseBackupSettings(raw.settings ?? {});
       if (Array.isArray(raw.allowed_roots)) this.#roots = raw.allowed_roots.filter((item): item is string => typeof item === "string" && path.isAbsolute(item));
       if (raw.last && typeof raw.last.at === "string") this.#last = raw.last;
-    } catch { /* none yet, or damaged: the defaults */ }
-    try {
-      const raw = JSON.parse(fs.readFileSync(this.#keyFile, "utf8")) as { salt?: string; key?: string };
-      if (typeof raw.salt === "string" && /^[0-9a-f]{32}$/.test(raw.salt) && typeof raw.key === "string" && /^[0-9a-f]{64}$/.test(raw.key)) this.#key = { salt: raw.salt, key: raw.key };
-    } catch { /* no key yet */ }
+    });
+    readKeptAs(this.#keyFile, value => {
+      const raw = asObject(value) as { salt?: string; key?: string };
+      if (!(typeof raw.salt === "string" && /^[0-9a-f]{32}$/.test(raw.salt) && typeof raw.key === "string" && /^[0-9a-f]{64}$/.test(raw.key))) throw new TypeError("not a key");
+      this.#key = { salt: raw.salt, key: raw.key };
+    });
   }
 
   get #settingsFile(): string { return path.join(this.#o.stateDir, "backup.json"); }

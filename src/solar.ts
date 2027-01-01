@@ -358,13 +358,21 @@ export class SolarStore {
     if (message.kind === "inverter") {
       const missing = new Set<string>(message.not_reported ?? []);
       if (!missing.has("pv_w")) day.pv += Math.max(0, message.pv_w) * hours;
-      if (!missing.has("out_w")) day.load += Math.max(0, message.out_w) * hours;
+      // The same figure the totals use: the port of a parallel system says the output of all of it, and it is added once however many ports report it.
+      if ((message.total_out_w !== undefined || !missing.has("out_w")) && this.#countsLoad(message, now)) day.load += Math.max(0, message.total_out_w ?? message.out_w) * hours;
       const battery = message.battery_w ?? (missing.has("battery_v") || missing.has("battery_a") ? 0 : message.battery_v * message.battery_a);
       if (battery > 0) day.ibin += battery * hours; else day.ibout += -battery * hours;
     } else if (message.voltage_v !== undefined && message.current_a !== undefined) {
       const power = message.voltage_v * message.current_a;
       if (power > 0) day.bin += power * hours; else day.bout += -power * hours;
     }
+  }
+
+  /** Whether this port is the one that adds the load of its system: of the ports that report the same units (by serial number) and are alive, the first by name. */
+  #countsLoad(reading: SolarInverter, now: number): boolean {
+    const serialsOf = (item: SolarInverter): string[] => (item.units ?? []).map(unit => unit.serial).filter((serial): serial is string => typeof serial === "string" && serial !== "");
+    const mine = new Set(serialsOf(reading)), key = `${reading.node_id}/${reading.device}`;
+    return ![...this.#entries].some(([other, entry]) => other < key && !entry.example && entry.reading.kind === "inverter" && now - entry.receivedAtMs <= this.#options.staleAfterMs && serialsOf(entry.reading).some(serial => mine.has(serial)));
   }
 
   /** The energy of each of the last `days` days (today included), oldest first; the battery's figures come from the stacks when there are any and from the inverters otherwise. */

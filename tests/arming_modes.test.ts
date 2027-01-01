@@ -672,11 +672,13 @@ test("fail closed: with nothing to say whether the node is still down, it sounds
   } finally { await zero.running.stop(); }
 });
 
-test("a disarm or a change of mode in time stops the wait of a node and a camera", async () => {
-  for (const next of ["disarmed", "away"]) {
+test("a disarm, or a change to a mode that does not defend them, stops the wait of a node and a camera", async () => {
+  for (const next of ["disarmed", "night"]) {
     const { running, cookie } = await prepared();
     try {
-      await call(running, cookie, "PUT", "/api/v1/alarm/modes", entryModes(1));
+      const definitions = entryModes(1);
+      definitions.modes.night = { defends: ["zone:Hall"] };
+      await call(running, cookie, "PUT", "/api/v1/alarm/modes", definitions);
       await setting(running, cookie, { "alarm.arming_modes": true });
       await call(running, cookie, "POST", "/api/v1/mode", { mode: "home" });
       running.app.context.alarmRules.nodeUp = () => false; running.app.context.alarmRules.cameraUp = () => false;
@@ -686,6 +688,23 @@ test("a disarm or a change of mode in time stops the wait of a node and a camera
       assert.deepEqual(await everything(running, cookie), [], `stopped by ${next}`);
     } finally { await running.stop(); }
   }
+});
+
+test("a change to a mode that still defends them leaves the entry delay running: an opened and closed door sounds all the same", async () => {
+  const { running, cookie } = await prepared();
+  try {
+    await call(running, cookie, "PUT", "/api/v1/alarm/modes", entryModes(1));
+    await setting(running, cookie, { "alarm.arming_modes": true });
+    await call(running, cookie, "POST", "/api/v1/mode", { mode: "home" });
+    const { devices, alarmRules } = running.app.context;
+    alarmRules.cameraUp = () => false;
+    for (const open of [true, false]) { const change = devices.applyState("front-door", { open }); if (change) alarmRules.handleDevice(change); }
+    cameraDown(running, "gate");
+    assert.equal((await call(running, cookie, "POST", "/api/v1/mode", { mode: "away" })).status, 200);
+    assert.deepEqual(await everything(running, cookie), [], "the wait is not cut short either");
+    await pause(1400);
+    assert.deepEqual(await everything(running, cookie), ["camera_down:gate", "door_open:front-door:ended"]);
+  } finally { await running.stop(); }
 });
 
 test("matrix: the entry delay of a unit is the one of the mode in force when its reference is listed, for a device, a node and a camera alike", () => {

@@ -44,7 +44,7 @@ export function registerAdminRoutes(app: Express, context: AppContext): void {
   }
 
   // The token of one node (see http/node_token.ts): read once by an administrator to provision a board, never kept anywhere, and written in the audit trail.
-  app.get("/api/v1/admin/nodes/:id/token", requireAdmin, (request, response) => {
+  app.get("/api/v1/admin/nodes/:id/token", requireAdmin, context.requireElevated, (request, response) => {
     const id = String(request.params.id);
     if (!/^[a-z0-9][a-z0-9:._-]{0,63}$/.test(id)) return response.status(422).json({ error: "invalid_node_id" });
     audit.record({ action: "node.token.read", outcome: "allowed", actor: studioUser(request)?.username, target: id });

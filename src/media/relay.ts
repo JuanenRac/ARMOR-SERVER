@@ -63,7 +63,7 @@ export function deliver(frame: Buffer, viewers: Iterable<Pick<ServerResponse, "w
   return skipped;
 }
 
-export type RelayOptions = { ffmpegPath: string; spawn?: typeof spawn; /** The setting media.rtsp_proxy, read each time a stream starts (default on). */ proxy?: () => boolean; maxRelays: number; idleStopMs?: number; fps?: number; /** The lighter profile: pictures a second and width, 4 and 480 when not given. */ lowFps?: number; lowWidth?: number; width?: number };
+export type RelayOptions = { ffmpegPath: string; spawn?: typeof spawn; /** The setting media.rtsp_proxy, read each time a stream starts (default on). */ proxy?: () => boolean; maxRelays: number; idleStopMs?: number; /** A stream that has sent nothing for this long is ended, and its viewers reconnect; 20 s when not given, 0 for never. */ stallMs?: number; fps?: number; /** The lighter profile: pictures a second and width, 4 and 480 when not given. */ lowFps?: number; lowWidth?: number; width?: number };
 
 const keyOf = (cameraId: string, quality: LiveQuality): string => (quality === "low" ? `${cameraId}|low` : cameraId);
 
@@ -126,7 +126,12 @@ export class RelayManager {
         // Never enlarge a picture (min), and drop to the wanted rate before scaling: the scaler then works on fewer pictures.
         "-an", "-sn", "-dn", "-vf", `fps=${fps},scale='min(${width},iw)':-2`, "-q:v", "6", "-f", "mpjpeg", "-boundary_tag", "armorframe", "pipe:1",
       ], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+      // A camera that stops sending without closing the connection would leave the picture frozen and the relay taken.
+      const stallMs = this.#options.stallMs ?? 20_000, running = child;
+      const watch = stallMs > 0 ? setTimeout(() => { running.kill("SIGKILL"); }, stallMs) : undefined;
+      watch?.unref();
       child.stdout?.on("data", (chunk: Buffer) => {
+        watch?.refresh();
         for (const frame of relay.splitter.push(chunk)) {
           relay.frames += 1;
           deliver(frame, relay.subscribers);
@@ -134,8 +139,8 @@ export class RelayManager {
       });
       // Nobody reads what ffmpeg says on stderr, and a pipe nobody empties fills up (about 64 KB) and blocks ffmpeg: the live picture froze for everybody. It is read and dropped.
       child.stderr?.on("data", () => undefined);
-      child.once("error", () => { tunnel.close(); close(); });
-      child.once("close", () => { tunnel.close(); close(); });
+      child.once("error", () => { clearTimeout(watch); tunnel.close(); close(); });
+      child.once("close", () => { clearTimeout(watch); tunnel.close(); close(); });
     }, close);
     return relay;
   }

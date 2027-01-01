@@ -17,6 +17,7 @@ export const REMOTE_OPERATE_ADMIN_ROUTES: readonly string[] = [
 /** Reads that return a secret: closed from outside under `operate` too, although they only read. */
 export const REMOTE_SECRET_READS: readonly string[] = [
   "GET /api/v1/alarm/zone-feed/key/:node",
+  "GET /api/v1/admin/nodes/:id/token",
 ];
 
 export type RemotePolicy = "full" | "operate" | "view";

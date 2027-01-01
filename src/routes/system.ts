@@ -186,7 +186,9 @@ export function registerSystemRoutes(app: Express, context: AppContext, version:
   // Who did what: an administrator reads the audit trail (never a secret: it is scrubbed as it is written).
   app.get("/api/v1/audit", requireAdmin, (request, response) => {
     const limit = Math.max(1, Math.min(500, Math.trunc(Number(request.query.limit ?? 100)) || 100));
-    const entries = tailLines(path.join(config.dataDir, "audit.log"), limit).flatMap(line => { try { return [JSON.parse(line) as Record<string, unknown>]; } catch { return []; } });
-    response.json({ entries: entries.reverse() });
+    let unreadable = 0;
+    const entries = tailLines(path.join(config.dataDir, "audit.log"), limit).flatMap(line => { try { return [JSON.parse(line) as Record<string, unknown>]; } catch { unreadable += 1; return []; } });
+    // A line that cannot be read (a power cut in the middle of it) is counted, never dropped in silence.
+    response.json({ entries: entries.reverse(), ...(unreadable ? { unreadable } : {}) });
   });
 }

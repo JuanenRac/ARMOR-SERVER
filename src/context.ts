@@ -434,6 +434,8 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   const tell = (event: ReturnType<typeof appendEvent>): void => {
     if (event.held === "muted") return;
+    // A radar intrusion at an entry: nothing goes out until the delay is over. The alarm the centre raises then is what is told; a disarm in time tells nobody.
+    if (event.type === "alert" && event.to === "high" && (arming.modes?.entryDelayMs("node", event.node_id) ?? 0) > 0) return;
     if (event.type === "alarm" && event.held === "grouped") {
       const message = alertMessageFor(event, store.snapshot().mode);
       if (message) noticeGate.hold(event, message);
@@ -662,7 +664,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   });
   const loadShedding = new LoadShedding({
     file: path.join(config.dataDir, "load-shedding.json"), enabled: () => securitySettings.get("electrical.load_shedding"), gridW: () => electricalNodes.totals().grid_w,
-    device: id => { const device = devices.get(id); return device ? { exists: true, critical: device.risk === "critical" } : { exists: false, critical: false }; },
+    device: id => { const device = devices.get(id); return device ? { exists: true, critical: device.risk === "critical", ...(typeof device.state.on === "boolean" ? { on: device.state.on } : {}) } : { exists: false, critical: false }; },
     command: (id, command) => sendDeviceCommand(id, command), now: overrides.now,
     onEvent: entry => { audit.record({ action: `electrical.load_shedding.${entry.action}`, outcome: entry.action === "failed" ? "failed" : "allowed", target: entry.device, detail: `${entry.grid_w ?? "?"} W${entry.detail ? `, ${entry.detail}` : ""}` }); },
   });
@@ -764,7 +766,7 @@ export function createContext(config: ArmorConfig, overrides: ContextOverrides =
   };
   panelSyncLink.settled = record => modePanelSync.settled(record);
   panelSyncLink.view = () => modePanelSync.view();
-  alarmRules.arming = { guards: (type, id) => armingModes.guards(type, id), entryDelayMs: (type, id) => armingModes.entryDelayMs(type, id), later: (key, ms, run) => armingModes.later(key, ms, run), cancelLater: () => armingModes.cancelLater() };
+  alarmRules.arming = { guards: (type, id) => armingModes.guards(type, id), entryDelayMs: (type, id) => armingModes.entryDelayMs(type, id), later: (key, ms, run) => armingModes.later(key, ms, run), cancelLater: () => armingModes.cancelLater(), waiting: key => armingModes.waiting(key) };
   alarmRules.deviceTriggered = id => { const device = devices.get(id); return device ? isTriggered(device.kind, device.state) : false; };
   const users = new UserStore({
     file: path.join(config.dataDir, "users.json"), seed: { username: config.studioUsername, password: config.studioPassword },

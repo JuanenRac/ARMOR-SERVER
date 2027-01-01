@@ -28,10 +28,13 @@ export function registerAlarmRoutes(app: Express, context: AppContext): void {
   const needsAdmin = (request: Parameters<typeof studioUser>[0], input: Record<string, unknown>): boolean => {
     if (studioUser(request)?.role === "admin") return false;
     const actions = Array.isArray(input.actions) ? input.actions : [];
-    return actions.some(action => typeof action === "object" && action !== null && (action as { type?: unknown }).type === "device" && ((id: unknown) => typeof id === "string" && devices.get(id) !== undefined && devices.get(id)!.risk !== "low")((action as { device_id?: unknown }).device_id));
+    // A device nobody knows yet counts too: it may be added later as a circuit.
+    return actions.some(action => typeof action === "object" && action !== null && (action as { type?: unknown }).type === "device" && ((id: unknown) => typeof id === "string" && devices.get(id)?.risk !== "low")((action as { device_id?: unknown }).device_id));
   };
-  const adminOnly = (request: Parameters<typeof studioUser>[0], response: Response, input: Record<string, unknown>, what: string): boolean => {
-    if (!needsAdmin(request, input)) return false;
+  const adminOnly = (request: Parameters<typeof studioUser>[0], response: Response, input: Record<string, unknown>, what: string, id?: string): boolean => {
+    // The automation as it is kept counts as much as what is sent: enabling, running or deleting it carries no actions in the request.
+    const stored = id === undefined ? undefined : automations.get(id) as unknown as Record<string, unknown> | undefined;
+    if (!needsAdmin(request, input) && !(stored && needsAdmin(request, stored))) return false;
     audit.record({ action: what, outcome: "denied", actor: actor(request), detail: "device that needs an administrator" });
     response.status(403).json({ error: "an automation that switches a circuit is made by an administrator", code: "admin_required" });
     return true;
@@ -163,7 +166,7 @@ export function registerAlarmRoutes(app: Express, context: AppContext): void {
     } catch (error) { return fail(response, error); }
   });
   app.patch("/api/v1/automations/:id", requireOperator, (request, response) => {
-    if (adminOnly(request, response, body(request), "automation.update")) return undefined;
+    if (adminOnly(request, response, body(request), "automation.update", String(request.params.id))) return undefined;
     try {
       const updated = automations.update(String(request.params.id), body(request));
       audit.record({ action: "automation.update", outcome: "allowed", actor: actor(request), target: updated.id });
@@ -171,6 +174,7 @@ export function registerAlarmRoutes(app: Express, context: AppContext): void {
     } catch (error) { return fail(response, error); }
   });
   app.delete("/api/v1/automations/:id", requireOperator, (request, response) => {
+    if (adminOnly(request, response, {}, "automation.delete", String(request.params.id))) return undefined;
     try {
       automations.remove(String(request.params.id));
       audit.record({ action: "automation.delete", outcome: "allowed", actor: actor(request), target: String(request.params.id) });
@@ -178,6 +182,7 @@ export function registerAlarmRoutes(app: Express, context: AppContext): void {
     } catch (error) { return fail(response, error); }
   });
   app.post("/api/v1/automations/:id/run", requireOperator, async (request, response) => {
+    if (adminOnly(request, response, {}, "automation.run_now", String(request.params.id))) return undefined;
     try {
       audit.record({ action: "automation.run_now", outcome: "allowed", actor: actor(request), target: String(request.params.id) });
       await automations.runNow(String(request.params.id));
