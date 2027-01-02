@@ -231,7 +231,7 @@ test("arming needs the control token and only accepts arm or disarm", async () =
 test("malformed JSON gets a plain client error, not a stack trace", async () => {
   const response = await call("/api/v1/telemetry", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{not json" });
   assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: "invalid request" });
+  assert.deepEqual(await response.json(), { error: "invalid request", code: "bad_request" });
 });
 
 test("the WebSocket refuses anonymous clients", async () => {

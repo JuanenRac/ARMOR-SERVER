@@ -32,7 +32,7 @@ export function registerIngestRoutes(app: Express, context: AppContext, startedA
   app.get("/healthz", (request, response) => {
     const ok = dataWritable();
     const detail = operatorAuthorized(request) || context.studioUser(request) ? { data_writable: ok, ...(config.mqtt ? { broker_connected: context.brokerConnected() } : {}) } : {};
-    return response.status(ok ? 200 : 503).json({ ok, service: "armor-server", ...(ok ? {} : { status: "degraded" }), ...detail });
+    return response.status(ok ? 200 : 503).json({ ok, service: "armor-server", ...(ok ? {} : { status: "degraded", error: "the data folder cannot be written" }), ...detail });
   });
   // The perimeter state (armed or not, where the targets are) is for operators only: a stranger on the
   // network must not learn whether the system is armed.

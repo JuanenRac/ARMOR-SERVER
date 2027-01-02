@@ -95,7 +95,7 @@ test("with the option on: a broker that is away, an accepted order, a second one
     // a failure that is not a refusal says nothing of what broke
     running.app.context.batteryService.send = () => { throw new Error("a path of the server"); };
     const broken = await send("POST", "/api/v1/solar/service", start);
-    assert.deepEqual([broken.status, broken.body], [500, { error: "internal error" }]);
+    assert.deepEqual([broken.status, broken.body], [500, { error: "internal error", code: "internal_error" }]);
   } finally { await running.stop(); }
 });
 

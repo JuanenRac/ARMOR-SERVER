@@ -36,7 +36,7 @@ test("with push on, a token is accepted from 20 to 4096 characters of its alphab
     for (const bad of [token(19), token(4097), `${token(30)} ${token(5)}`, `${token(30)}/`, "", "é".repeat(30)]) {
       const refused = await call("/api/v1/push/register", "POST", { token: bad });
       assert.equal(refused.status, 400, `length ${bad.length}`);
-      assert.deepEqual(refused.body, { error: "invalid_token" });
+      assert.deepEqual(refused.body, { error: "invalid_token", code: "invalid_token" });
     }
     for (const notAToken of [undefined, null, 5, true, Number.NaN, [], {}, [token(30)]]) assert.equal((await call("/api/v1/push/register", "POST", { token: notAToken })).status, 400);
     assert.equal((await call("/api/v1/push/register", "POST", [token(30)])).status, 400, "a list is not an object with a token");

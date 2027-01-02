@@ -132,7 +132,7 @@ test("a camera the server does not know is told so, with the case and the spelli
     for (const id of ["cam-nope", "CAM-GATE", "cam-gate.", "cam-gat", "cam_gate", "cam-gate-2"]) {
       const answer = await post(running, { ...enter, notify: true, camera_id: id });
       assert.equal(answer.status, 404, id);
-      assert.deepEqual(answer.body, { error: "unknown_camera" });
+      assert.deepEqual(answer.body, { error: "unknown_camera", code: "unknown_camera" });
     }
     assert.equal(running.app.context.alarms.active().length, 0);
     assert.deepEqual(taken(audit), []);
