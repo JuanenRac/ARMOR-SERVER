@@ -154,6 +154,8 @@ export type ArmingOptions = {
   /** Whether the timetable may go to a mode that defends less (alarm.mode_schedule_lowers); off, it only raises or keeps the defence. */
   scheduleMayLower: () => boolean;
   now?: () => number;
+  /** Minutes back that a timetable entry the server did not see (a restart, a clock jump) is still applied, if nobody chose a mode since; 0: never (ARMOR_SCHEDULE_CATCHUP_MIN). */
+  catchUpMin?: number;
   /** Every thing that can be defended right now, and the location (zone) of a device. */
   universe: () => Unit[];
   locationOf: (unit: Unit) => string | undefined;
@@ -181,6 +183,9 @@ export class ArmingModes {
   /** When each pending entry delay ends (ms), by the same key as #delayed. */
   #due = new Map<string, number>();
   #lastTick = "";
+  #lastTickMs: number | undefined;
+  /** When somebody (or the timetable) last chose a mode: an older entry of the timetable is not brought back over it. */
+  #changedMs = 0;
   /** The entry delays of sensors that were running when the server stopped; the alarm rules take them up again. */
   readonly interrupted: Array<{ key: string; due: number }> = [];
   readonly #o: ArmingOptions;
@@ -193,10 +198,12 @@ export class ArmingModes {
     this.#timers = options.timers ?? realTimers;
     this.#doc = { ...defaultModes(), revision: 0, updated_at: new Date(0).toISOString(), updated_by: "" };
     readKeptAs(options.file, value => {
-      const stored = asObject(value) as Partial<StoredModes> & { current?: unknown };
+      const stored = asObject(value) as Partial<StoredModes> & { current?: unknown; changed_at_ms?: unknown };
       const parsed = parseArmingModes({ modes: stored.modes, schedule: stored.schedule ?? [], ...(stored.panel_map !== undefined ? { panel_map: stored.panel_map } : {}) });
       this.#doc = { ...parsed, revision: Number.isInteger(stored.revision) ? Number(stored.revision) : 0, updated_at: typeof stored.updated_at === "string" ? stored.updated_at : this.#doc.updated_at,
         updated_by: typeof stored.updated_by === "string" ? stored.updated_by.slice(0, 60) : "" };
+      // a file of an earlier version does not say when the mode was chosen: nothing older than this start is brought back over it
+      this.#changedMs = typeof stored.changed_at_ms === "number" && Number.isFinite(stored.changed_at_ms) ? stored.changed_at_ms : this.#now();
       if (typeof stored.current === "string" && (stored.current === "disarmed" || (ARMED_MODES as readonly string[]).includes(stored.current))) this.#current = stored.current as ArmingMode;
     }, message => options.warn?.(`ARMOR_ARMING_MODES=DEFAULTS ${message}; home and night defend nothing until they are set again`));
     readKeptAs(this.#delaysFile, value => {
@@ -296,6 +303,7 @@ export class ArmingModes {
       this.#exit = { until: this.#now() + delay, from: plan.from, handle };
     }
     this.#current = to;
+    this.#changedMs = this.#now();
     this.#keep();
     if (plan.kind === "arm") this.#o.setArmed(true);
     else this.#o.afterSwitch();
@@ -307,6 +315,7 @@ export class ArmingModes {
     this.#clearExit();
     this.cancelLater();
     this.#current = "disarmed";
+    this.#changedMs = this.#now();
     this.#o.setArmed(false);
     this.#keep();
     return plan;
@@ -314,6 +323,7 @@ export class ArmingModes {
 
   /** The store's own mode changed by another way (the voice assistant, the control API, an older client): armed without a mode is away, disarmed is disarmed. */
   storeChanged(armed: boolean): void {
+    if (!armed) this.#changedMs = this.#now();
     if (!armed) { this.#clearExit(); this.cancelLater(); if (this.#current !== "disarmed") { this.#current = "disarmed"; this.#keep(); } }
     else if (this.#current === "disarmed") { this.#current = "away"; this.#keep(); }
   }
@@ -381,24 +391,48 @@ export class ArmingModes {
 
   // ---- the timetable ----
 
-  /** Call about every few seconds: at the minute an entry names, in the time zone of the server (ARMOR_TZ), the mode changes once. It never disarms and, unless the administrator allowed it, never defends less. */
+  /**
+   * Call about every few seconds: at the minute an entry names, in the time zone of the server (ARMOR_TZ), the mode changes once. It never disarms and, unless the administrator allowed it,
+   * never defends less. An entry that went by while the server was not looking (up to `catchUpMin` minutes ago) is applied late, unless somebody chose a mode since; a time that the
+   * clock skips (the spring change) is due at the moment of the jump.
+   */
   tick(date: Date = new Date(this.#now())): void {
+    const now = date.getTime(), previous = this.#lastTickMs;
+    this.#lastTickMs = now;
     if (!this.enabled || !this.#o.scheduleEnabled() || this.#doc.schedule.length === 0) return;
     const zone = ((): string | undefined => { const name = process.env.ARMOR_TZ?.trim(); try { if (name) { new Intl.DateTimeFormat("en-CA", { timeZone: name }); return name; } } catch { /* the machine's own */ } return undefined; })();
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit" })
-      .formatToParts(date).map(part => [part.type, part.value]));
-    const at = `${parts.hour}:${parts.minute}`, day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(String(parts.weekday)) + 1;
-    const minute = `${parts.year}-${parts.month}-${parts.day} ${at}`;
-    if (minute === this.#lastTick) return;
-    this.#lastTick = minute;
-    const entry = this.#doc.schedule.find(item => item.at === at && item.days.includes(day));
-    if (!entry) return;
+    const format = new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit" });
+    const local = (ms: number): { minute: string; at: string; day: number } => {
+      const parts = Object.fromEntries(format.formatToParts(new Date(ms)).map(part => [part.type, part.value]));
+      const at = `${parts.hour}:${parts.minute}`;
+      return { minute: `${parts.year}-${parts.month}-${parts.day} ${at}`, at, day: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(String(parts.weekday)) + 1 };
+    };
+    const entryAt = (ms: number): ScheduleEntry | undefined => {
+      const here = local(ms), before = local(ms - 60_000).at;
+      return this.#doc.schedule.find(item => item.days.includes(here.day) && (item.at === here.at || (before < item.at && item.at < here.at)));
+    };
+    const thisMinute = now - (now % 60_000);
+    const window = (this.#o.catchUpMin ?? 0) * 60_000;
+    if (window > 0) {
+      let slot = previous === undefined ? thisMinute - window : Math.max(previous - (previous % 60_000) + 60_000, thisMinute - window);
+      let missed: { entry: ScheduleEntry; at: number } | undefined;
+      for (; slot < thisMinute; slot += 60_000) { const entry = entryAt(slot); if (entry) missed = { entry, at: slot }; }
+      if (missed && missed.at > this.#changedMs) this.#scheduled(missed.entry, "applied late");
+    }
+    const here = local(now);
+    if (here.minute === this.#lastTick) return;
+    this.#lastTick = here.minute;
+    const entry = entryAt(thisMinute);
+    if (entry) this.#scheduled(entry);
+  }
+
+  #scheduled(entry: ScheduleEntry, late?: string): void {
     const plan = this.plan(entry.mode);
     if (plan.kind === "noop") return;
     if (plan.empty) { this.#o.report?.({ applied: false, mode: entry.mode, reason: "no_zones_assigned" }); return; }
     if (plan.lowers && !this.#o.scheduleMayLower()) { this.#o.report?.({ applied: false, mode: entry.mode, reason: "would_defend_less" }); return; }
     this.apply(entry.mode, { by: "schedule" });
-    this.#o.report?.({ applied: true, mode: entry.mode });
+    this.#o.report?.({ applied: true, mode: entry.mode, ...(late ? { reason: late } : {}) });
   }
 
   /** Writes the mode in force. A disk that is full or read only never stops arming or disarming: it is said, and the next change writes again. */
@@ -409,7 +443,7 @@ export class ArmingModes {
   #save(): void {
     const temporary = `${this.#o.file}.tmp`;
     fs.mkdirSync(path.dirname(this.#o.file), { recursive: true });
-    fs.writeFileSync(temporary, JSON.stringify({ schema: 1, ...this.#doc, current: this.#current }, null, 2), { mode: 0o600 });
+    fs.writeFileSync(temporary, JSON.stringify({ schema: 1, ...this.#doc, current: this.#current, changed_at_ms: this.#changedMs }, null, 2), { mode: 0o600 });
     durableRename(temporary, this.#o.file);
   }
 }

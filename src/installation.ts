@@ -13,11 +13,16 @@ import { isLoopbackHostName, isLoopbackUrl } from "./devices/registry.js";
 import { cameraPublic, parseCameraInput, type CameraConnection } from "./cameras/model.js";
 import type { AppContext } from "./context.js";
 import { parseRules } from "./rules.js";
+import { parseArmingModes } from "./arming_modes.js";
+import { parseProfileList } from "./arm_profiles.js";
+import { parseNoticeChanges } from "./notices.js";
+import { parseSheddingSettings } from "./load_shedding.js";
+import { lowers, type SecuritySettingKey } from "./security_settings.js";
 import { SiteConflict, SiteInvalid } from "./site.js";
 
 export const INSTALLATION_FORMAT = "armor-installation";
 export const INSTALLATION_VERSION = 1;
-export const PARTS = ["cameras", "site", "electrical", "network", "alarm_design", "solar_design", "rules", "automations", "devices", "solar_devices", "energy_alarms", "users"] as const;
+export const PARTS = ["cameras", "site", "electrical", "network", "alarm_design", "solar_design", "rules", "automations", "devices", "solar_devices", "energy_alarms", "arming_modes", "arm_profiles", "notices", "load_shedding", "security_settings", "users"] as const;
 export type Part = (typeof PARTS)[number];
 
 export type InstallationBundle = {
@@ -67,6 +72,11 @@ export function buildBundle(context: AppContext, by: string): InstallationBundle
     devices: context.devices.list().map(device => stripSecrets(device as unknown as Record<string, unknown>, ["state", "online", "last_seen", "created_at"])),
     solar_devices: context.solarRegistry.list(),
     energy_alarms: context.energyAlarms.get(),
+    arming_modes: (({ modes, schedule, panel_map }) => ({ modes, schedule, ...(panel_map ? { panel_map } : {}) }))(context.armingModes.get()),
+    arm_profiles: context.armProfiles.get().profiles,
+    notices: context.notices.settings(),
+    load_shedding: context.loadShedding.status().settings,
+    security_settings: context.securitySettings.stored,
     users: context.users.list().map(user => ({ username: user.username, role: user.role })),
   };
   return { format: INSTALLATION_FORMAT, version: INSTALLATION_VERSION, exported_at: new Date().toISOString(), exported_by: by.slice(0, 60), parts };
@@ -86,6 +96,20 @@ export function parseBundle(value: unknown): InstallationBundle | null {
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The security options of a file that may be taken over: those that differ and do not lower the security of this server. A file never loosens anything. */
+function safeOptions(context: AppContext, content: unknown): { take: Array<[SecuritySettingKey, unknown]>; left: string[] } {
+  if (!isRecord(content)) throw new Error("not a list of options");
+  const now = context.securitySettings.stored as unknown as Record<string, unknown>;
+  const take: Array<[SecuritySettingKey, unknown]> = [], left: string[] = [];
+  for (const [key, value] of Object.entries(content)) {
+    if (!(key in now) || now[key] === value) continue;
+    if (lowers(key as SecuritySettingKey, now[key], value)) left.push(key);
+    else take.push([key as SecuritySettingKey, value]);
+  }
+  return { take, left };
+}
+const leftAlone = (left: string[]): string => (left.length ? `; ${left.length} that would lower the security left as they are (${left.slice(0, 6).join(", ")}${left.length > 6 ? ", ..." : ""})` : "");
 
 /** Applies the parts of `bundle` that were asked for (all of them when `wanted` is empty). */
 export function applyBundle(context: AppContext, bundle: InstallationBundle, wanted: readonly string[], by: string): ImportReport {
@@ -181,6 +205,17 @@ export function applyBundle(context: AppContext, bundle: InstallationBundle, wan
           report.applied.energy_alarms = "replaced";
           break;
         }
+        case "arming_modes": context.armingModes.replace(content, context.armingModes.get().revision, by); report.applied.arming_modes = "replaced"; break;
+        case "arm_profiles": context.armProfiles.replace(content, context.armProfiles.get().revision, by); report.applied.arm_profiles = "replaced"; break;
+        case "notices": context.notices.update(content); report.applied.notices = "replaced"; break;
+        case "load_shedding": context.loadShedding.configure(content); report.applied.load_shedding = "replaced"; break;
+        case "security_settings": {
+          const { take, left } = safeOptions(context, content);
+          let taken = 0;
+          for (const [key, value] of take) { try { context.securitySettings.update({ [key]: value }); taken += 1; } catch { left.push(key); } }
+          report.applied.security_settings = `${taken} changed${leftAlone(left)}`;
+          break;
+        }
         case "users": report.skipped.users = "kept for the record: users are not imported (an administrator makes them again, with their own passwords)"; break;
       }
     } catch (error) {
@@ -242,6 +277,11 @@ export function previewBundle(context: AppContext, bundle: InstallationBundle, w
           report.applied.solar_devices = listLine(content, new Set(context.solarRegistry.list().map(item => `${item.node_id}/${item.device}`)), item => (text(item.node_id) && text(item.device) ? `${String(item.node_id)}/${String(item.device)}` : undefined));
           break;
         case "energy_alarms": report.applied.energy_alarms = "would be replaced (checked when it is saved)"; break;
+        case "arming_modes": parseArmingModes(content); report.applied.arming_modes = "would be replaced"; break;
+        case "arm_profiles": parseProfileList(content); report.applied.arm_profiles = "would be replaced"; break;
+        case "notices": parseNoticeChanges(content, context.notices.settings()); report.applied.notices = "would be replaced"; break;
+        case "load_shedding": parseSheddingSettings(content); report.applied.load_shedding = "would be replaced"; break;
+        case "security_settings": { const { take, left } = safeOptions(context, content); report.applied.security_settings = `would change ${take.length}${leftAlone(left)}`; break; }
         case "users": report.skipped.users = "kept for the record: users are not imported (an administrator makes them again, with their own passwords)"; break;
       }
     } catch (error) {

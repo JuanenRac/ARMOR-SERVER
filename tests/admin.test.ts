@@ -339,11 +339,11 @@ test("the two switches of the broker rules are off until an administrator turns 
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "admin.acl_relays": true })).status, 200);
 
     assert.equal((await relays("bogus", { state: "on" })).status, 404);
-    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "maybe", confirm: true, confirm_text: "bat-1" }, "123456")).body, { error: "invalid_state" });
-    assert.deepEqual((await relays("battery-write", { node: "Bad Node", state: "on", confirm: true, confirm_text: "Bad Node" }, "123456")).body, { error: "invalid_node_id" });
-    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "on" }, "123456")).body, { error: "confirmation_required" });
-    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "on", confirm: true, confirm_text: "bat-2" }, "123456")).body, { error: "confirmation_mismatch" });
-    assert.deepEqual((await relays("alarm-state-relay", { state: "on", confirm: true, confirm_text: "bat-1" }, "123456")).body, { error: "confirmation_mismatch" });
+    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "maybe", confirm: true, confirm_text: "bat-1" }, "123456")).body, { error: "invalid_state", code: "invalid_state" });
+    assert.deepEqual((await relays("battery-write", { node: "Bad Node", state: "on", confirm: true, confirm_text: "Bad Node" }, "123456")).body, { error: "invalid_node_id", code: "invalid_node_id" });
+    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "on" }, "123456")).body, { error: "confirmation_required", code: "confirmation_required" });
+    assert.deepEqual((await relays("battery-write", { node: "bat-1", state: "on", confirm: true, confirm_text: "bat-2" }, "123456")).body, { error: "confirmation_mismatch", code: "confirmation_mismatch" });
+    assert.deepEqual((await relays("alarm-state-relay", { state: "on", confirm: true, confirm_text: "bat-1" }, "123456")).body, { error: "confirmation_mismatch", code: "confirmation_mismatch" });
     assert.equal(agent.seen.some(item => item.url.includes("relays/")), false, "no refusal here reaches the agent");
 
     const status = await call(running, cookie, "GET", "/api/v1/admin/mqtt/relays");
@@ -375,10 +375,10 @@ test("the orders for the local authority of the LAN are off until the option is 
     assert.deepEqual((await call(running, cookie, "GET", "/api/v1/admin/lan-ca")).body, { enabled: false });
     assert.deepEqual([(await order(good, "123456")).body.error, agent.seen.some(item => item.url.includes("lan-ca"))], ["lan_ca_disabled", false], "off: the agent is not even asked");
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "network.lan_ca": true })).status, 200);
-    assert.deepEqual((await order({ ...good, action: "burn" }, "123456")).body, { error: "invalid_action" });
-    assert.deepEqual((await order({ ...good, ip: "192.168.0.1; id" }, "123456")).body, { error: "invalid_ip" });
-    assert.deepEqual((await order({ ...good, confirm: false }, "123456")).body, { error: "confirmation_required" });
-    assert.deepEqual((await order({ ...good, confirm_text: "other" }, "123456")).body, { error: "confirmation_mismatch" });
+    assert.deepEqual((await order({ ...good, action: "burn" }, "123456")).body, { error: "invalid_action", code: "invalid_action" });
+    assert.deepEqual((await order({ ...good, ip: "192.168.0.1; id" }, "123456")).body, { error: "invalid_ip", code: "invalid_ip" });
+    assert.deepEqual((await order({ ...good, confirm: false }, "123456")).body, { error: "confirmation_required", code: "confirmation_required" });
+    assert.deepEqual((await order({ ...good, confirm_text: "other" }, "123456")).body, { error: "confirmation_mismatch", code: "confirmation_mismatch" });
     assert.equal(agent.seen.some(item => item.url.includes("lan-ca")), false, "no refusal here reaches the agent");
     const status = await call(running, cookie, "GET", "/api/v1/admin/lan-ca");
     assert.deepEqual([status.body.enabled, status.body.expiring, status.body.renew_days], [true, ["certificate"], 30]);
@@ -401,9 +401,9 @@ test("the field-http switch of the firewall is off until the option is on, then 
     assert.deepEqual((await call(running, cookie, "GET", "/api/v1/admin/firewall")).body, { enabled: false });
     assert.deepEqual([(await change({ state: "on", confirm: true, confirm_text: "field-http" }, "123456")).body.error, agent.seen.some(item => item.url.includes("firewall"))], ["field_http_disabled", false], "off: the agent is not even asked");
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "admin.field_http": true })).status, 200);
-    assert.deepEqual((await change({ state: "maybe", confirm: true, confirm_text: "field-http" }, "123456")).body, { error: "invalid_state" });
-    assert.deepEqual((await change({ state: "on" }, "123456")).body, { error: "confirmation_required" });
-    assert.deepEqual((await change({ state: "on", confirm: true, confirm_text: "other" }, "123456")).body, { error: "confirmation_mismatch" });
+    assert.deepEqual((await change({ state: "maybe", confirm: true, confirm_text: "field-http" }, "123456")).body, { error: "invalid_state", code: "invalid_state" });
+    assert.deepEqual((await change({ state: "on" }, "123456")).body, { error: "confirmation_required", code: "confirmation_required" });
+    assert.deepEqual((await change({ state: "on", confirm: true, confirm_text: "other" }, "123456")).body, { error: "confirmation_mismatch", code: "confirmation_mismatch" });
     assert.equal(agent.seen.some(item => item.url.includes("firewall")), false, "no refusal here reaches the agent");
     const status = await call(running, cookie, "GET", "/api/v1/admin/firewall");
     assert.deepEqual([status.body.enabled, status.body.installed, status.body.field_http, status.body.approval], [true, true, false, "totp"]);
@@ -433,9 +433,9 @@ test("with admin.require_masked_agent off an agent that does not hide the secret
     assert.doesNotMatch(String(open.body.content), /hunter2/, "this server hides the secrets itself when the agent does not");
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "admin.require_masked_agent": true })).status, 200);
     const refused = await call(running, cookie, "GET", "/api/v1/admin/files/server.env");
-    assert.deepEqual([refused.status, refused.body], [409, { error: "agent_not_masking" }], "no content and no secret is relayed");
+    assert.deepEqual([refused.status, refused.body], [409, { error: "agent_not_masking", code: "agent_not_masking" }], "no content and no secret is relayed");
     const before = old.seen.filter(item => item.method === "PUT").length;
-    assert.deepEqual((await call(running, cookie, "PUT", "/api/v1/admin/files/server.env", { content: `ARMOR_PORT=19090\nARMOR_STUDIO_PASSWORD=${MASK}\n` })).body, { error: "agent_not_masking" });
+    assert.deepEqual((await call(running, cookie, "PUT", "/api/v1/admin/files/server.env", { content: `ARMOR_PORT=19090\nARMOR_STUDIO_PASSWORD=${MASK}\n` })).body, { error: "agent_not_masking", code: "agent_not_masking" });
     assert.equal(old.seen.filter(item => item.method === "PUT").length, before, "nothing is saved through an agent that would hand the originals to this server");
     assert.equal((await call(running, cookie, "GET", "/api/v1/admin/files/mosquitto.conf")).status, 200, "a file with no secrets is still read");
     const audit = fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8");

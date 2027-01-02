@@ -151,7 +151,8 @@ export class ArmorStore {
     const node = this.#evaluated({
       node_id: message.node_id, online: previous?.online ?? true, timestamp_ms: message.timestamp_ms, lux: message.lux,
       target_count: counted, targets: views, alert_level: previous?.alert_level ?? "normal", received_at_ms: now,
-      status: "online", high_since_ms: previous?.high_since_ms ?? null,
+      // Telemetry that was still on its way when a node was said to be gone does not bring it back: only a heartbeat does (or the two would alternate for every message).
+      status: previous?.online === false ? "offline" : "online", high_since_ms: previous?.high_since_ms ?? null,
     }, counted, now);
     return this.#store(node, previous);
   }

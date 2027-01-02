@@ -242,7 +242,7 @@ test("the summary: what is not set up, what fails and what is not a report are n
       const answer = await ask(running, `${ROUTES.summary}?date=2026-03-05`, { cookie: admin });
       assert.equal(answer.status, item.status, item.name);
       const text = await answer.text();
-      assert.deepEqual(JSON.parse(text), { error: item.error }, item.name);
+      assert.deepEqual(JSON.parse(text), { error: item.error, code: item.error }, item.name);
       assert.doesNotMatch(text, /\/home|secret|armor-vision-policy/, item.name);
     } finally { await running.stop(); }
   }
@@ -304,7 +304,7 @@ test("the heat map: what is not set up, not this machine, unreachable, or not a 
       const answer = await ask(running, `${ROUTES.heatmap}${item.query ?? ""}`, { cookie: admin });
       assert.equal(answer.status, item.status, item.name);
       const text = await answer.text();
-      assert.deepEqual(JSON.parse(text), { error: item.error }, item.name);
+      assert.deepEqual(JSON.parse(text), { error: item.error, code: item.error }, item.name);
       assert.doesNotMatch(text, /\/home|ana/, item.name);
       if (item.asked === false) assert.deepEqual(service.calls, [], `${item.name}: the request never left`);
     } finally { await running.stop(); }

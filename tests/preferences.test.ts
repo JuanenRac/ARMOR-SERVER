@@ -78,7 +78,7 @@ test("over HTTP: no session, no preferences; a signed-in person reads and writes
     assert.deepEqual(await (await put({ language: "it", theme: "Night" })).json(), { language: "it", theme: "Night" });
     const refused = await put({ language: "Italian" });
     assert.equal(refused.status, 400);
-    assert.deepEqual(await refused.json(), { error: "invalid_language" });
+    assert.deepEqual(await refused.json(), { error: "invalid_language", code: "invalid_language" });
     assert.deepEqual(await (await put({})).json(), { language: "it", theme: "Night" }, "an empty body changes nothing");
     assert.deepEqual(await (await fetch(`${running.base}/api/v1/preferences`, { headers })).json(), { language: "it", theme: "Night" });
   } finally { await running.stop(); }

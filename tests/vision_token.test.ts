@@ -80,7 +80,7 @@ test("a service that does not accept the token is a 502 that says nothing, and t
     const answer = await fetch(`${running.base}/api/v1/vision/heatmap`, { headers: { cookie: admin } });
     assert.equal(answer.status, 502);
     const text = await answer.text();
-    assert.deepEqual(JSON.parse(text), { error: "heatmap_failed" });
+    assert.deepEqual(JSON.parse(text), { error: "heatmap_failed", code: "heatmap_failed" });
     assert.doesNotMatch(text, new RegExp(TOKEN));
     // an address that is not this machine while the remote switch is off: nothing leaves, so the token does not either
     assert.equal((await set({ "vision.service_url": "http://192.168.0.50:8765" })).status, 200);

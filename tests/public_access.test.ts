@@ -62,7 +62,7 @@ test("by default a request that reaches the port from outside the house is refus
   try {
     const refused = await fetch(`${outside.base}/api/v1/studio/session`);
     assert.equal(refused.status, 403);
-    assert.deepEqual(await refused.json(), { error: "public_access_off" });
+    assert.deepEqual(await refused.json(), { error: "public_access_off", code: "public_access_off" });
   } finally { await outside.stop(); }
   const inside = await startServer(outsideEnv(tempDir(), { ARMOR_LOCAL_NETWORKS: "127.0.0.0/8" }));
   try { assert.equal((await fetch(`${inside.base}/api/v1/studio/session`)).status, 200); } finally { await inside.stop(); }

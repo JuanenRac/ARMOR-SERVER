@@ -116,7 +116,7 @@ test("the checks of the command route", async () => {
   const refused = await startServer({ ARMOR_VOICE_URL: wrongToken.url, ARMOR_VOICE_TOKEN: "w".repeat(32) });
   try {
     const cookie = await studioCookie(refused.base);
-    assert.deepEqual((await call(refused, cookie, "POST", "/api/v1/voice/command", { text: "status" })).body, { error: "voice_refused_the_token" });
+    assert.deepEqual((await call(refused, cookie, "POST", "/api/v1/voice/command", { text: "status" })).body, { error: "voice_refused_the_token", code: "voice_refused_the_token" });
   } finally { await refused.stop(); await wrongToken.close(); }
 });
 
@@ -125,7 +125,7 @@ test("without a voice gateway, or with one that does not answer, the commands sa
   try {
     const cookie = await studioCookie(none.base);
     assert.deepEqual((await call(none, cookie, "GET", "/api/v1/voice/status")).body, { available: false });
-    assert.deepEqual((await call(none, cookie, "POST", "/api/v1/voice/command", { text: "status" })).body, { error: "voice_unavailable" });
+    assert.deepEqual((await call(none, cookie, "POST", "/api/v1/voice/command", { text: "status" })).body, { error: "voice_unavailable", code: "voice_unavailable" });
   } finally { await none.stop(); }
   const down = await startServer({ ARMOR_VOICE_URL: "http://127.0.0.1:9", ARMOR_VOICE_TOKEN: TOKEN });
   try {

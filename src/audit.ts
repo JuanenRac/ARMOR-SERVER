@@ -6,6 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 export type AuditEvent = {
   action: string;
@@ -19,6 +20,52 @@ export type AuditLog = { record(event: AuditEvent): void };
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const KEPT_FILES = 3;
+const oldestFirst = (file: string): string[] => [...Array.from({ length: KEPT_FILES }, (_unused, index) => `${file}.${KEPT_FILES - index}`), file];
+
+/** What the next line says about this one: a changed or removed line no longer matches what follows it. */
+const hashOf = (line: string): string => createHash("sha256").update(line).digest("hex").slice(0, 32);
+
+const parsedLine = (line: string): Record<string, unknown> | undefined => {
+  try { const value = JSON.parse(line) as unknown; return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined; } catch { return undefined; }
+};
+
+/** The last complete line kept, to chain the next one to it; "" when there is none. */
+function lastLine(file: string): string {
+  for (const name of oldestFirst(file).reverse()) {
+    let lines: string[];
+    try { lines = fs.readFileSync(name, "utf8").split("\n"); } catch { continue; }
+    for (let index = lines.length - 1; index >= 0; index -= 1) if (lines[index] && parsedLine(lines[index]!)) return lines[index]!;
+  }
+  return "";
+}
+
+export type ChainCheck = { ok: boolean; checked: number; torn: number; broken?: { file: string; line: number } };
+
+/**
+ * Follows the chain from the oldest file kept to the newest. Lines written before the chain existed (or while it was off and before it started) are accepted; after the first chained line
+ * every line must carry the hash of the one before. A line cut by a power cut is counted as torn and skipped. What was taken from the end of the trail cannot be noticed from the trail alone.
+ */
+export function verifyAuditChain(dataDir: string): ChainCheck {
+  const file = path.join(dataDir, "audit.log");
+  let previous: string | undefined, chained = false, checked = 0, torn = 0;
+  for (const name of oldestFirst(file)) {
+    let text: string;
+    try { text = fs.readFileSync(name, "utf8"); } catch { continue; }
+    const lines = text.split("\n");
+    for (let index = 0; index < lines.length; index += 1) {
+      const raw = lines[index]!;
+      if (!raw) continue;
+      const entry = parsedLine(raw);
+      if (!entry) { torn += 1; continue; }
+      if (typeof entry.prev === "string") {
+        if (previous !== undefined && entry.prev !== hashOf(previous)) return { ok: false, checked, torn, broken: { file: path.basename(name), line: index + 1 } };
+        chained = true;
+      } else if (chained) return { ok: false, checked, torn, broken: { file: path.basename(name), line: index + 1 } };
+      previous = raw; checked += 1;
+    }
+  }
+  return { ok: true, checked, torn };
+}
 
 /** Remove anything that looks like credentials from free text before it is stored. */
 export function scrub(text: string): string {
@@ -28,8 +75,9 @@ export function scrub(text: string): string {
     .slice(0, 300);
 }
 
-export function createAuditLog(dataDir: string, sink: (line: string) => void = line => console.info(line), now: () => Date = () => new Date()): AuditLog {
+export function createAuditLog(dataDir: string, sink: (line: string) => void = line => console.info(line), now: () => Date = () => new Date(), chain = true): AuditLog {
   const file = path.join(dataDir, "audit.log");
+  let last: string | undefined;
   const rotate = (): void => {
     try {
       if (fs.statSync(file).size < MAX_BYTES) return;
@@ -65,14 +113,16 @@ export function createAuditLog(dataDir: string, sink: (line: string) => void = l
         ...(event.target ? { target: scrub(event.target) } : {}),
         ...(event.detail ? { detail: scrub(event.detail) } : {}),
       };
-      const line = JSON.stringify(entry);
-      sink(`ARMOR_AUDIT ${line}`);
+      sink(`ARMOR_AUDIT ${JSON.stringify(entry)}`);
       try {
         fs.mkdirSync(dataDir, { recursive: true });
+        if (chain) last ??= lastLine(file);
+        const line = JSON.stringify(chain ? { ...entry, prev: last ? hashOf(last) : "" } : entry);
         rotate();
         append((checked || !torn() ? "" : "\n") + line + "\n");
         checked = true;
-      } catch { checked = false; /* Auditing must never break the request it describes. */ }
+        last = line;
+      } catch { checked = false; last = undefined; /* Auditing must never break the request it describes. */ }
     },
   };
 }

@@ -155,7 +155,7 @@ test("a gateway that answers something that is not a voice reply is a 502 in bin
   try {
     const asked = buildVoiceTurnRequest(PCM, { ...META, reply_audio: "binary" });
     const bad = await post(running.base, asked.body, asked.contentType);
-    assert.deepEqual([bad.status, await bad.json()], [502, { error: "voice_bad_reply" }]);
+    assert.deepEqual([bad.status, await bad.json()], [502, { error: "voice_bad_reply", code: "voice_bad_reply" }]);
     next = { status: 422, body: { error: "unsupported language" } };
     const refused = await post(running.base, asked.body, asked.contentType);
     assert.deepEqual([refused.status, await refused.json()], [422, { error: "unsupported language" }], "the gateway's own refusal is handed on");
@@ -202,7 +202,7 @@ test("the limits are settings of the server and are checked", async () => {
     const fits = buildVoiceTurnRequest(Buffer.alloc(3200), META), over = buildVoiceTurnRequest(Buffer.alloc(3202), META);
     assert.equal((await post(running.base, fits.body, fits.contentType)).status, 200);
     const refused = await post(running.base, over.body, over.contentType);
-    assert.deepEqual([refused.status, await refused.json()], [413, { error: "audio_too_large" }]);
+    assert.deepEqual([refused.status, await refused.json()], [413, { error: "audio_too_large", code: "audio_too_large" }]);
     assert.equal((await post(running.base, Buffer.alloc(3202), "audio/L16;rate=16000")).status, 413, "the same limit for the older request");
   } finally { await running.stop(); await fake.close(); }
 });
@@ -216,7 +216,7 @@ test("the option voice.multipart_turn is on by default and, off, a multipart tur
     assert.equal((await post(running.base, good.body, good.contentType)).status, 200);
     running.app.context.securitySettings.update({ "voice.multipart_turn": false });
     const refused = await post(running.base, good.body, good.contentType);
-    assert.deepEqual([refused.status, await refused.json()], [415, { error: "multipart_turn_disabled" }]);
+    assert.deepEqual([refused.status, await refused.json()], [415, { error: "multipart_turn_disabled", code: "multipart_turn_disabled" }]);
     assert.equal((await post(running.base, PCM, "audio/L16;rate=16000")).status, 200);
     running.app.context.securitySettings.update({ "voice.multipart_turn": true });
     assert.equal((await post(running.base, good.body, good.contentType)).status, 200);
@@ -284,7 +284,7 @@ test("the microphone of a phone: off by default, then a signed-in operator speak
     assert.equal((await speak({ "X-Armor-Voice-Token": TOKEN })).status, 401);
     const cookie = await studioCookie(running.base);
     const asked = await speak({ cookie });
-    assert.deepEqual([asked.status, await asked.json()], [403, { error: "mobile_voice_disabled" }]);
+    assert.deepEqual([asked.status, await asked.json()], [403, { error: "mobile_voice_disabled", code: "mobile_voice_disabled" }]);
     assert.equal(fake.seen.length, 0, "nothing reached the gateway while the option was off");
     // turned on by an administrator
     assert.equal((await fetch(`${running.base}/api/v1/security/settings`, { method: "PUT", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify({ "voice.mobile_turn": true }) })).status, 200);

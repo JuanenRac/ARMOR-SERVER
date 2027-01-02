@@ -64,6 +64,7 @@ export function auditBetween(dataDir: string, fromMs: number, toMs: number, cap 
       let parsed: Record<string, unknown>;
       try { parsed = JSON.parse(raw) as Record<string, unknown>; } catch { unreadable += 1; continue; }
       if (typeof parsed.at !== "string") continue;
+      delete parsed.prev;
       if (oldest === null) oldest = parsed.at;
       const time = Date.parse(parsed.at);
       if (time < fromMs || time > toMs) continue;
