@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-TypeScript-3178c6.svg" alt="Language">
   <img src="https://img.shields.io/badge/Runtime-Node%2022%2B-43853d.svg" alt="Runtime">
   <img src="https://img.shields.io/badge/Tests-1710%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.8.4.9-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.8.5.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
@@ -42,12 +42,12 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| 版本 | `0.8.4.9` |
+| 版本 | `0.8.5.0` |
 | 成熟度 | 成熟 |
 | 角色 | 家族的中央安全协调器：节点、报警、设备、能源、摄像头、网络 |
 | 技术栈 | Node.js 22+, TypeScript, Express 5, MQTT, WebSocket, FFmpeg |
 | 测试 | 1710 项（`npm test`：单元与完整 HTTP 集成） |
-| 契约 | 305 条 HTTP 路径、390 个操作（OpenAPI 在 ARMOR-COMMON 中），路由表见 `docs/ROUTES.md` |
+| 契约 | 307 条 HTTP 路径、393 个操作（OpenAPI 在 ARMOR-COMMON 中），路由表见 `docs/ROUTES.md` |
 | 监听地址 | `127.0.0.1:18080`（`ARMOR_HOST`、`ARMOR_PORT`） |
 | 运行位置 | CM5 测试台（作为服务，见 ARMOR-DEVOPS）或任何装有 Node.js 的计算机 |
 | 真实硬件 | CM5 测试台：真实 MQTT 代理、真实 IP 摄像头、真实雷达与太阳能节点、Studio、Android 应用以及语音和观察服务 |
@@ -156,17 +156,17 @@ flowchart LR
 | 洪泛 API | 通常每分钟 240 个请求（节点 POST 有单独的每分钟 6000 额度）；JSON 请求体 64 kB（安装文件 9 MB） |
 | 伪造或格式错误的节点消息 | 由 `src/contracts.ts` 的解析器在边界检查，并用 ARMOR-COMMON 的共享向量测试：最多 15 条轨迹，照度至多 200 000，节点 ID 由字母、数字、`_` 和 `-` 组成；每个节点有由共享令牌派生的令牌，另有严格模式（`ARMOR_INGEST_STRICT=1`） |
 | 来自屋外的会话 | 第二因素（`ARMOR_TOTP_REQUIRED`：off、remote、always）、可做事项的策略（`ARMOR_REMOTE_POLICY`：full、operate、view）、关键操作前重新验证身份（默认 5 分钟）以及从新地点登录时的提醒 |
-| 被当作开放代理的节点面板 | 地址从不取自请求；HTTPS 固定到节点证书的 SHA-256 指纹；开启 `panel.separate_origin`（默认关闭）后，面板由第二个源（`ARMOR_PANEL_PORT`、`ARMOR_PANEL_ORIGIN`）提供，凭只能使用一次、有效期 30 秒的票据进入，API 会拒绝来自该源的任何请求。目前只在自动化测试中运行过，尚未在真实服务器上试过 |
+| 被当作开放代理的节点面板 | 地址从不取自请求；HTTPS 固定到节点证书的 SHA-256 指纹；`panel.separate_origin`（默认开启）开启时，面板由第二个源（`ARMOR_PANEL_PORT`、`ARMOR_PANEL_ORIGIN`）提供，凭只能使用一次、有效期 30 秒的票据进入，API 会拒绝来自该源的任何请求。目前只在自动化测试中运行过，尚未在真实服务器上试过 |
 | 语音：未确认就静音、超长文本、超大音频 | 策略 `voice.silence_confirmation`（off、pin、double_turn、challenge）随每个轮次发送；确认与本人绑定；200 个字符、8 种语言、每分钟 30 个请求；音频最多 480 000 字节，回复最多 200 000 字节 |
 | 误操作的危险写入 | 除非设置 `ARMOR_BATTERY_WRITE=1`、`ARMOR_ELECTRICAL_SWITCHING=1` 或 `ARMOR_ALARM_COMMANDS=1`，否则关闭；启动时给出警告 |
 
-**Studio 中的开关。** 可调的保护措施是保存在 `security-settings.json`（权限 0600，原子写入）中的 108 项设置，每项都有保守的默认值，调低任何一项都会写入审计。其中一部分：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max` 和 `reports.requests_per_minute`。
+**Studio 中的开关。** 可调的保护措施是保存在 `security-settings.json`（权限 0600，原子写入）中的 108 项设置，每项都有保守的默认值，调低任何一项都会写入审计。其中一部分：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`client.trusted_devices`、`client.trusted_session_h`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max` 和 `reports.requests_per_minute`。
 
 **它绝不会：** 返回摄像头密码、保存所说的话（只保留命令及其结果），或把 PIN、令牌或 Cookie 写进日志。没有独立的安全审查。
 
 ## 🔌 接口
 
-路由表（`docs/ROUTES.md`，由代码生成）列出每条路由及可调用者；ARMOR-COMMON 的 OpenAPI 文件描述了 305 条路径和 390 个操作，缺少任何路由时测试会失败。最重要的几条：
+路由表（`docs/ROUTES.md`，由代码生成）列出每条路由及可调用者；ARMOR-COMMON 的 OpenAPI 文件描述了 307 条路径和 393 个操作，缺少任何路由时测试会失败。最重要的几条：
 
 | 路由 | 认证 | 作用 |
 |---|---|---|
@@ -209,7 +209,7 @@ flowchart LR
 | `ARMOR_ALARM_COMMANDS`  `ARMOR_BATTERY_WRITE`  `ARMOR_ELECTRICAL_SWITCHING`  `ARMOR_INGEST_STRICT`  `ARMOR_CONTROL_DISARM` | 0 | 危险写入与严格模式，全部关闭 |
 | `ARMOR_COOKIE_SECURE`  `ARMOR_STUDIO_ORIGIN` | - | 在 TLS 之后设为 `1`；Studio 的来源 |
 | `ARMOR_STRICT_ROUTES` | off | 严格按书写形式匹配路由：大小写不同或路径末尾带斜杠时返回 404（关闭时 Express 两者都接受） |
-| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | `panel.separate_origin` 开启期间提供节点面板的第二个源的端口和公开地址（0 = 服务器端口加一；在代理之后或使用其他名称时需要该地址） |
+| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | `panel.separate_origin` 开启期间提供节点面板的第二个源的端口和公开地址（0 = 服务器端口加二；在代理之后或使用其他名称时需要该地址） |
 
 * 必填：`ARMOR_INGEST_TOKEN` 和 `ARMOR_CONTROL_TOKEN`（24 个字符以上，彼此不同），以及 `ARMOR_STUDIO_USERNAME` / `ARMOR_STUDIO_PASSWORD`（第一位管理员）。
 * 常用：`ARMOR_HOST` / `ARMOR_PORT`、`ARMOR_DATA_DIR`、`ARMOR_FFMPEG_PATH`（实时视频和抓拍）、`ARMOR_MQTT_URL`、`ARMOR_MQTT_CA_FILE`、`ARMOR_STUDIO_ORIGIN`、`ARMOR_NODE_STALE_AFTER_S`、`ARMOR_CAMERA_CHECK_S`、`ARMOR_ALERT_DWELL_MS`、`ARMOR_ALERT_WEBHOOK_URL` 和 `ARMOR_COOKIE_SECURE`（在 TLS 之后设为 `1`）。
