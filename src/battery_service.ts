@@ -13,6 +13,7 @@ import type { SolarServiceCommand, SolarServiceResult, SolarServiceState } from 
 import { checkMessage } from "./armor-parsers.js";
 import type { AuditLog } from "./audit.js";
 import { durableRename, keepBackup, readKept } from "./durable.js";
+import { CLOCK_AHEAD_MS } from "./mqtt.js";
 
 /** The reserved prefix of the keys the owner makes up for a battery that prints no readable serial number (ANT, CAN, Turbo Energy); no real serial may start with it, in any case. The same rule as ARMOR-COMMON. */
 export const SYNTHETIC_SERIAL_PREFIX = "SYN-";
@@ -426,7 +427,9 @@ export class BatteryService {
   handleState(state: SolarServiceState, node: string): void {
     const key = BatteryService.#key(node, state.device);
     const before = this.#sessions.get(key);
-    if (before && before.session_id === state.session_id && (this.#stamp.get(key) ?? 0) > state.timestamp_ms) return;   // an old state that came late
+    const last = this.#stamp.get(key) ?? 0;
+    // an old state that came late; a kept time from the future (a clock that ran ahead) does not shut the node out
+    if (before && before.session_id === state.session_id && last > state.timestamp_ms && last <= this.#now() + CLOCK_AHEAD_MS) return;
     this.#stamp.set(key, state.timestamp_ms);
     const now = this.#now();
     const session: ServiceSession = {

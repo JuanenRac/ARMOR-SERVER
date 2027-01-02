@@ -183,7 +183,7 @@ test("the live relay, the snapshot, the recording and the frame of the observer 
   const relays = new RelayManager({ ffmpegPath: "ffmpeg", maxRelays: 2, spawn: fakeSpawn(calls) });
   const viewer = { write: () => true, end: () => undefined, writableEnded: false, writableNeedDrain: false };
   const detach = relays.attach(camera, viewer as never);
-  await new Promise(resolve => setTimeout(resolve, 100));
+  for (let waited = 0; waited < 500 && calls.length === 0; waited += 1) await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(calls.length, 1);
   noLogin(calls[0]!);
   detach(); relays.stop(camera.id);

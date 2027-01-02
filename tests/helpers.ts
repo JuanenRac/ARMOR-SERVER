@@ -2,6 +2,7 @@
 // GPL-3.0-or-later - see LICENSE
 import fs from "node:fs";
 import os from "node:os";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { createArmorApp, type ArmorApp } from "../src/app.js";
 import type { ContextOverrides } from "../src/context.js";
@@ -58,3 +59,6 @@ export async function studioCookie(base: string): Promise<string> {
   if (response.status !== 201) throw new Error(`login returned ${response.status}`);
   return (response.headers.getSetCookie()[0] ?? "").split(";")[0];
 }
+
+/** The reason to skip a test that makes its own certificate on a machine without openssl; false where it is there. */
+export const noOpenssl: string | false = (() => { try { execFileSync("openssl", ["version"], { stdio: "ignore", windowsHide: true }); return false; } catch { return "openssl is not available"; } })();

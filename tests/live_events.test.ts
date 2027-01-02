@@ -87,7 +87,9 @@ test("an alarm, a design and a solar reading reach a console of the live channel
     assert.ok(alarm);
     const saved = await fetch(`${running.base}/api/v1/site`, { method: "PUT", headers: { ...json, cookie: admin }, body: JSON.stringify({ revision: 0, site: { terrain: { points: [] }, note: "a" } }) });
     assert.equal(saved.status, 200);
-    await until(() => messages.some(item => item.type === "alarm") && messages.some(item => item.type === "design"));
+    running.app.context.live.notify("solar", "solar-1/pack");
+    await until(() => messages.some(item => item.type === "alarm") && messages.some(item => item.type === "design") && messages.some(item => item.type === "solar"));
+    assert.equal(messages.find(item => item.type === "solar")?.id, "solar-1/pack");
     const notice = messages.find(item => item.type === "alarm");
     assert.deepEqual({ type: notice?.type, id: notice?.id }, { type: "alarm", id: alarm.id });
     assert.deepEqual(Object.keys(notice ?? {}).sort(), ["id", "type", "version"]);

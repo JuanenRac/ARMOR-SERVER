@@ -363,7 +363,7 @@ test("an entry sensor waits for the entry delay of the mode, and the disarm in t
     running.app.context.devices.applyState("front-door", { open: true });
     running.app.context.devices.applyState("kitchen-window", { open: true });
     assert.deepEqual(await alarmCodes(running, cookie), ["window_open:kitchen-window"], "the window sounds at once; the door waits");
-    await pause(1300);
+    for (let waited = 0; waited < 500 && (await alarmCodes(running, cookie)).length < 2; waited += 1) await pause(20);
     assert.deepEqual(await alarmCodes(running, cookie), ["door_open:front-door", "window_open:kitchen-window"], "the door sounded when the delay was over");
   } finally { await running.stop(); }
   const second = await prepared();

@@ -227,7 +227,7 @@ test("an automation turns a siren on when smoke is detected, only in the mode it
     assert.equal(made.status, 201);
     const state = (value: boolean) => call(running.base, cookie, "POST", "/api/v1/devices/smoke/state", { state: { triggered: value } });
     await state(true);
-    await pause(60);
+    for (let waited = 0; waited < 500 && published.length === 0; waited += 1) await pause(20);
     assert.deepEqual(published, [["s/set", "ON"]]);
     // limited to the armed mode, it does nothing while disarmed
     await call(running.base, cookie, "PATCH", `/api/v1/automations/${made.body.id}`, { when_mode: "armed" });
@@ -335,16 +335,19 @@ test("electrical devices: a breaker and a meter report voltage, current, power a
     await fetch(`${running.base}/api/v1/devices/state`, { method: "POST", headers: { ...json, Authorization: `Bearer ${SECRETS.ARMOR_INGEST_TOKEN}` }, body: JSON.stringify({ device_id: "breaker-ac", state: { on: true, power_w: 1850, voltage_v: 229.5, current_a: 8.1, energy_kwh: 41.2 } }) });
     await fetch(`${running.base}/api/v1/devices/state`, { method: "POST", headers: { ...json, Authorization: `Bearer ${SECRETS.ARMOR_INGEST_TOKEN}` }, body: JSON.stringify({ device_id: "meter-house", state: { power_w: 410, energy_kwh: 120.5 } }) });
 
-    // switching: a plug goes with a click (it only fails later, at the broker that is not there); a breaker needs the confirmation; a critical one an administrator too
+    // switching: a plug goes with a click; a breaker needs the confirmation; a critical one an administrator too
     const command = (id: string, extra: Record<string, unknown> = {}, headers: Record<string, string> = { cookie }) => fetch(`${running.base}/api/v1/devices/${id}/command`, { method: "POST", headers: { ...json, ...headers }, body: JSON.stringify({ command: "off", ...extra }) });
-    assert.notEqual((await command("plug-lamp")).status, 409);
+    const sent: string[] = [];
+    running.app.context.deviceLink.publish = (topic, payload) => { sent.push(`${topic}=${payload}`); };
+    assert.equal((await command("plug-lamp")).status, 200);
     const asked = await command("breaker-ac");
     assert.deepEqual([asked.status, ((await asked.json()) as { code: string }).code], [409, "confirmation_required"]);
-    assert.notEqual((await command("breaker-ac", { confirm: true })).status, 409);                 // confirmed: it goes on to the broker
+    assert.equal((await command("breaker-ac", { confirm: true })).status, 200);                    // confirmed: it goes on to the broker
     assert.equal((await command("freezer")).status, 409);
     const refused = await command("freezer", { confirm: true }, operatorToken);                      // an operator token is not an administrator
     assert.deepEqual([refused.status, ((await refused.json()) as { code: string }).code], [403, "admin_required"]);
-    assert.notEqual((await command("freezer", { confirm: true })).status, 403);                       // the administrator of Studio may
+    assert.equal((await command("freezer", { confirm: true })).status, 200);                          // the administrator of Studio may
+    assert.deepEqual(sent, ["plug-lamp", "breaker-ac", "freezer"].map(id => `armor/device/${id}/set=OFF`));
 
     const list = await call(running.base, cookie, "GET", "/api/v1/electrical/devices");
     assert.equal(list.status, 200);
@@ -391,7 +394,7 @@ test("the SOS button of Zigbee2MQTT sounds the panic alarm, and every press is a
   devices.create({ id: "sos-1", name: "SOS", kind: "panic_button", protocol: "zigbee", source: { type: "mqtt", topic: "armor/device/sos-1", map: [{ field: "triggered", path: "action" }] }, commands: {} });
   devices.ingestMqtt("armor/device/sos-1", JSON.stringify({ action: "emergency" }));
   assert.deepEqual(changes, [true], "a press triggers it (before, the word was not understood and the field was dropped)");
-  await pause(80);
+  for (let waited = 0; waited < 500 && changes.length < 2; waited += 1) await pause(20);
   assert.deepEqual(changes, [true, false], "the press ends by itself: the button never says it was released");
   devices.ingestMqtt("armor/device/sos-1", JSON.stringify({ action: "single" }));
   assert.deepEqual(changes, [true, false, true], "the next press is a new alarm");

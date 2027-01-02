@@ -16,7 +16,7 @@ const socketName = () => (process.platform === "win32" ? `\\\\.\\pipe\\armor-mai
 type Seen = { method: string; url: string; body: Record<string, unknown>; token: string; totp: string };
 
 /** A stand-in for the maintenance agent: the same paths and answers, recording what it was asked. */
-async function fakeAgent(consoleEnabled = true): Promise<{ socket: string; seen: Seen[]; close: () => Promise<void> }> {
+async function fakeAgent(consoleEnabled = true, demandsCode = false): Promise<{ socket: string; seen: Seen[]; close: () => Promise<void> }> {
   const socket = socketName(), seen: Seen[] = [];
   const server = http.createServer((request, response) => {
     const chunks: Buffer[] = [];
@@ -29,6 +29,8 @@ async function fakeAgent(consoleEnabled = true): Promise<{ socket: string; seen:
       const send = (status: number, payload: unknown) => { response.writeHead(status, json); response.end(JSON.stringify(payload)); };
       if (token !== TOKEN) return send(401, { error: "unauthorized" });
       const url = request.url ?? "";
+      // As the real agent with its second factor on: an order is refused without the code of the administrator's authenticator; looking is free, except for the key of a peer.
+      if (demandsCode && (request.method !== "GET" || url.startsWith("/v1/remote/wireguard/peers/")) && request.headers["x-armor-maint-totp"] !== "123456") return send(403, { error: "totp_required" });
       if (request.method === "GET" && url.startsWith("/v1/overview")) return send(200, { agent: "0.1.0", components: [{ id: "server", installed: "0.5.4", latest: "0.5.5", status: "update_available" }], os: { packages: [] }, console: consoleEnabled, running: [], history: [] });
       if (request.method === "POST" && url === "/v1/updates") return send(202, { id: "job-1", kind: "update", state: "running", percent: 0, steps: [], log: [] });
       if (request.method === "POST" && url.endsWith("/rollback")) return send(202, { id: "job-2", state: "running" });
@@ -371,3 +373,34 @@ test("without the maintenance agent the staging switch says so", async () => {
     assert.deepEqual([(await call(running, cookie, "GET", "/api/v1/admin/maintenance/staging")).status, (await call(running, cookie, "PUT", "/api/v1/admin/maintenance/staging", { enabled: true })).status], [503, 503]);
   } finally { await running.stop(); }
 });
+
+const GUARDED_ORDERS: Array<[string, string, unknown?]> = [
+  ["POST", "/api/v1/admin/updates", { components: ["server"] }],
+  ["POST", "/api/v1/admin/updates/server/rollback"],
+  ["POST", "/api/v1/admin/system/upgrade", { mode: "full" }],
+  ["POST", "/api/v1/admin/system/reboot"],
+  ["PUT", "/api/v1/admin/system/auto-updates", { enabled: true }],
+  ["PUT", "/api/v1/admin/maintenance/staging", { enabled: true }],
+  ["POST", "/api/v1/admin/console/run", { command: "uptime" }],
+  ["POST", "/api/v1/admin/remote/wireguard/setup", { endpoint: "home.example.org" }],
+  ["POST", "/api/v1/admin/remote/wireguard/peers", { name: "phone" }],
+  ["GET", "/api/v1/admin/remote/wireguard/peers/phone"],
+  ["DELETE", "/api/v1/admin/remote/wireguard/peers/phone"],
+  ["POST", "/api/v1/admin/remote/ddns/setup", { provider: "duckdns", domain: "example" }],
+  ["POST", "/api/v1/admin/remote/ddns/update"],
+];
+
+for (const [method, route, payload] of GUARDED_ORDERS) {
+  test(`with an agent that demands the code, ${method} ${route} is refused without it and done with it`, async () => {
+    const agent = await fakeAgent(true, true);
+    const running = await startServer({ ARMOR_MAINT_SOCKET: agent.socket, ARMOR_MAINT_TOKEN: TOKEN });
+    try {
+      const cookie = await studioCookie(running.base);
+      if (route.endsWith("/console/run")) assert.equal((await call(running, cookie, "POST", "/api/v1/admin/console/unlock", { password: SECRETS.ARMOR_STUDIO_PASSWORD })).status, 200);
+      const without = await call(running, cookie, method, route, payload);
+      assert.deepEqual([without.status, without.body.error], [403, "totp_required"], "the refusal of the agent reaches the person");
+      const withCode = await call(running, cookie, method, route, payload, { "X-Armor-Maint-Totp": "123456" });
+      assert.ok(withCode.status >= 200 && withCode.status < 300, `${withCode.status} ${JSON.stringify(withCode.body)}`);
+    } finally { await running.stop(); await agent.close(); }
+  });
+}

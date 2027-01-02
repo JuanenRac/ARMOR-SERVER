@@ -8,7 +8,7 @@ import path from "node:path";
 import test from "node:test";
 import { createArmorApp } from "../src/app.js";
 import { ConfigError, readConfig } from "../src/config.js";
-import { SECRETS, tempDir } from "./helpers.js";
+import { SECRETS, tempDir, noOpenssl } from "./helpers.js";
 
 /** A real, throwaway self-signed certificate - the exact command README.md's
  * own "TLS / HTTPS" section documents for local testing, not a fixture
@@ -30,7 +30,7 @@ function generateSelfSignedCert(dir: string): { certPath: string; keyPath: strin
   return { certPath, keyPath };
 }
 
-test("TLS is off by default, and TLS_CERT_PATH/TLS_KEY_PATH must both be set together", () => {
+test("TLS is off by default, and TLS_CERT_PATH/TLS_KEY_PATH must both be set together", { skip: noOpenssl }, () => {
   const dir = tempDir();
   const { certPath, keyPath } = generateSelfSignedCert(dir);
   assert.equal(readConfig({ ...SECRETS }).tls, null);
@@ -49,7 +49,7 @@ test("a TLS path that does not exist is refused at configuration time, not silen
   );
 });
 
-test("with TLS configured, the shared listener really answers over HTTPS", async () => {
+test("with TLS configured, the shared listener really answers over HTTPS", { skip: noOpenssl }, async () => {
   const dir = tempDir();
   const { certPath, keyPath } = generateSelfSignedCert(dir);
   const config = readConfig({ ...SECRETS, ARMOR_DATA_DIR: tempDir(), TLS_CERT_PATH: certPath, TLS_KEY_PATH: keyPath });

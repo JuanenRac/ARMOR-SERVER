@@ -12,7 +12,7 @@ import { WebSocket } from "ws";
 import { createArmorApp } from "../src/app.js";
 import { ConfigError, readConfig } from "../src/config.js";
 import { incomingCookies, isStudioHttpsOrigin, outgoingCookie } from "../src/https_listener.js";
-import { SECRETS, tempDir } from "./helpers.js";
+import { SECRETS, tempDir, noOpenssl } from "./helpers.js";
 
 /** A throwaway certificate for 127.0.0.1, by address and by name, made with the openssl of the machine (its own configuration is not needed). */
 function certificate(dir: string): { certPath: string; keyPath: string } {
@@ -37,7 +37,7 @@ function ask(secure: boolean, port: number, route: string, options: { method?: s
 
 const settings = (dir: string, extra: Record<string, string> = {}) => ({ ...SECRETS, ARMOR_DATA_DIR: tempDir(), ARMOR_HTTPS: "1", ARMOR_HTTPS_PORT: "18443", ARMOR_HTTPS_CERT_PATH: path.join(dir, "fullchain.pem"), ARMOR_HTTPS_KEY_PATH: path.join(dir, "leaf.key"), ...extra });
 
-test("it is off by default; on, it needs its two paths, a port of its own and a main port that is plain HTTP", () => {
+test("it is off by default; on, it needs its two paths, a port of its own and a main port that is plain HTTP", { skip: noOpenssl }, () => {
   const dir = tempDir();
   assert.equal(readConfig({ ...SECRETS }).https, null);
   assert.equal(readConfig(settings(dir, { ARMOR_HTTPS: "0" })).https, null);
@@ -63,7 +63,7 @@ test("only Studio's HTTPS page of the same name counts as Studio", () => {
   for (const origin of ["http://armor.lan:18444", "https://armor.lan:18445", "https://evil.example:18444", undefined]) assert.equal(isStudioHttpsOrigin(origin, "armor.lan:18443", 18444), false);
 });
 
-test("HTTP keeps answering as before while HTTPS waits for its certificate, then serves the API, the sign-in and the live channel", async () => {
+test("HTTP keeps answering as before while HTTPS waits for its certificate, then serves the API, the sign-in and the live channel", { skip: noOpenssl }, async () => {
   const dir = tempDir();
   const config = readConfig(settings(dir));
   const app = createArmorApp({ ...config, https: { ...config.https!, port: 0 } }, "test");

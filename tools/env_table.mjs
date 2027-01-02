@@ -10,6 +10,10 @@ const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry =
 // Read only by the tests, to point the server at a local stand-in.
 const TEST_ONLY = new Set(["ARMOR_ADMIN_NODE_PORT", "ARMOR_TELEGRAM_API", "ARMOR_FIRMWARE_RELEASE_API"]);
 
+/** A limit as it is written in the code, in the words of a reader: digits without their separators, and the names the code gives to a number replaced by it. */
+const ports = Object.fromEntries([...fs.readFileSync(path.join(root, "src", "armor-ports.ts"), "utf8").matchAll(/^\s*(\w+): (\d+),/gm)].map(match => [match[1], match[2]]));
+const limitText = text => text.replace(/(?<=\d)_(?=\d)/g, "").replace(/Number\.MAX_SAFE_INTEGER/g, String(Number.MAX_SAFE_INTEGER)).replace(/ARMOR_PORTS\.(\w+)/g, (all, name) => ports[name] ?? all);
+
 // A backslash is doubled first, so the one added before a pipe is never taken for part of the text.
 export const escapeCell = text => text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
@@ -48,7 +52,7 @@ export function render() {
   const rows = names.map(name => {
     const info = described.get(name) ?? { example: "", text: "" };
     const limit = limits.get(name);
-    const range = limit ? `integer ${limit.min.replace(/_/g, "")} to ${limit.max.replace(/_/g, "")}, default ${limit.fallback.replace(/_/g, "")}` : "";
+    const range = limit ? `integer ${limitText(limit.min)} to ${limitText(limit.max)}, default ${limitText(limit.fallback)}` : "";
     return `| \`${name}\` | ${cell(range)} | ${exampleCell(info.example)} | ${cell(info.text)} |`;
   });
   return ["# Settings of the server", "", "Every setting is an environment variable (a `.env` file next to the server is read too). This table is generated from the code and from `.env.example`: change those, not this file.", "",

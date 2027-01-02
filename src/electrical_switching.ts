@@ -54,6 +54,8 @@ export class SwitchingService {
   readonly #pending = new Map<string, Pending>();       // by command id
   readonly #armed = new Map<string, Armed>();           // by node/switch
   readonly #records: SwitchRecord[] = [];
+  /** The arm orders still waiting when an open was sent after them: whatever they answer, they arm nothing. */
+  readonly #overtaken = new Set<string>();
 
   constructor(options: SwitchingOptions) {
     this.#options = {
@@ -94,7 +96,10 @@ export class SwitchingService {
       token = armed.token;
       this.#armed.delete(key);   // one arm, one close
     }
-    if (action === "open") this.#armed.delete(key);
+    if (action === "open") {
+      this.#armed.delete(key);
+      for (const pending of this.#pending.values()) if (pending.node_id === node && pending.switch === target && pending.action === "arm") this.#overtaken.add(pending.command_id);
+    }
 
     const id = this.#options.random();
     const command = { kind: "electrical_command", node_id: node, timestamp_ms: now, command_id: id, switch: target, action, ...(token ? { token } : {}) };
@@ -124,7 +129,8 @@ export class SwitchingService {
     }
     this.#pending.delete(result.command_id);
     const key = `${result.node_id}/${result.switch}`;
-    if (result.accepted && result.action === "arm" && result.token) this.#armed.set(key, { token: result.token, atMs: now });
+    const overtaken = this.#overtaken.delete(result.command_id);
+    if (result.accepted && result.action === "arm" && result.token && !overtaken) this.#armed.set(key, { token: result.token, atMs: now });
     if (result.action === "open" || (!result.accepted && result.action !== "arm")) this.#armed.delete(key);
     this.#keep({ command_id: result.command_id, node_id: result.node_id, switch: result.switch, action: result.action, accepted: result.accepted, refusal: result.refusal, actor: pending.actor, at: new Date(now).toISOString() });
     this.#options.audit.record({ action: "electrical.switch.result", outcome: result.accepted ? "allowed" : "denied", actor: pending.actor, target: key, detail: `${result.action} ${result.command_id}: ${result.refusal}` });
@@ -136,6 +142,7 @@ export class SwitchingService {
     for (const [id, pending] of this.#pending) {
       if (now - pending.startedMs < this.#options.answerTimeoutMs) continue;
       this.#pending.delete(id);
+      this.#overtaken.delete(id);
       this.#keep({ command_id: id, node_id: pending.node_id, switch: pending.switch, action: pending.action, accepted: false, refusal: "timeout", actor: pending.actor, at: new Date(now).toISOString() });
       this.#options.audit.record({ action: "electrical.switch.result", outcome: "failed", actor: pending.actor, target: `${pending.node_id}/${pending.switch}`, detail: `${pending.action} ${id}: no answer` });
     }
