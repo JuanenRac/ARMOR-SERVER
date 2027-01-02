@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Disarming by voice asks for the PIN as delivered (`voice.disarm_pin_required` is now on; an installation where it was set keeps its value). A spoken or written command without a PIN is answered with "use the screen" and counts no wrong try.
+
+### Fixed
+
+- While the system is armed, a covered radar and a suspected Wi-Fi jam are now sent to the notification places, and once more on arming if they are still going on; before they were only shown in the consoles.
+
 ## [0.8.5.0] - Server safety, checks and recorded decisions
 
 - An entry of the arming timetable that went by while the server was not looking is applied late, up to `ARMOR_SCHEDULE_CATCHUP_MIN` minutes (15; 0 = off), never over a mode somebody chose after its time; a time the spring clock change skips is due at the jump.

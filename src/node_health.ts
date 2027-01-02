@@ -53,6 +53,8 @@ export type ControlState = (typeof CONTROL_STATES)[number];
 
 export const HEALTH_CODES = ["node_low_memory", "node_frequent_resets", "node_link_flapping", "node_weak_signal", "node_sensor_bluetooth_open", "node_radar_masked", "node_sensor_lost", "node_wifi_jam"] as const;
 export type HealthCode = (typeof HEALTH_CODES)[number];
+/** The health warnings of a node that mean somebody is working against the system: told outside the consoles while it is armed. */
+export const SABOTAGE_CODES: ReadonlySet<string> = new Set<HealthCode>(["node_radar_masked", "node_wifi_jam"]);
 export type HealthWarning = { code: HealthCode; detail: Record<string, string | number | boolean> };
 
 /** The levels the server judges by (sent to the consoles with the report, so they can say what "low" means). */

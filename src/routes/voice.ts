@@ -193,9 +193,14 @@ export function registerVoiceRoutes(app: Express, context: AppContext): void {
         audit.record({ action: "control.arm", outcome: "allowed", actor: actor(request), detail: "voice" });
         context.armAway(actor(request)); executed = true; speech = spokenResult(language, { intent: "arm" }); result = { mode: "armed" };
       } else if (answer.accepted && answer.intent === "disarm") {
-        // A voice that disarms asks no PIN unless the option voice.disarm_pin_required (or an installation that asks one of everybody) says so; then it carries the PIN of the signed-in user, typed on the
-        // second turn, and gets the same refusals as any disarm. A duress PIN typed here is recognised in both cases.
+        // A voice that disarms needs the PIN of the signed-in user, typed on the second turn, unless the option voice.disarm_pin_required is off (and no installation-wide rule asks one of everybody); it
+        // then gets the same refusals as any disarm. A duress PIN typed here is recognised in both cases.
         const needsPin = voiceDisarmNeedsPin(context);
+        // No PIN typed at all is not a wrong one: nothing is counted against the user, and the answer says to use the screen.
+        if (needsPin && (typeof input.pin !== "string" || input.pin === "")) {
+          audit.record({ action: "control.disarm", outcome: "denied", actor: actor(request), detail: "voice, no pin typed" });
+          return response.json({ accepted: true, executed: false, intent: "disarm", outcome: answer.outcome ?? "", speech: spokenResult(language, { intent: "pin_required" }), reason: "pin_required" });
+        }
         const verdict = await checkDisarm(context, studioUser(request), input.pin, actor(request), "disarm", needsPin ? "always" : "never");
         if (!verdict.allow) return response.status(verdict.status).json(verdict.body);
         if (verdict.duress) context.raiseDuress(request, actor(request), "voice_pin");

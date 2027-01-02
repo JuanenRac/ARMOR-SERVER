@@ -9,7 +9,8 @@ import { alarmCodeWords } from "../src/alarm_codes.js";
 import { ALERT_LANGUAGES, alertText } from "../src/alert_text.js";
 import { telegramChannel, validTelegramChat, validTelegramToken, validWebhookId } from "../src/channels.js";
 import { readConfig } from "../src/config.js";
-import { AlertNotifier, type AlertMessage } from "../src/notify.js";
+import { AlarmCentre, AlarmRules } from "../src/alarms.js";
+import { AlertNotifier, alertMessageFor, type AlertMessage } from "../src/notify.js";
 import os from "node:os";
 import { SECRETS, startServer, studioCookie, tempDir, type Running } from "./helpers.js";
 
@@ -244,4 +245,24 @@ test("what waits too long is given up, and the number kept is bounded", async ()
   assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).pending, []);
   notifier.close();
 
+});
+
+test("a covered radar and a suspected Wi-Fi jam are told outside while armed, and what was already so is told on arming", async () => {
+  const told: string[] = [];
+  let mode: "armed" | "disarmed" = "disarmed";
+  const dir = tempDir();
+  const centre: AlarmCentre = new AlarmCentre({ file: path.join(dir, "alarms.json"), onEvent: body => {
+    const message = alertMessageFor({ ...body, id: 1, at: "2000-01-01T10:00:00.000Z" }, mode);
+    if (message) told.push(`${message.code}:${message.node_id}`);
+  } });
+  const rules = new AlarmRules(centre, () => mode);
+  const warn = (code: string) => centre.raise(`health:radar-1:${code}`, { source: { type: "node", id: "radar-1" }, severity: "warning", code });
+  warn("node_radar_masked");
+  warn("node_low_memory");
+  assert.deepEqual(told, [], "disarmed: only the consoles");
+  mode = "armed";
+  rules.handleEvent({ type: "mode", mode: "armed" } as never);
+  assert.deepEqual(told, ["node_radar_masked:radar-1"]);
+  warn("node_wifi_jam");
+  assert.deepEqual(told, ["node_radar_masked:radar-1", "node_wifi_jam:radar-1"]);
 });
