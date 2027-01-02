@@ -76,6 +76,7 @@ test("a written command is understood by the gateway and carried out by the serv
     assert.doesNotMatch(JSON.stringify(sent), /9999/);
     assert.equal((await call(running, cookie, "POST", "/api/v1/voice/command", { text: "silence", silence_pin: "1".repeat(33) })).status, 422);
 
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": false })).status, 200);
     // a wrong confirmation does nothing
     const refused = await call(running, cookie, "POST", "/api/v1/voice/command", { text: "disarm", confirmation: "forged" });
     assert.deepEqual([refused.body.outcome, refused.body.executed], ["confirmation-refused", false]);
@@ -318,7 +319,7 @@ test("the subject the server gives the voice service follows the shared path of 
   } finally { await running.stop(); await gateway.close(); }
 });
 
-test("disarming by voice asks no PIN until the option voice.disarm_pin_required is turned on, and the trail says which", async () => {
+test("disarming by voice asks for a PIN as delivered, no longer once voice.disarm_pin_required is turned off, and the trail says which", async () => {
   const gateway = await fakeGateway();
   const running = await startServer({ ARMOR_VOICE_URL: gateway.url, ARMOR_VOICE_TOKEN: TOKEN });
   const disarm = (cookie: string, pin?: string) => call(running, cookie, "POST", "/api/v1/voice/command", { text: "disarm", confirmation: "tok-disarm", language: "es", ...(pin ? { pin } : {}) });
@@ -326,6 +327,13 @@ test("disarming by voice asks no PIN until the option voice.disarm_pin_required 
   try {
     const cookie = await studioCookie(running.base);
     await armed(cookie);
+    // as delivered: no PIN typed, nothing is disarmed, and the answer says to use the screen (no try is counted against anybody)
+    for (let turn = 0; turn < 4; turn += 1) {
+      const asked = await disarm(cookie);
+      assert.deepEqual([asked.status, asked.body.executed, asked.body.reason, asked.body.speech], [200, false, "pin_required", "Para desarmar hace falta tu PIN: hazlo en la pantalla."]);
+    }
+    assert.equal(mode(running), "armed");
+    assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": false })).status, 200);
     assert.equal((await disarm(cookie)).body.speech, "Sistema desarmado.");
     assert.equal(mode(running), "disarmed");
     assert.match(fs.readFileSync(path.join(running.config.dataDir, "audit.log"), "utf8"), /control\.disarm.*voice, no pin asked/);
@@ -333,7 +341,7 @@ test("disarming by voice asks no PIN until the option voice.disarm_pin_required 
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": true })).status, 200);
     await armed(cookie);
     const refused = await disarm(cookie);
-    assert.equal(refused.status, 403);
+    assert.equal(refused.body.executed, false);
     assert.equal(mode(running), "armed");
     // turning the requirement off again lets the voice disarm
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "voice.disarm_pin_required": false })).status, 200);
@@ -341,7 +349,8 @@ test("disarming by voice asks no PIN until the option voice.disarm_pin_required 
     // an installation that asks a PIN of everybody keeps asking by voice
     assert.equal((await call(running, cookie, "PUT", "/api/v1/security/settings", { "alarm.disarm_pin": "always" })).status, 200);
     await armed(cookie);
-    assert.equal((await disarm(cookie)).status, 403);
+    assert.equal((await disarm(cookie)).body.executed, false);
+    assert.equal((await disarm(cookie, "0000")).status, 403);
     assert.equal(mode(running), "armed");
   } finally { await running.stop(); await gateway.close(); }
 });

@@ -11,7 +11,7 @@ export type DisarmVerdict = { allow: true; duress: boolean } | { allow: false; s
 export const disarmPinMode = (context: AppContext): "never" | "if_set" | "always" => context.config.disarmPinEnv ?? context.securitySettings.get("alarm.disarm_pin");
 
 /** `what` is only for the audit trail: silencing a siren is as sensitive as disarming, so it asks for the same PIN under the same lockout. */
-/** Whether a disarm said by voice needs a PIN: the option voice.disarm_pin_required (off from the factory), or an installation that asks a PIN of everybody (alarm.disarm_pin `always`, ARMOR_DISARM_PIN=required). */
+/** Whether a disarm said by voice needs a PIN: the option voice.disarm_pin_required (on from the factory), or an installation that asks a PIN of everybody (alarm.disarm_pin `always`, ARMOR_DISARM_PIN=required). */
 export const voiceDisarmNeedsPin = (context: AppContext): boolean => context.securitySettings.get("voice.disarm_pin_required") || disarmPinMode(context) === "always";
 
 export async function checkDisarm(context: AppContext, user: { id: string } | undefined, pin: unknown, actor: string, what: "disarm" | "silence" | "mode" = "disarm", asked?: "never" | "always"): Promise<DisarmVerdict> {

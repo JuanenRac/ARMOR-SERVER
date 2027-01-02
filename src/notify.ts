@@ -12,6 +12,7 @@ import { durableRename, readKept } from "./durable.js";
 import type { ArmorEvent } from "./events.js";
 import type { SecurityMode } from "./store.js";
 import { alertText, type AlertLanguage } from "./alert_text.js";
+import { SABOTAGE_CODES } from "./node_health.js";
 import { skipUsers, type NotifyChannel } from "./channels.js";
 import type { NoticeStore } from "./notices.js";
 
@@ -100,6 +101,8 @@ function alertMessageForEvent(event: ArmorEvent, mode: SecurityMode): AlertMessa
   // A node or a camera that was already down when the system was armed: its fall was not news then, and nothing else would say it now.
   if (event.type === "alarm" && event.state === "raised" && event.announce && event.source_type === "node") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, node_id: event.source };
   if (event.type === "alarm" && event.state === "raised" && event.announce && event.source_type === "camera") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, camera_id: event.source };
+  // A radar that has been covered or suspects its Wi-Fi is being jammed is somebody working against the system: told while it is armed. Every other health warning of a node stays in the consoles.
+  if (event.type === "alarm" && event.state === "raised" && event.source_type === "node" && mode === "armed" && SABOTAGE_CODES.has(event.code)) return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, node_id: event.source };
   // Solar equipment: an inverter fault, a battery that is low or protecting itself, or equipment that went silent (the alarm centre raises each once until it clears).
   // A camera that saw movement (the observation service): told with the camera; "camera_down" has its own message above.
   if (event.type === "alarm" && event.state === "raised" && event.source_type === "camera" && event.code === "camera_motion") return { ...base, event: "alarm.raised", alarm_id: event.alarm_id, severity: event.severity, code: event.code, camera_id: event.source };

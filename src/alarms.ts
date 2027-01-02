@@ -14,7 +14,7 @@ import type { ElectricalMessage } from "./electrical.js";
 import type { NetworkEvent, NetworkMessage } from "./network.js";
 import { SEVERE_COUNTERS, type SolarMessage } from "./solar.js";
 import type { AlarmMessage } from "./alarm.js";
-import { HEALTH_CODES, type NodeHealthView } from "./node_health.js";
+import { HEALTH_CODES, SABOTAGE_CODES, type NodeHealthView } from "./node_health.js";
 import { ENERGY_ALARM_DEFAULTS, type EnergyAlarmSettings } from "./energy_alarms.js";
 import type { SecurityMode } from "./store.js";
 import { BATTERY_NOTICE_DEFAULTS, GapGate, type BatteryNoticeSettings } from "./battery_notices.js";
@@ -143,6 +143,11 @@ export class AlarmCentre {
     this.#emit(alarm, "raised", info.announce);
     this.#options.onRaised?.(alarm);
     return alarm;
+  }
+
+  /** Tells again the alarms of these codes that are still going on: what was only for the consoles while the system was disarmed is news for the people once it is armed. */
+  announceOpen(codes: ReadonlySet<string>): void {
+    for (const alarm of this.#alarms) if (codes.has(alarm.code) && !alarm.cleared_at) this.#emit(alarm, "raised", true);
   }
 
   /**
@@ -471,7 +476,7 @@ export class AlarmRules {
         }
         break;
       case "mode":
-        if (event.mode === "armed") this.onArmed?.();
+        if (event.mode === "armed") { this.onArmed?.(); this.centre.announceOpen(SABOTAGE_CODES); }
         // Disarming ends every intrusion alarm: nothing is being defended any more.
         if (event.mode === "disarmed") {
           this.arming?.cancelLater();
@@ -704,7 +709,7 @@ export class AlarmRules {
 
   /**
    * The health of a node of any family (armor/health/{node}), already judged by the health store: each of its four warnings is raised while it lasts and cleared when it ends. They are warnings, never
-   * more: a node short of memory or restarting is not an intruder, and none of them is told outside the consoles.
+   * more: a node short of memory or restarting is not an intruder, and they are not told outside the consoles, except a covered radar and a suspected Wi-Fi jam while the system is armed (see notify.ts).
    */
   handleNodeHealth(view: NodeHealthView): void {
     const source: AlarmSource = { type: "node", id: view.node_id };
