@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-TypeScript-3178c6.svg" alt="Language">
   <img src="https://img.shields.io/badge/Runtime-Node%2022%2B-43853d.svg" alt="Runtime">
   <img src="https://img.shields.io/badge/Tests-1710%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.8.4.9-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.8.5.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
@@ -42,12 +42,12 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| Versão | `0.8.4.9` |
+| Versão | `0.8.5.0` |
 | Maturidade | Estabelecido |
 | Função | Coordenador central de segurança da família: nós, alarmes, dispositivos, energia, câmaras, rede |
 | Tecnologia | Node.js 22+, TypeScript, Express 5, MQTT, WebSocket, FFmpeg |
 | Testes | 1710 (`npm test`: unitários e integração HTTP completa) |
-| Contrato | 305 caminhos HTTP, 390 operações (OpenAPI no ARMOR-COMMON), tabela de rotas em `docs/ROUTES.md` |
+| Contrato | 307 caminhos HTTP, 393 operações (OpenAPI no ARMOR-COMMON), tabela de rotas em `docs/ROUTES.md` |
 | Escuta em | `127.0.0.1:18080` (`ARMOR_HOST`, `ARMOR_PORT`) |
 | Funciona em | A bancada do CM5 (como serviço, ver ARMOR-DEVOPS) ou qualquer computador com Node.js |
 | Em hardware real | A bancada CM5: broker MQTT real, câmaras IP reais, nós radar e solar reais, Studio, a app Android e os serviços de voz e de observação contra ela |
@@ -156,7 +156,7 @@ flowchart LR
 | Inundar a API | 240 pedidos por minuto em geral (os POST dos nós têm orçamento próprio de 6000 por minuto); corpos JSON de 64 kB (9 MB para um ficheiro de instalação) |
 | Uma mensagem de nó falsa ou mal formada | Verificada na fronteira pelos analisadores de `src/contracts.ts`, testados com os vetores partilhados do ARMOR-COMMON: no máximo 15 pistas, lux até 200 000, um id de nó com letras, dígitos, `_` e `-`; um token por nó derivado do partilhado e um modo estrito (`ARMOR_INGEST_STRICT=1`) |
 | Uma sessão vinda de fora de casa | Segundo fator (`ARMOR_TOTP_REQUIRED`: off, remote, always), uma política do que pode fazer (`ARMOR_REMOTE_POLICY`: full, operate, view), nova prova de identidade para ações críticas (5 minutos por predefinição) e aviso ao entrar de um sítio novo |
-| Um painel de nó usado como proxy aberto | O endereço nunca vem do pedido; o HTTPS fica fixado à impressão digital SHA-256 do certificado do nó; com `panel.separate_origin` (desligado por predefinição) os painéis vêm de uma segunda origem (`ARMOR_PANEL_PORT`, `ARMOR_PANEL_ORIGIN`), à qual se entra com um bilhete de uma só utilização válido durante 30 segundos, e a API recusa qualquer pedido que venha dessa origem. Até agora só correu nos testes automáticos, não no servidor real |
+| Um painel de nó usado como proxy aberto | O endereço nunca vem do pedido; o HTTPS fica fixado à impressão digital SHA-256 do certificado do nó; com `panel.separate_origin` (ligado por predefinição) os painéis vêm de uma segunda origem (`ARMOR_PANEL_PORT`, `ARMOR_PANEL_ORIGIN`), à qual se entra com um bilhete de uma só utilização válido durante 30 segundos, e a API recusa qualquer pedido que venha dessa origem. Até agora só correu nos testes automáticos, não no servidor real |
 | Voz: silenciar sem verificar, texto longo, áudio enorme | A política `voice.silence_confirmation` (off, pin, double_turn, challenge) viaja em cada turno; confirmação ligada à pessoa; 200 caracteres, 8 idiomas, 30 pedidos por minuto; áudio de 480 000 bytes e resposta de 200 000 bytes no máximo |
 | Escritas perigosas por engano | Desligadas salvo `ARMOR_BATTERY_WRITE=1`, `ARMOR_ELECTRICAL_SWITCHING=1` ou `ARMOR_ALARM_COMMANDS=1`, com aviso no arranque |
 
@@ -166,7 +166,7 @@ flowchart LR
 
 ## 🔌 Interfaces
 
-A tabela de rotas (`docs/ROUTES.md`, gerada do código) lista cada rota com quem a pode chamar; o ficheiro OpenAPI do ARMOR-COMMON descreve 305 caminhos e 390 operações, e um teste falha se faltar alguma. As mais importantes:
+A tabela de rotas (`docs/ROUTES.md`, gerada do código) lista cada rota com quem a pode chamar; o ficheiro OpenAPI do ARMOR-COMMON descreve 307 caminhos e 393 operações, e um teste falha se faltar alguma. As mais importantes:
 
 | Rota | Autenticação | O que faz |
 |---|---|---|
@@ -209,7 +209,7 @@ Copie `.env.example` para `.env` (ignorado pelo Git), ou deixe `run.bat` / `run.
 | `ARMOR_ALARM_COMMANDS`  `ARMOR_BATTERY_WRITE`  `ARMOR_ELECTRICAL_SWITCHING`  `ARMOR_INGEST_STRICT`  `ARMOR_CONTROL_DISARM` | 0 | escritas perigosas e modos estritos, tudo desligado |
 | `ARMOR_COOKIE_SECURE`  `ARMOR_STUDIO_ORIGIN` | - | pôr `1` atrás de TLS; a origem do Studio |
 | `ARMOR_STRICT_ROUTES` | off | casar as rotas exatamente como estão escritas: outra capitalização ou uma barra no fim do caminho dá então 404 (desligado, o Express aceita ambas) |
-| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | a porta e o endereço público da segunda origem que serve os painéis dos nós enquanto `panel.separate_origin` está ativo (0 = a porta do servidor mais um; o endereço é preciso atrás de um proxy ou com outro nome) |
+| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | a porta e o endereço público da segunda origem que serve os painéis dos nós enquanto `panel.separate_origin` está ativo (0 = a porta do servidor mais dois; o endereço é preciso atrás de um proxy ou com outro nome) |
 
 * Obrigatórios: `ARMOR_INGEST_TOKEN` e `ARMOR_CONTROL_TOKEN` (24 caracteres ou mais, todos diferentes) e `ARMOR_STUDIO_USERNAME` / `ARMOR_STUDIO_PASSWORD` (o primeiro administrador).
 * Habituais: `ARMOR_HOST` / `ARMOR_PORT`, `ARMOR_DATA_DIR`, `ARMOR_FFMPEG_PATH` (vídeo em direto e captura), `ARMOR_MQTT_URL`, `ARMOR_MQTT_CA_FILE`, `ARMOR_STUDIO_ORIGIN`, `ARMOR_NODE_STALE_AFTER_S`, `ARMOR_CAMERA_CHECK_S`, `ARMOR_ALERT_DWELL_MS`, `ARMOR_ALERT_WEBHOOK_URL` e `ARMOR_COOKIE_SECURE` (a `1` atrás de TLS).

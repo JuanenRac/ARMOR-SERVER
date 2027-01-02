@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.8.5.0] - Server safety, checks and recorded decisions
+
 - An entry of the arming timetable that went by while the server was not looking is applied late, up to `ARMOR_SCHEDULE_CATCHUP_MIN` minutes (15; 0 = off), never over a mode somebody chose after its time; a time the spring clock change skips is due at the jump.
 - Arming over a node or a camera that is already down is told outside; outside what the mode in force defends, a node or camera going quiet is no longer told.
 - Telemetry still on its way no longer brings back a node that was said to be gone, so it does not alternate between the two states.
@@ -19,15 +21,10 @@ All notable changes to this project are documented here.
 - The table of settings (`docs/ENVIRONMENT.md`) describes every variable and shows real numbers for the limits.
 - The container image carries the licence of the server and the notices of third-party software (`docs/THIRD_PARTY_NOTICES.md`).
 - Tests that could pass without checking anything now check it, and the routes only their guards were tested on are called for real.
-
 - The network message may say that the look for a second DHCP server could not be made, and the server passes it to Studio; a node may announce a maintenance window of up to eight hours.
-
 - A mode chosen while a panel was still answering the previous one is sent to that panel when its answer arrives, instead of leaving it on the old mode.
 - A periodic check that fails no longer stops the checks that come after it, and the log names which one fails.
 - Tests: every administrator route refuses no session, a viewer and an operator, against a list written by hand; tests that compare with the contracts are skipped by name when these are not there.
-
-### Fixed
-
 - A restart in the middle of an entry delay no longer forgets who came in.
 - The schedules of automations and the time written in notices use the time zone of the house (`ARMOR_TZ`).
 - The watch of a stopped appliance works with any value (more than 22 hours is read as 22).
@@ -41,30 +38,17 @@ All notable changes to this project are documented here.
 - Removing a node removes its solar devices and their history; module 17 to 32 events are kept after a restart.
 - A node set up from the console is given `mqtts://` when the broker uses TLS.
 - Two machine updates asked at once cannot both pass.
-
-### Changed
-
 - Trusting a phone, or for longer, is shown as lowering the security; erasing the history says who did it.
 - At most `ARMOR_MAX_LIVE_CLIENTS` (64) live sockets of each kind are open at once.
 - The list of services shows the maintenance agent and the administration helper.
-
-### Added
-
 - A wall screen can hand over an order that retires, swaps or moves a battery with the name and the PIN of an administrator and `confirm: true`; who confirmed it is written in the audit trail.
 - `GET /api/v1/panel/firmware` and `/image` take `type=hmi`, so that a wall panel gets the image of its own program (`solar-hmi` when no type is sent).
 - `ARMOR_RECORDING_STALL_S` (30) and `ARMOR_LIVE_STALL_S` (20): the seconds without anything from a camera after which a recording or a live view is ended.
 - `ARMOR_PRESENCE_HOME_EXPIRY_H` (24; 0 = never): how long an old "home" still holds back "everyone away".
-
-### Changed
-
 - The command ids of the service orders of a wall screen are kept per account and over a restart; the same id for another operation or session is a new order.
 - Answering that a battery is missing is an administrator's, as leaving it retired is.
-
-### Fixed
-
 - Passwords in commented or `export`ed settings, around spaces before `=`, or in several logins of one address are now hidden too, and come back intact when the text is saved.
 - README: the test count is the 1710 the runner prints, and the outdated number of test files is gone.
-
 - **A change between armed modes no longer cancels the entry delays:** going from home to away while a door or a radar was waiting stopped the wait, so a door opened and closed never sounded. What the new mode still defends keeps its own time.
 - **A radar intrusion at an entry is not sent to the phones before the entry delay ends;** a disarm in time tells nobody.
 - **A cause taken off the alarm list while it went on is said again after a disarm and a new arming.**
@@ -82,15 +66,8 @@ All notable changes to this project are documented here.
 - **The load energy of a parallel inverter system** is added once, by the output of the whole system.
 - **The number of the signed zone messages survives a restart,** so a panel does not reject them when the clock of the server is behind.
 - **A half line left in the audit trail by a power cut** loses only itself; the trail and the incident document say how many lines cannot be read.
-
-### Security
-
 - **Reading the token of a node asks a session from outside the house for a new proof of identity,** and is closed to it under the `operate` and `view` policies.
-
 - **An alarm sent by push sounds on an iPhone:** the message now carries the sound, the buttons of the notice and its urgency (time-sensitive for a critical alarm), and with `ARMOR_FCM_DATA_ONLY=1` also the words, so an iPhone no longer shows nothing. Android gets what it got before. `ARMOR_FCM_APPLE_NOTICE=0` turns the Apple part off.
-
-### Changed
-
 - The test counts and figures of the README match what runs now.
 - The table of broker topics is now `src/mqtt_routes.ts`, tested row by row, with more tests of what happens when things fail.
 

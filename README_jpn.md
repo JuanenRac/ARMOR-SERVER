@@ -28,7 +28,7 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Language-TypeScript-3178c6.svg" alt="Language">
   <img src="https://img.shields.io/badge/Runtime-Node%2022%2B-43853d.svg" alt="Runtime">
   <img src="https://img.shields.io/badge/Tests-1710%20passing-2ea44f.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/Version-0.8.4.9-0f6cbd.svg" alt="Version">
+  <img src="https://img.shields.io/badge/Version-0.8.5.0-0f6cbd.svg" alt="Version">
   <img src="https://img.shields.io/badge/Maturity-established-2EA44F.svg" alt="Maturity">
 </p>
 
@@ -42,12 +42,12 @@ GPL-3.0-or-later - see LICENSE
 
 | | |
 |---|---|
-| バージョン | `0.8.4.9` |
+| バージョン | `0.8.5.0` |
 | 成熟度 | 確立 |
 | 役割 | ファミリーの中央セキュリティコーディネーター：ノード、アラーム、デバイス、エネルギー、カメラ、ネットワーク |
 | 技術 | Node.js 22+, TypeScript, Express 5, MQTT, WebSocket, FFmpeg |
 | テスト | 1710 件（`npm test`：単体と完全な HTTP 結合） |
-| 契約 | HTTP パス 305 本、390 操作（OpenAPI は ARMOR-COMMON）、ルート表は `docs/ROUTES.md` |
+| 契約 | HTTP パス 307 本、393 操作（OpenAPI は ARMOR-COMMON）、ルート表は `docs/ROUTES.md` |
 | 待ち受け | `127.0.0.1:18080`（`ARMOR_HOST`、`ARMOR_PORT`） |
 | 動作環境 | CM5 テストベンチ（サービスとして。ARMOR-DEVOPS 参照）または Node.js のある任意のコンピューター |
 | 実機での確認 | CM5 テストベンチ：実際の MQTT ブローカー、実際の IP カメラ、実際のレーダーノードと太陽光ノード、Studio、Android アプリ、音声・監視サービス |
@@ -156,17 +156,17 @@ flowchart LR
 | API の過剰リクエスト | 通常は毎分 240 リクエスト（ノードの POST は別枠で毎分 6000）。JSON 本文は 64 kB（インストールファイルは 9 MB） |
 | 偽造または不正なノードメッセージ | `src/contracts.ts` のパーサーが境界で検査し、ARMOR-COMMON の共有ベクターでテスト済み：トラックは最大 15、照度は 200 000 まで、ノード ID は英数字と `_` `-`。共有トークンから導出したノード別トークンと厳格モード（`ARMOR_INGEST_STRICT=1`） |
 | 家の外からのセッション | 2 要素（`ARMOR_TOTP_REQUIRED`：off、remote、always）、できることの方針（`ARMOR_REMOTE_POLICY`：full、operate、view）、重要操作での再認証（既定 5 分）、新しい場所からのログイン通知 |
-| 開放プロキシとして使われるノードパネル | アドレスはリクエストから取らず、HTTPS はノード証明書の SHA-256 指紋に固定。`panel.separate_origin`（初期はオフ）をオンにすると、パネルは別のオリジン（`ARMOR_PANEL_PORT`、`ARMOR_PANEL_ORIGIN`）から配信され、30 秒だけ有効な 1 回限りのチケットで開き、API はそのオリジンからのリクエストをすべて拒否します。これまでは自動テストでのみ動作し、実機のサーバーではまだ試していません |
+| 開放プロキシとして使われるノードパネル | アドレスはリクエストから取らず、HTTPS はノード証明書の SHA-256 指紋に固定。`panel.separate_origin`（初期はオン）がオンの間、パネルは別のオリジン（`ARMOR_PANEL_PORT`、`ARMOR_PANEL_ORIGIN`）から配信され、30 秒だけ有効な 1 回限りのチケットで開き、API はそのオリジンからのリクエストをすべて拒否します。これまでは自動テストでのみ動作し、実機のサーバーではまだ試していません |
 | 音声：確認なしの消音、長文、巨大な音声 | ポリシー `voice.silence_confirmation`（off、pin、double_turn、challenge）を毎ターン送信。確認は本人に紐づく。200 文字、8 言語、毎分 30 リクエスト、音声は最大 480 000 バイト、応答は最大 200 000 バイト |
 | 誤った危険な書き込み | `ARMOR_BATTERY_WRITE=1`、`ARMOR_ELECTRICAL_SWITCHING=1`、`ARMOR_ALARM_COMMANDS=1` を設定しない限りオフ。起動時に警告 |
 
-**Studio のスイッチ。** 調整できる保護は `security-settings.json`（モード 0600、アトミック書き込み）にある 108 項目で、どれも保守的な既定値です。下げた場合は監査に記録されます。その一部：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max`、`reports.requests_per_minute`。
+**Studio のスイッチ。** 調整できる保護は `security-settings.json`（モード 0600、アトミック書き込み）にある 108 項目で、どれも保守的な既定値です。下げた場合は監査に記録されます。その一部：`alarm.disarm_pin`、`alarm.arming_modes`、`alarm.mode_downgrade_pin`、`alarm.mode_schedule`、`alarm.mode_schedule_lowers`、`alarm.mode_panel_sync`、`voice.silence_confirmation`、`alarm.config_hash`、`alarm.siren_fault_notice`、`server.zone_feed`、`server.zone_feed_signature`、`server.alarm_state_signature`、`media.rtsp_proxy`、`network.login_secure_only`、`login.country_alert`、`electrical.set_aside_old_readings`、`voice.multipart_turn`、`panel.live_events`、`client.device_lock`、`client.trusted_devices`、`client.trusted_session_h`、`nodes.nvs_encryption`, `alarm_audio.spoken`, `alarm_audio.custom_sounds`、`summary.daily`、`summary.log_days`、`summary.reading_every_s`、`summary.power_every_s`、`summary.false_alarm_s`、`vision.heatmap`、`vision.activity_events`、`vision.service_url`、`vision.service_remote`、`vision.service_token_set`、`voice.turn_max_bytes`、`voice.reply_audio_max_bytes`、`reports.timeout_s`、`reports.queue_max`、`reports.requests_per_minute`。
 
 **決してしないこと：** カメラのパスワードを返す、話した内容を保存する（コマンドと結果のみ）、PIN・トークン・Cookie をログに書く。第三者によるセキュリティレビューはありません。
 
 ## 🔌 インターフェース
 
-ルート表（`docs/ROUTES.md`、コードから生成）は各ルートと呼び出せる主体を一覧にします。ARMOR-COMMON の OpenAPI は 305 パス・390 操作を記述し、欠けているルートがあるとテストが失敗します。主なもの：
+ルート表（`docs/ROUTES.md`、コードから生成）は各ルートと呼び出せる主体を一覧にします。ARMOR-COMMON の OpenAPI は 307 パス・393 操作を記述し、欠けているルートがあるとテストが失敗します。主なもの：
 
 | ルート | 認証 | 内容 |
 |---|---|---|
@@ -209,7 +209,7 @@ flowchart LR
 | `ARMOR_ALARM_COMMANDS`  `ARMOR_BATTERY_WRITE`  `ARMOR_ELECTRICAL_SWITCHING`  `ARMOR_INGEST_STRICT`  `ARMOR_CONTROL_DISARM` | 0 | 危険な書き込みと厳格モード（すべてオフ） |
 | `ARMOR_COOKIE_SECURE`  `ARMOR_STUDIO_ORIGIN` | - | TLS の背後では `1`。Studio のオリジン |
 | `ARMOR_STRICT_ROUTES` | off | ルートを書かれたとおりに厳密に照合します。大文字小文字が違うパスや末尾のスラッシュは 404 になります（無効時は Express が両方を受け付けます） |
-| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | `panel.separate_origin` がオンの間、ノードのパネルを配信する 2 つ目のオリジンのポートと公開アドレス（0 = サーバーのポート + 1。プロキシの背後や別の名前で使うときはアドレスが必要） |
+| `ARMOR_PANEL_PORT`  `ARMOR_PANEL_ORIGIN` | 0  (empty) | `panel.separate_origin` がオンの間、ノードのパネルを配信する 2 つ目のオリジンのポートと公開アドレス（0 = サーバーのポート + 2。プロキシの背後や別の名前で使うときはアドレスが必要） |
 
 * 必須：`ARMOR_INGEST_TOKEN` と `ARMOR_CONTROL_TOKEN`（24 文字以上、すべて異なる）、および `ARMOR_STUDIO_USERNAME` / `ARMOR_STUDIO_PASSWORD`（最初の管理者）。
 * よく使うもの：`ARMOR_HOST` / `ARMOR_PORT`、`ARMOR_DATA_DIR`、`ARMOR_FFMPEG_PATH`（ライブ映像と撮影）、`ARMOR_MQTT_URL`、`ARMOR_MQTT_CA_FILE`、`ARMOR_STUDIO_ORIGIN`、`ARMOR_NODE_STALE_AFTER_S`、`ARMOR_CAMERA_CHECK_S`、`ARMOR_ALERT_DWELL_MS`、`ARMOR_ALERT_WEBHOOK_URL`、`ARMOR_COOKIE_SECURE`（TLS の背後では `1`）。
