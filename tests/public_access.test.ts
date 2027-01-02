@@ -9,7 +9,7 @@ import https from "node:https";
 import { createArmorApp } from "../src/app.js";
 import { readConfig } from "../src/config.js";
 import { PublicLoginLimiter, decidePublicRequest, publicAccessProblems } from "../src/public_access.js";
-import { SECRETS, startServer, tempDir } from "./helpers.js";
+import { SECRETS, startServer, tempDir, noOpenssl } from "./helpers.js";
 
 const good = { ownTls: true, controlTokenLength: 32, studioPasswordLength: 12, cookieSecure: true };
 
@@ -50,6 +50,7 @@ test("failed sign-ins close an address for the window, and only that address, an
 test("the table of failures does not grow without end under a flood of addresses", () => {
   const limiter = new PublicLoginLimiter(3, 60_000, () => 5);
   for (let index = 0; index < 10_050; index++) limiter.fail(`10.${index >> 8 & 255}.${index & 255}.1`);
+  assert.ok(limiter.size <= 10_000, `${limiter.size} addresses are kept`);
   assert.equal(limiter.retryAfterS("10.0.0.1"), 0);
 });
 
@@ -98,7 +99,7 @@ function selfSigned(): { certPath: string; keyPath: string } {
   return { certPath, keyPath };
 }
 
-test("over TLS with the option on and strong secrets a request from outside is taken, and an address that fails to sign in three times is closed with 429", async () => {
+test("over TLS with the option on and strong secrets a request from outside is taken, and an address that fails to sign in three times is closed with 429", { skip: noOpenssl }, async () => {
   const { certPath, keyPath } = selfSigned();
   const config = readConfig({ ...SECRETS, ...outsideEnv(seed(true)), TLS_CERT_PATH: certPath, TLS_KEY_PATH: keyPath });
   const app = createArmorApp(config, "test");

@@ -236,14 +236,16 @@ test("malformed JSON gets a plain client error, not a stack trace", async () => 
 
 test("the WebSocket refuses anonymous clients", async () => {
   const port = Number(new URL(server.base).port);
-  const answer = await new Promise<string>(resolve => {
-    const socket = connect(port, "127.0.0.1", () => socket.write("GET /api/v1/events HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"));
-    let data = "";
-    socket.on("data", chunk => { data += chunk.toString(); });
-    socket.on("close", () => resolve(data));
-    socket.on("error", () => resolve(data));
+  const handshake = (extra: string) => new Promise<{ connected: boolean; answer: string }>(resolve => {
+    let connected = false, answer = "";
+    const socket = connect(port, "127.0.0.1", () => { connected = true; socket.write(`GET /api/v1/events HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n${extra}\r\n`); });
+    socket.on("data", chunk => { answer += chunk.toString(); if (answer.includes("\r\n\r\n")) socket.destroy(); });
+    socket.on("close", () => resolve({ connected, answer }));
+    socket.on("error", () => resolve({ connected, answer }));
   });
-  assert.doesNotMatch(answer, /101 Switching/);
+  // the same handshake is accepted with a credential, so the silence below is a refusal and not a server that is not there or a request it cannot read
+  assert.match((await handshake(`Authorization: Bearer ${SECRETS.ARMOR_CONTROL_TOKEN}\r\n`)).answer, /^HTTP\/1\.1 101 /);
+  assert.deepEqual(await handshake(""), { connected: true, answer: "" }, "an anonymous client is cut off without a byte of the live state");
 });
 
 test("discovery refuses a second concurrent request", async () => {

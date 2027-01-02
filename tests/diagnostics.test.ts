@@ -451,18 +451,15 @@ test("a token reads the health, the package and the log of its nodes and nothing
   } finally { await b.running.stop(); }
 });
 
-test("guessing tokens is slowed down: after twenty refused attempts in a minute even a good token waits", async () => {
+test("guessing tokens is slowed down: after a few refused attempts in a minute even a good token waits", async () => {
   const b = await bench();
   try {
     await b.elevate();
     const good = (await (await b.send("POST", "/api/v1/diagnostics/tokens", { nodes: ["radar-1"] })).json()) as { token: string };
-    let limited = 0;
-    for (let i = 0; i < 12; i += 1) {
-      const answer = await fetch(`${b.running.base}/api/v1/diagnostics/nodes/radar-1`, { headers: bearer("armor-diag-" + String(i).padStart(43, "G")) });
-      if (answer.status === 429) limited += 1;
-      else assert.equal(answer.status, 401);
-    }
-    assert.ok(limited > 0, "the guesses are stopped");
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i += 1) statuses.push((await fetch(`${b.running.base}/api/v1/diagnostics/nodes/radar-1`, { headers: bearer("armor-diag-" + String(i).padStart(43, "G")) })).status);
+    // an unknown token weighs five, and the door closes at twenty: four guesses are answered, the rest wait
+    assert.deepEqual(statuses, [401, 401, 401, 401, 429, 429]);
     assert.equal((await fetch(`${b.running.base}/api/v1/diagnostics/nodes/radar-1`, { headers: bearer(good.token) })).status, 429);
     b.advance(61_000);
   } finally { await b.running.stop(); }

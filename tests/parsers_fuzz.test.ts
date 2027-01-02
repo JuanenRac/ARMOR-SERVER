@@ -5,6 +5,8 @@
  * its own error, never crash with a TypeError or a RangeError of the language (an unguarded property read) and never hang. The generator is seeded, so a failure repeats.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
 import { parseObservation } from "../src/ai.js";
 import { parseAlarmCommand, parseAlarmMessage, parseAlarmResult } from "../src/alarm.js";
@@ -68,5 +70,51 @@ for (const [name, parse] of PARSERS) {
       }
     }
     assert.ok(Date.now() - started < 5000, `${name} took too long on garbage`);
+  });
+}
+
+// Random garbage is refused at the first field, so what lies behind it is never read. These start from the valid messages of the shared contracts and spoil one or two places at any depth.
+const directory = path.resolve(import.meta.dirname, "..", "..", "ARMOR-COMMON", "conformance");
+const available = fs.existsSync(directory);
+if (!available && process.env.ARMOR_REQUIRE_SIBLINGS) throw new Error("ARMOR_REQUIRE_SIBLINGS is set and ARMOR-COMMON/conformance is missing");
+
+const CONTRACTS: Array<[string, (value: unknown) => unknown]> = [
+  ["ai_observation", parseObservation], ["alarm", parseAlarmMessage], ["alarm_command", parseAlarmCommand], ["alarm_result", parseAlarmResult],
+  ["arm_profile", value => parseArmProfile(value)], ["arming_modes", parseArmingModes], ["electrical", parseElectricalMessage], ["electrical_command", parseElectricalCommand],
+  ["electrical_result", parseElectricalResult], ["health", parseHealth], ["info", parseInfo], ["network", parseNetworkMessage], ["node_control_command", parseControlCommand],
+  ["node_control_result", parseControlResult], ["node_maintenance", parseMaintenance], ["solar_battery_command", parseBatteryCommand], ["solar_battery_result", parseBatteryResult], ["telemetry", parseTelemetry],
+];
+
+/** Every place of a document that holds a value: the object or list and the key in it. */
+function places(value: unknown, found: Array<[Record<string, unknown>, string]> = []): Array<[Record<string, unknown>, string]> {
+  if (typeof value !== "object" || value === null) return found;
+  for (const key of Object.keys(value)) {
+    found.push([value as Record<string, unknown>, key]);
+    places((value as Record<string, unknown>)[key], found);
+  }
+  return found;
+}
+
+for (const [kind, parse] of CONTRACTS) {
+  test(`${kind}: a valid message with one or two places spoilt is answered or refused, never a crash of the language`, { skip: available ? false : "ARMOR-COMMON is not checked out next to this repository" }, () => {
+    const vectors = (JSON.parse(fs.readFileSync(path.join(directory, `${kind}.json`), "utf8")) as { vectors: Array<{ valid: boolean; payload: unknown }> }).vectors.filter(vector => vector.valid);
+    assert.ok(vectors.length > 0, `${kind} has no valid message to start from`);
+    const rand = random(0xbadc0de ^ kind.length);
+    for (const vector of vectors) {
+      for (let round = 0; round < 150; round += 1) {
+        const input = structuredClone(vector.payload);
+        for (let spoil = 0, count = 1 + Math.floor(rand() * 2); spoil < count; spoil += 1) {
+          const all = places(input);
+          if (all.length === 0) break;
+          const [holder, key] = all[Math.floor(rand() * all.length)];
+          if (rand() < 0.2) delete holder[key];
+          else holder[key] = structuredClone(wild(rand, 2));   // a copy: a later spoil may write inside it
+        }
+        try { parse(input); }
+        catch (error) {
+          assert.ok(error instanceof Error && !(error instanceof TypeError) && !(error instanceof RangeError), `${kind} crashed with ${String(error)} for ${JSON.stringify(input)?.slice(0, 200)}`);
+        }
+      }
+    }
   });
 }

@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install --yes --no-install-recommends ffmpeg && rm
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && mkdir -p /data && chown node:node /data
 COPY --from=build /app/dist ./dist
+COPY LICENSE docs/THIRD_PARTY_NOTICES.md ./
 USER node
 VOLUME ["/data"]
 EXPOSE 18080

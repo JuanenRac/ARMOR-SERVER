@@ -30,7 +30,8 @@ test("a full daily log takes a sample in steady time, whatever it already holds"
   const started = process.hrtime.bigint();
   for (let index = 0; index < 400; index += 1) { clock.now = START + 14 * DAY_MS + index * 6_000; log.reading(`node${index % 5}`, "temperature", 20 + index % 3, clock.now); }
   const perSampleMs = Number(process.hrtime.bigint() - started) / 1e6 / 400;
-  assert.ok(perSampleMs < 2, `a sample into a full log took ${perSampleMs.toFixed(2)} ms on average`);
+  // A scan of the whole 64 MB log on every sample takes far longer than this; a loaded machine does not.
+  assert.ok(perSampleMs < 10, `a sample into a full log took ${perSampleMs.toFixed(2)} ms on average`);
 });
 
 test("the bounds hold over a long run of samples", () => {

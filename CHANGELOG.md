@@ -14,6 +14,11 @@ All notable changes to this project are documented here.
 - Each line of the audit trail carries the hash of the one before (`ARMOR_AUDIT_CHAIN=0` to turn it off); `GET /api/v1/audit/verify` says whether the chain holds.
 - Every JSON refusal has a `code`.
 - With `ARMOR_BACKUP_RESTORE=1` (off) an administrator may ask from the API for a backup to be restored at the next start (`POST /api/v1/admin/backup/restore`); what was there is copied aside.
+- A state of a battery service session dated ahead of the server clock no longer makes the server ignore the states that follow.
+- An `arm` order to an electrical switch whose answer arrives after an `open` was ordered no longer allows a close.
+- The table of settings (`docs/ENVIRONMENT.md`) describes every variable and shows real numbers for the limits.
+- The container image carries the licence of the server and the notices of third-party software (`docs/THIRD_PARTY_NOTICES.md`).
+- Tests that could pass without checking anything now check it, and the routes only their guards were tested on are called for real.
 
 - The network message may say that the look for a second DHCP server could not be made, and the server passes it to Studio; a node may announce a maintenance window of up to eight hours.
 
@@ -132,7 +137,6 @@ All notable changes to this project are documented here.
 - The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 - The name and e-mail of the author are now in the file headers and at the start of the README.
-- The coverage check now prints the coverage of each file from the report of Node before the totals, so the least covered files can be seen in the log. The floors and their calculation are unchanged.
 
 ### Security
 

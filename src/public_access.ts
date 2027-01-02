@@ -45,6 +45,8 @@ export function decidePublicRequest(input: { remote: boolean; secure: boolean; e
 
 /** Counts failed sign-ins by address inside a window; the clock is given so that a test needs no waiting. */
 export class PublicLoginLimiter {
+  /** How many sources are being remembered at this moment. */
+  get size(): number { return this.#failures.size; }
   readonly #failures = new Map<string, number[]>();
   constructor(private readonly maxFailures: number, private readonly windowMs: number, private readonly now: () => number = Date.now) {}
 

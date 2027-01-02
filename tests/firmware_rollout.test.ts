@@ -161,10 +161,20 @@ test("a wave sends the version to a share of the nodes and lists the others as d
   try {
     let settings = { ...DEFAULT_ROLLOUT, percent: 50 };
     const firmware = service(fleet, github, () => settings);
+    // A job renames each target after what the node answers, and one fake answers for all of them: the names are read as the first node of the wave is spoken to.
+    let wave: Array<string | undefined> | undefined;
+    let id = "";
+    const start = firmware.start.bind(firmware), probe = firmware.probe.bind(firmware);
+    firmware.start = input => { const job = start(input); id = job.id; return job; };
+    firmware.probe = address => {
+      const running = firmware.job(id);
+      if (running?.rollout) wave ??= running.targets.map(target => target.node_id);
+      return probe(address);
+    };
     const first = await runJob(firmware, ids);
     const expected = splitWave(ids, id => id, "0.6.0", 50);
     assert.equal(first.state, "done");
-    assert.equal(first.targets.length, expected.now.length);
+    assert.deepEqual([...(wave ?? [])].sort(), [...expected.now].sort(), "the wave is these nodes, not just this many");
     assert.deepEqual(first.rollout, { channel: "stable", percent: 50, deferred: expected.deferred.map(id => ({ address: "127.0.0.1", node_id: id })), halted: false });
     assert.equal(fleet.state.uploads, 2, "only the nodes of the wave were touched");
 

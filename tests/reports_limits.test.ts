@@ -172,11 +172,11 @@ test("a slow summary does not hold up the heat map: each report has its own line
   const stand = { ...slow, fetch: (async () => ({ status: 200, type: "application/json", body: Buffer.from(JSON.stringify(MAP)) })) as FetchVision };
   const { running, cookie } = await started({}, stand);
   try {
-    const summary = get(running, cookie, ROUTES.summary);
+    let summaryDone = false;
+    const summary = get(running, cookie, ROUTES.summary).finally(() => { summaryDone = true; });
     await pause(50);
-    const begun = Date.now();
     assert.equal((await get(running, cookie, ROUTES.heatmap)).status, 200);
-    assert.ok(Date.now() - begun < 400, `the heat map waited ${Date.now() - begun} ms behind the summary`);
+    assert.equal(summaryDone, false, "the heat map waited behind the summary");
     assert.equal((await summary).status, 200);
   } finally { await running.stop(); }
 });

@@ -19,9 +19,11 @@ test("the panel summary is small, needs a sign-in and puts the alarms nobody has
     const ingest = (path: string, body: unknown) => fetch(`${running.base}${path}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${SECRETS.ARMOR_INGEST_TOKEN}` }, body: JSON.stringify(body) });
     assert.equal((await ingest("/api/v1/health", { node_id: "node-a", timestamp_ms: Date.now(), online: true })).status < 300, true);
     await fetch(`${running.base}/api/v1/mode`, { method: "POST", headers, body: JSON.stringify({ mode: "armed" }) });
+    assert.equal((await ingest("/api/v1/health", { node_id: "node-a", timestamp_ms: Date.now(), online: false })).status < 300, true);
     const after = await (await fetch(`${running.base}/api/v1/panel/summary`, { headers })).json() as { mode: string; nodes: { total: number }; alarms: { items: Array<Record<string, unknown>> } };
     assert.equal(after.mode, "armed");
     assert.equal(after.nodes.total, 1);
+    assert.ok(after.alarms.items.length > 0, "a guarded node going silent raises an alarm");
     for (const item of after.alarms.items) assert.deepEqual(Object.keys(item).sort(), ["acknowledged", "code", "id", "raised_at", "severity", "source_id", "source_type"]);
   } finally { await running.stop(); }
 });
